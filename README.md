@@ -24,3 +24,13 @@ npm run build
 - `test/data.test.mjs`：資料邏輯測試。
 
 依 FRONTEND_SPEC.md V1.0.0 與 Taste Skill Anti-Slop Design 原則開發。正式 API、會員、通知、資料更新與完整 SEO/實機驗收尚未完成。回報僅下載本機草稿。七天過期門檻為暫定政策。
+
+## 瀏覽器測試與 SEO
+
+```sh
+npm install --no-save --package-lock=false @playwright/test@1.51.1
+npx playwright install chromium webkit
+npx playwright test
+```
+
+瀏覽器測試與截圖報告由 GitHub Actions 的 Browser acceptance 工作流產生。靜態活動頁已有可閱讀的基本資料；正式上線須將 `SITE_URL` 設為實際 HTTPS 網域，才會生成 canonical、sitemap 與允許索引的 robots.txt。未設定時禁止索引。
