@@ -1,3 +1,7 @@
 # 開發交接
 
 儲存庫 KL-4ndroid/marketlist，分支 feat/frontend-phase1。啟動 npm run dev；產出 npm run build；測試 npm test。Node 22，無第三方執行依賴。初版採原生 ES modules + 靜態多路徑建置，並非先前建議的 Next.js；後續可依 SEO/SSR 與團隊需求評估遷移，資料層可獨立保留。最新 commit 以分支 HEAD 為準。未部署，未合併，未完成實機驗收。已知限制：JSON 只有單次快照，無首次收錄/異動、完整設備、個別名額；回報只產生草稿，SEO 僅基礎標題/描述；無 P1/P2。下一步完成驗收及後端 API 契約。
+
+## 第二輪交接
+
+前版 CI 成功。第二輪增加資料判定修正、篩選提示、SEO 靜態內容與瀏覽器測試，最新 commit 以 PR #1 HEAD 為準。Browser acceptance 的報告與截圖由 GitHub Actions artifacts 提供。正式網域尚未決定，使用 SITE_URL=https://實際正式網域 npm run build 產生 canonical/sitemap；未設定時 robots 禁止索引。未部署、未合併、未實機驗收；待確認新 CI 結果後再處理問題。安裝瀏覽器測試依賴：npm install --no-save --package-lock=false @playwright/test@1.51.1；npx playwright install chromium webkit；npx playwright test。
