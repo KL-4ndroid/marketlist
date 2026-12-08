@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
   push:
-    branches: [main, 'backend/schema-v01']
+    branches: [main, 'backend/schema-v01', 'backend/publication-v03']
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
 permissions:
   contents: read
@@ -40,8 +40,15 @@ jobs:
           sudo apt-get install -y postgresql-client
           psql -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;"
       - name: Apply schema draft
-        run: psql -v ON_ERROR_STOP=1 -f backend/sql/001_initial_schema.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 -f backend/sql/001_initial_schema.sql
+          psql -v ON_ERROR_STOP=1 -f backend/sql/002_publication.sql
       - name: Validate fixture and role boundaries
         run: |
           fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
           psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/schema_smoke.sql
+
+      - name: Validate transactional publication
+        run: |
+          fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
+          psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/publication_smoke.sql
