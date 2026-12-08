@@ -51,3 +51,7 @@ v0.9 實際 CI 全通過。核心前端功能定版，加入網站識別、SEO�
 ## Backend v0.1 — 資料庫基礎
 
 v1.0 實際 CI：37/37 單元、32/32 瀏覽器、41 路徑。新增 backend/sql/001_initial_schema.sql、隔離 PostgreSQL smoke test 與 backend/README.md。尚未套用 Supabase，無正式金鑰，前端持續靜態 JSON。下一步 v0.2 匯入／去重／歷史／審查與原子發布引擎；正式 migration、Supabase advisors 與連線測試待指定專案。
+
+## Backend v0.2 — 統一 JSON 接收入口
+
+手動上傳及排程 API 共用驗證、去重、保留缺漏、衝突提示及預覽；本機持久化收件，正式資料未變。接收與發布模式獨立；v0.3 先實作受控手動發布與回復，後續允許明確啟用自動發布安全門檻。正式 Supabase／HTTPS 接入待金鑰與專案。v0.1 PostgreSQL CI 已通過。
