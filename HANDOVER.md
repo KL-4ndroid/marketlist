@@ -76,3 +76,7 @@ v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_A
 ## v1.1 自主營運交接
 
 讀 backend/repository/AUTONOMOUS.md。dev project cfmheaxlhyelkedafmul 已套用 20261208172131_market_days_admin_bootstrap；實際交易回滾測試通過，無測試快照保留。不得重播初始 migration。新政策 INTAKE_AUTO_POLICY=risk-v1 可選擇性發布，保守預設；INTAKE_BOOTSTRAP_ENABLED=true 僅首次管理初始化。尚未啟用正式 Vercel 環境或排程，秘密不應貼聊天。正式實際資料匯入與 HTTP 驗收待完成。
+
+## 自主營運最終整合
+
+API 模式建置不公開舊快照，開啟頁面定時重新取資料，失敗顯示暫不可用，保留收藏。管理介面顯示 36 小時未更新等營運警示；新增 `npm run data:send` 外部傳輸工具與狀態查詢。維護未確認立即停止後續清除。詳見 AUTONOMOUS.md。尚缺當期已驗證 JSON、首次初始化、實際 Data API HTTP 金鑰驗收、正式限流及維護秘密設定。不要重播 Migration 或直接使用 fixture 作為真實資料。ChatGPT 排程稍後另建，不驗證 Vercel 部署。
