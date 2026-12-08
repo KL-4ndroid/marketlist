@@ -64,3 +64,7 @@ v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_A
 ## Backend v0.8 交接
 
 詳見 backend/repository/ADMIN.md。/admin/ 僅為靜態殼，不含秘密；所有管理資料透過獨立 bearer token 管理 API。SQL 006 開發草案，不是正式 migration。回復會暫停自動發布；設定及審核保留原因。未連線正式 Supabase、未建立實際排程，未清除核准歷史；不驗證 Vercel。
+
+## Backend v0.9 交接
+
+詳見 backend/repository/OPERATIONS.md。SQL 007/008 為開發草案，新增受控 operator 壓縮/清理 CLI，七天舊資料清理保留當前及上一可回復版本與引用例外，未發布草稿及備份另行管理。實際 Supabase migration/權限/advisors、限流、排程及正式資料流仍待 v1.0 驗收；不驗證 Vercel。
