@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {validateSnapshot,safeURL,todayTW} from '../../public/data.js';
+import {validateSnapshot,safeURL,todayTW,isPublicSession} from '../../public/data.js';
 import {reviewSnapshot} from '../../scripts/review-data.mjs';
 const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 export const digest=v=>createHash('sha256').update(JSON.stringify(stable(v))).digest('hex');
@@ -48,7 +48,7 @@ export function prepareImport(previous,candidate){
   if(ambiguous.has(e.id))reasons.push('possible_id_change');
   if(e.sessions.some(s=>oldSessionOwners.has(s.id)&&oldSessionOwners.get(s.id)!==e.id))reasons.push('session_owner_conflict');
   if(old&&e.application.checkedOn<old.application.checkedOn)reasons.push('older_verification');
-  if(old&&old.sessions.some(s=>!e.sessions.some(n=>n.id===s.id)))reasons.push('missing_sessions');
+  if(old&&old.sessions.some(s=>isPublicSession(old,s,new Date(candidate.asOfDate+'T00:00:00+08:00'))&&!e.sessions.some(n=>n.id===s.id)))reasons.push('missing_sessions');
   if(old&&digest(old)!==digest(e)&&e.application.checkedOn===old.application.checkedOn)reasons.push('same_day_change');
   if(reasons.length){held.push({id:e.id,reasons});continue}
   if(!old||digest(old)!==digest(e)){merged.set(e.id,e);applied.push(e.id)}
