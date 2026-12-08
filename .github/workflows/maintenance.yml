@@ -24,7 +24,6 @@ jobs:
       PGUSER: ${{ secrets.PGUSER }}
       PGDATABASE: ${{ secrets.PGDATABASE }}
       PGPASSWORD: ${{ secrets.PGPASSWORD }}
-      PGSSLROOTCERT: ${{ runner.temp }}/market-db-ca.crt
       PGSSLMODE: verify-full
       EXPECTED_DB_PROJECT_REF: ${{ vars.EXPECTED_DB_PROJECT_REF }}
       DB_CA_CERT: ${{ secrets.PGSSLROOTCERT_CONTENT }}
@@ -46,7 +45,9 @@ jobs:
             echo "Unexpected target; aborting"; exit 1
           fi
           umask 077
+          PGSSLROOTCERT="$RUNNER_TEMP/market-db-ca.crt"
           printf '%s\n' "$DB_CA_CERT" > "$PGSSLROOTCERT"
+          printf 'PGSSLROOTCERT=%s\n' "$PGSSLROOTCERT" >> "$GITHUB_ENV"
           if [[ "$APPLY_REQUESTED" == "true" && "$MARKET_MAINTENANCE_APPLY" != "true" ]]; then
             echo "Maintenance writes not authorized"; exit 1
           fi
@@ -65,4 +66,4 @@ jobs:
           fi
       - name: Remove temporary certificate
         if: always()
-        run: rm -f "$PGSSLROOTCERT"
+        run: rm -f "$RUNNER_TEMP/market-db-ca.crt"
