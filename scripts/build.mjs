@@ -31,5 +31,8 @@ for(const route of routes){
  const html=template.replace(/<title>.*?<\/title>/,()=>'<title>'+esc(title)+'</title>').replace(/<meta name="description" content="[^"]*">/,()=>'<meta name="description" content="'+esc(desc)+'">').replace('</head>',()=>meta+structured+(apiPath?'<meta name="market-snapshot-api" content="'+apiPath+'">':'')+'</head>').replace('<p class="loading" role="status">正在載入市集資料…</p>',()=>fallback+'<noscript><p>篩選及收藏需要 JavaScript。</p></noscript>');
  const dir=out+(route?'/'+route:'');await mkdir(dir,{recursive:true});await writeFile(dir+'/index.html',html);
 }
+// Unknown detail IDs (added after deploy) use a generic client-rendered shell.
+const detailShell=template.replace('</head>',()=>'<meta name="robots" content="noindex,follow">'+(apiPath?'<meta name="market-snapshot-api" content="'+apiPath+'">':'')+'</head>');
+await writeFile(out+'/market-detail.html',detailShell);
 if(origin){const urls=routes.filter(r=>!['favorites','feedback'].includes(r));await writeFile(out+'/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(r=>'<url><loc>'+esc(origin+'/'+r)+'</loc></url>').join('')+'</urlset>');await writeFile(out+'/robots.txt','User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')}else{await writeFile(out+'/robots.txt','User-agent: *\nDisallow: /\n')}
 console.log('Built '+routes.length+' routes; canonical/sitemap '+(origin?'enabled':'disabled until SITE_URL is configured')+'.');
