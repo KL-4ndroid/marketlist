@@ -60,3 +60,7 @@ v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_A
 ## Backend v0.7 交接
 
 見 backend/repository/REMOTE_INTAKE.md。遠端接收預設關閉，SQL 005 為開發草案；管理端仍待正式 UI 串接。新增 service_role 必要寫入 grants，務必保持 market_private 不暴露 Data API，正式環境驗證權限及 advisors。只清理七天逾期接收副本，不刪核准歷史。無正式連線、無實際排程，不驗證 Vercel。
+
+## Backend v0.8 交接
+
+詳見 backend/repository/ADMIN.md。/admin/ 僅為靜態殼，不含秘密；所有管理資料透過獨立 bearer token 管理 API。SQL 006 開發草案，不是正式 migration。回復會暫停自動發布；設定及審核保留原因。未連線正式 Supabase、未建立實際排程，未清除核准歷史；不驗證 Vercel。
