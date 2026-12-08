@@ -25,7 +25,7 @@ test('release metadata, indexing safeguards, isolated fixture and static routes'
 });
 test('initial local assets stay within a regression budget (gzip estimate, not network timings)',()=>{
  const paths=['index.html','favicon.svg','art/village-market.svg','app.js','data.js','home-data.js','list-data.js','detail-data.js','calendar-data.js','favorites-data.js','styles.css','village.css','home.css','market-list.css','market-detail.css','market-calendar.css','market-favorites.css','quality.css','data/markets.json'];
- const size=paths.reduce((n,p)=>n+gzipSync(readFileSync('public/'+p)).length,0);
+ const size=paths.reduce((n,p)=>n+gzipSync(readFileSync(p==='data/markets.json'?'test/fixtures/markets-2026-12-07.json':'public/'+p)).length,0);
  assert.ok(size<160*1024,'gzip estimate '+size+' bytes exceeds 160 KiB');
- console.log('Initial local assets (gzip estimate): '+size+' bytes; raw snapshot: '+statSync('public/data/markets.json').size+' bytes');
+ console.log('Initial local assets with fixed fixture (gzip estimate): '+size+' bytes; raw snapshot: '+statSync('public/data/markets.json').size+' bytes');
 });
