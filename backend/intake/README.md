@@ -1,0 +1,44 @@
+# Backend v0.2 — JSON 資料接收中心
+
+## 實際使用方式（本機開發版）
+
+Node.js 22，專案根目錄。設定至少 32 字元的隨機 INTAKE_TOKEN（不要貼到聊天或提交 Git），再執行：
+
+```sh
+export INTAKE_TOKEN="$(node -e 'console.log(require("node:crypto").randomBytes(32).toString("hex"))')"
+npm run intake:dev
+```
+
+服務只綁定 127.0.0.1:3200。管理者在本機瀏覽器開啟 http://127.0.0.1:3200，輸入權杖、選擇 JSON、接收並產生預覽，可檢視近期紀錄與下載整合後候選檔。權杖不寫入 LocalStorage。API 與手動頁共用 engine，接收權杖只是本機開發驗證，非正式管理登入。
+
+自動接收（本機測試）：
+
+```sh
+curl --fail-with-body http://127.0.0.1:3200/api/v1/imports \
+  -H "Authorization: Bearer $INTAKE_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'X-Intake-Mode: automatic' \
+  --data-binary @candidate.json
+```
+
+POST /api/v1/imports 接收既有 schemaVersion 1.0.0 JSON（4 MiB 上限）。201 為新接收，200 為相同候選內容及基準快照的重送，401 未授權，400 JSON 無法解析，415 媒體類型錯誤，422 資料契約／更新錯誤。GET /api/v1/imports 回傳近期 30 筆；GET /api/v1/imports/{id} 為接收摘要；GET /api/v1/imports/{id}/preview 為整合預覽。所有 API 均要求權杖。X-Intake-Mode 為來源標籤，非可信身分證明。
+
+## 更新規則
+
+- 新 ID 新增；相同 ID 且較新查核的完整事件作為候選更新；未收錄的活動保留，不更新其查核日期、不推定取消。
+- 已有場次缺漏、場次 ID 換活動、疑似 ID 變動（名稱／主辦／縣市＋重疊日期，或既有 review-data 提示）、較舊查核與同日內容差異皆暫緩整筆事件，保留舊資料並列待確認。不同梯次仍可新增；不做模糊自動合併。
+- 同一候選及基準內容以 canonical JSON SHA-256 去重；相同候選在新的基準版本可重新比對。無法解析或不合契約的檔案只回錯誤，不保存原始拒絕檔。
+- 整合後重算 coverage，保留穩定 ID、實際場次、費用單位、未知與免費、原始來源；差異報告為候選比較，applied 只表示納入預覽，非發布成功。新收錄、重新查核及內容差異均須另經審核。
+- 基準固定為 INTAKE_BASE_FILE（預設 public/data/markets.json）；多筆候選各自獨立比對，不將未審核資料串接成下一版。
+- 收件以本機 .intake-inbox/ 保存候選、預覽、報告及摘要，單檔原子建立避免半份資料，Git 忽略；不是 Supabase 持久化，也不是雲端備份。
+
+## 上線規劃：接收方式與發布方式獨立
+
+| 接收 | 發布 | 預定行為 |
+|---|---|---|
+| 手動上傳 | 手動審核發布（預設） | 管理頁預覽、審核、確認 |
+| 排程 API | 手動審核發布（預設） | 自動收件、待審核佇列 |
+| 手動上傳 | 自動發布（後續可選） | 只有通過安全門檻的資料，否則待審核 |
+| 排程 API | 自動發布（後續可選） | 具審核規則及原子發布，不直接覆寫 |
+
+目前只實作兩種接收與預覽，不提供正式發布按鈕，也沒有真正的自動更新正式網站。v0.3 實作交易式審核、版本凍結、發布／回復；自動發布預設關閉，啟用前需確認門檻、管理權限及金鑰。下一步將本機 inbox 替換成 Supabase 私有 import_batches 與版本資料，正式管理頁需登入／授權、獨立排程憑證、HTTPS、限流、稽核及持久化，不能把本機服務直接放到網路或 Vercel serverless 檔案系統。之後提供排程可呼叫的正式 HTTPS API；不假設 ChatGPT 排程目前可直接 POST 或保存秘密，屆時依實際整合能力選擇 webhook 或中介服務。前端正式 JSON 不變；不驗證 Vercel 部署。
