@@ -41,16 +41,14 @@ export function prepareRiskImport(base,candidate){
  const filtered={...candidate,events:candidate.events.filter(e=>!isolated.has(e.id))};
  // Keep the original candidate intact in storage. Selected events alone are merged.
  let result;
- if(filtered.events.length){
+ while(filtered.events.length){
   result=prepareImport(base,filtered);
-  // Re-filter if the reduced candidate exposes another identity conflict.
-  if(result.report.held.length){
-   for(const h of result.report.held)isolated.set(h.id,h.reasons);
-   filtered.events=filtered.events.filter(e=>!isolated.has(e.id));
-   result=filtered.events.length?prepareImport(base,filtered):null;
-  }
+  if(!result.report.held.length)break;
+  for(const h of result.report.held)isolated.set(h.id,h.reasons);
+  filtered.events=filtered.events.filter(e=>!isolated.has(e.id));
+  result=null;
  }
- if(!result)result={...full,proposed:structuredClone(base),proposedHash:digest(base),report:{...full.report,applied:[],held:[],proposedCount:base.events.length}};
+ if(!result)result={...full,proposed:structuredClone(base),proposedHash:digest(base),report:{...full.report,counts:{previous:base.events.length,candidate:0,added:0,missing:base.events.length,changed:0,rechecked:0,unchanged:0},added:[],changed:[],rechecked:[],unchanged:[],missing:base.events.map(e=>e.id),possibleIdChanges:[],retainedMissing:base.events.map(e=>e.id),applied:[],held:[],proposedCount:base.events.length}};
  const quarantined=[...isolated].map(([id,reasons])=>({id,reasons}));
  return {...result,candidateHash:full.candidateHash,report:{...result.report,riskPolicy:RISK_POLICY,originalCounts:full.report.counts,originalMissing:full.report.missing,quarantined}};
 }
