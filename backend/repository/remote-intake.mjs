@@ -44,9 +44,10 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
    if(path==='/api/v1/imports'&&req.method==='POST'){
     const mode=admin?'manual':'automatic',candidate=await body(req);
+    try{validateCandidate(candidate);if(candidate.asOfDate>todayTW(now()))throw Error('不可接收未來日期快照')}catch(e){fail(422,e.message)}
     let result;const bundle=await rpc('market_read_bundle');
     if(!bundle?.current||!bundle.versionId||!bundle.epoch)fail(409,'請先初始化已審核基準快照');
-    try{validateCandidate(candidate);if(candidate.asOfDate>todayTW(now()))throw Error('不可接收未來日期快照');result=prepareImport(bundle.current,candidate)}catch(e){fail(422,e.message)}
+    try{result=prepareImport(bundle.current,candidate)}catch(e){fail(422,e.message)}
     const id=digest([bundle.versionId,bundle.epoch,result.candidateHash]);
     const retention=retentionPreview(result.proposed,now());
     const summary={counts:result.report.counts,held:result.report.held,appliedCount:result.report.applied.length,activeEvents:retention.activeEvents,activeSessions:retention.activeSessions,retiredMarkets:retention.retiredMarkets.length,retiredSessions:retention.retiredSessions.length};
