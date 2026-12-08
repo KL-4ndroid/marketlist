@@ -1,0 +1,47 @@
+name: Backend schema checks
+on:
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
+  push:
+    branches: [main, 'backend/schema-v01']
+    paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: markets_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: ci-only-password
+      PGDATABASE: markets_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare disposable database roles
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;"
+      - name: Apply schema draft
+        run: psql -v ON_ERROR_STOP=1 -f backend/sql/001_initial_schema.sql
+      - name: Validate fixture and role boundaries
+        run: |
+          fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
+          psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/schema_smoke.sql
