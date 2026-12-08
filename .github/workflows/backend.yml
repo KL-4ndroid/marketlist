@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
   push:
-    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04', 'backend/repository-v06', 'backend/remote-intake-v07', 'backend/admin-v08', 'backend/hardening-v09', 'release/backend-v1']
+    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04', 'backend/repository-v06', 'backend/remote-intake-v07', 'backend/admin-v08', 'backend/hardening-v09', 'release/backend-v1', 'backend/autonomous-v11']
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
 permissions:
   contents: read
@@ -100,4 +100,6 @@ jobs:
             echo 'replay unexpectedly succeeded'; exit 1
           fi
           grep -q 'schema already exists' /tmp/market-replay.log
+          fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
+          psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/bootstrap_admin_smoke.sql
           node --input-type=module -e 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";import {bootstrap} from "./backend/repository/bootstrap.mjs";import {checkDatabase} from "./backend/repository/preflight.mjs";const d=JSON.parse(readFileSync("./test/fixtures/markets-2026-12-07.json"));const now=new Date("2026-12-08T10:00:00+08:00");const pre=await checkDatabase();assert.equal(pre.ok,true);assert.equal(pre.initialized,false);const p=await bootstrap({candidate:d,now});assert.equal(p.applied,false);assert.equal((await bootstrap({candidate:d,now,confirmation:p.confirmation,reason:"CI reviewed fixture"})).applied,true);assert.equal((await bootstrap({candidate:d,now})).alreadyInitialized,true);const post=await checkDatabase();assert.equal(post.ok,true);assert.equal(post.initialized,true);console.log("fresh schema and atomic bootstrap passed")'
