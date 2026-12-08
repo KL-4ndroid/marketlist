@@ -10,6 +10,7 @@
     "dev:test": "node scripts/build.mjs --fixture && node scripts/serve.mjs --fixture",
     "data:review": "node scripts/review-data.mjs",
     "intake:dev": "node backend/intake/server.mjs",
-    "data:stage": "node backend/repository/stage.mjs"
+    "data:stage": "node backend/repository/stage.mjs",
+    "data:compact": "node backend/repository/compact.mjs"
   }
 }
