@@ -2,7 +2,7 @@ name: Browser acceptance
 on:
   pull_request:
   push:
-    branches: [main, 'feat/frontend-phase1']
+    branches: [main, 'feat/frontend-phase1', 'backend/autonomous-v11']
 jobs:
   browser:
     runs-on: ubuntu-24.04
