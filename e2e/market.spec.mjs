@@ -27,3 +27,25 @@ test('data failure shows retry and recovers',async({page})=>{
 test('responsive layouts do not overflow',async({page},info)=>{
  test.setTimeout(120000);for(const width of [320,375,390,430,768,1024,1440]){await page.setViewportSize({width,height:850});for(const url of ['/','/markets?region=south','/markets/patwo-tainan-luck-too-2027','/calendar']){await page.goto(url);await expect(page.locator('main')).toHaveAttribute('aria-busy','false');expect(await page.evaluate(()=>document.documentElement.scrollWidth),url+' '+width).toBeLessThanOrEqual(width);if([390,1440].includes(width))await info.attach('preview-'+width+'-'+url.replace(/[^a-z0-9]/gi,'_'),{body:await page.screenshot({fullPage:true}),contentType:'image/png'})}}
 });
+
+test('v0.4 home order, date switch, first-screen controls and eligibility links',async({page})=>{
+ await page.setViewportSize({width:390,height:700});await page.goto('/');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ const order=await page.locator('.home-v04 > section').evaluateAll(nodes=>nodes.map(x=>x.id||'hero'));
+ expect(order).toEqual(['hero','home-urgent','home-regions','home-recent','home-eligible','home-snapshot']);
+ const search=page.getByRole('searchbox',{name:'搜尋市集'});expect((await search.boundingBox()).y+(await search.boundingBox()).height).toBeLessThan(630);
+ await expect(page.locator('.home-quick a')).toHaveCount(4);
+ await expect(page.locator('.home-urgent-card')).not.toHaveCount(0);
+ await expect(page.locator('#home-urgent .market')).toHaveCount(3);
+ await page.getByRole('button',{name:'下週末',exact:true}).click();
+ await expect(page.locator('[data-home-period="nextweekend"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.home-range')).toContainText('12/19');
+ await page.getByRole('button',{name:'未來 30 天',exact:true}).click();
+ await expect(page.locator('.home-range')).toContainText('2027/01/06');
+ await expect(page.getByRole('link',{name:'查看此期間全部市集'})).toHaveAttribute('href',/from=2026-12-08&to=2027-01-06/);
+ const urgent=await page.locator('#home-urgent [data-fav]').evaluateAll(nodes=>nodes.map(x=>x.dataset.fav));
+ const recent=await page.locator('#home-recent [data-fav]').evaluateAll(nodes=>nodes.map(x=>x.dataset.fav));
+ expect(recent.every(id=>!urgent.includes(id))).toBeTruthy();
+ await expect(page.locator('#home-eligible .chip').first()).toHaveAttribute('href',/eligible=/);
+ await expect(page.getByRole('heading',{name:'最新收錄與異動'})).toHaveCount(0);
+});
