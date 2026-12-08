@@ -45,8 +45,8 @@ export const soon=(e,now=new Date())=>{const d=nextDeadline(e,now);return d&&d.s
 export function feeText(e){let f=e.fees;if(f.visibility!=='published')return f.visibility==='login_required'?'登入後查看':'攤費未公開';let o=f.options||[];if(!o.length)return '攤費未公開';let groups=o.reduce((acc,x)=>{(acc[x.unit]??=[]).push(x);return acc},Object.create(null));return Object.entries(groups).map(([u,x])=>{let a=x.map(v=>v.amountTwd).filter(Number.isFinite);if(!a.length)return '未公開';let min=Math.min(...a),max=Math.max(...a);return (min===max?money(min):money(min)+'–'+money(max))+unit(u)}).join('；')}
 export const dailyMin=e=>{let n=(e.fees.options||[]).filter(x=>x.unit==='per_day'&&Number.isFinite(x.amountTwd)).map(x=>x.amountTwd);return e.fees.visibility==='published'&&n.length?Math.min(...n):null};
 export function matchesSession(e,s,p,now=new Date()){
- const from=p.get('from'),to=p.get('to'),state=p.get('status')||'open';
- if((from&&s.date<from)||(to&&s.date>to))return false;
+ const from=p.get('from'),to=p.get('to'),state=p.get('status')||'open',date=publicSessionDay(e,s,now);
+ if((from&&date<from)||(to&&date>to))return false;
  if(state==='all')return true;
  if(state==='soon'){const at=deadline(e,s);return sessionState(e,s,now)==='open'&&!!at&&at.slice(0,10)<=addDays(todayTW(now),3)}
  return sessionState(e,s,now)===state;
@@ -72,13 +72,16 @@ export function sessionEnd(e,s){
  // Unknown closing time: retain through the source's calendar day.
  return s.endTime?Date.parse(addDays(s.date,s.endDayOffset||0)+'T'+s.endTime+':00+08:00'):Date.parse(addDays(s.date,1)+'T00:00:00+08:00');
 }
+export function publicSessionDay(e,s,now=new Date()){
+ const today=todayTW(now);return s.date<today&&sessionEnd(e,s)>+now?today:s.date;
+}
 export function isPublicSession(e,s,now=new Date()){
  if(e.application.status==='cancelled'||s.availability==='cancelled'||sessionEnd(e,s)<=+now)return false;
  const state=sessionState(e,s,now),at=deadline(e,s);
  // An explicit valid waitlist is still an opportunity. Never infer expiry from checkedOn.
  if(state==='waitlist'||state==='open'||state==='upcoming'||!at)return true;
  if(at.length===10)return todayTW(now)<=addDays(at,7);
- return +now-Date.parse(at)<=7*86400000;
+ const timestamp=Date.parse(at);return !Number.isFinite(timestamp)||+now-timestamp<=7*86400000;
 }
 export function publicSnapshot(snapshot,now=new Date()){
  validateSnapshot(snapshot);
