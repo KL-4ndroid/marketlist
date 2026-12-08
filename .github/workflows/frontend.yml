@@ -2,7 +2,7 @@ name: Frontend checks
 on:
   pull_request:
   push:
-    branches: [main, 'feat/frontend-phase1', 'backend/hardening-v09', 'release/backend-v1']
+    branches: [main, 'feat/frontend-phase1', 'backend/hardening-v09', 'release/backend-v1', 'backend/autonomous-v11']
 jobs:
   check:
     runs-on: ubuntu-latest
