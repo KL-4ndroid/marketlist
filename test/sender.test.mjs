@@ -19,6 +19,6 @@ test('sender never treats transport errors or pending receipts as confirmed publ
  assert.equal((await make({id,state:'pending_review'}).submit(candidate)).outcome,'attention');
  assert.equal((await make({id,state:'published',summary:{quarantined:[{id:'x'}]}}).submit(candidate)).outcome,'published_with_quarantine');
  assert.equal((await make({id,state:'rejected',summary:{outcome:'no_change'}}).submit(candidate)).outcome,'no_change');
- assert.deepEqual(await make({secret:token},503).submit(candidate),{outcome:'failed',httpStatus:503});
+ assert.deepEqual(await make({secret:token},503).submit(candidate),{outcome:'unconfirmed',httpStatus:503});
  assert.deepEqual(await createSender({origin,token,fetcher:async()=>{throw Error(token)}}).submit(candidate),{outcome:'unconfirmed',reason:'network_or_timeout'});
 });
