@@ -2,7 +2,7 @@ import {todayTW,addDays,sessionState,deadline} from './data.js';
 export const PERIODS=[['weekend','本週末'],['nextweekend','下週末'],['30days','未來 30 天']];
 export function periodRange(period,now=new Date()){
  const today=todayTW(now),dow=new Date(today+'T12:00:00+08:00').getUTCDay(),monday=addDays(today,-((dow+6)%7));
- if(period==='weekend')return [addDays(monday,5),addDays(monday,6)];
+ if(period==='weekend'){const start=addDays(monday,5);return [start<today?today:start,addDays(monday,6)]}
  if(period==='nextweekend')return [addDays(monday,12),addDays(monday,13)];
  return [today,addDays(today,29)];
 }
