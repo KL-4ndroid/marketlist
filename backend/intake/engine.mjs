@@ -9,10 +9,10 @@ const instant=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?
 const str=v=>typeof v==='string'&&v.trim().length>0;
 const money=v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<1e10&&Math.abs(v*100-Math.round(v*100))<1e-6);
 const optionalDay=v=>v===null||day(v),optionalInstant=v=>v===null||instant(v);
-export function validateCandidate(d){
+export function validateCandidate(d,{allowEmpty=false}={}){
  validateSnapshot(d);
  required(d.timezone==='Asia/Taipei'&&d.locale==='zh-TW','必須使用台灣時區及繁體中文資料契約');
- required(d.events.length>0,'空白候選檔不能作為更新');
+ required(allowEmpty||d.events.length>0,'空白候選檔不能作為更新');
  for(const e of d.events){
   const a=e.application,f=e.fees,p=e.id;
   required(str(e.name)&&str(e.organizer)&&str(e.location.city)&&Object.hasOwn(d.labels.regions,e.location.region)&&e.startsOn<=e.endsOn,p+'：活動基本欄位錯誤');
@@ -35,7 +35,7 @@ export function validateCandidate(d){
  return d;
 }
 export function prepareImport(previous,candidate){
- validateCandidate(previous);validateCandidate(candidate);
+ validateCandidate(previous,{allowEmpty:true});validateCandidate(candidate);
  const report=reviewSnapshot(previous,candidate),existing=new Map(previous.events.map(e=>[e.id,e])),merged=new Map(existing),held=[],applied=[];
  const oldSessionOwners=new Map(previous.events.flatMap(e=>e.sessions.map(s=>[s.id,e.id])));
  const ambiguous=new Set(report.possibleIdChanges.map(r=>r.candidateId));
