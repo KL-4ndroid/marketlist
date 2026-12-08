@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
   push:
-    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04', 'backend/repository-v06', 'backend/remote-intake-v07', 'backend/admin-v08', 'backend/hardening-v09', 'release/backend-v1', 'backend/autonomous-v11']
+    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04', 'backend/repository-v06', 'backend/remote-intake-v07', 'backend/admin-v08', 'backend/hardening-v09', 'release/backend-v1', 'backend/autonomous-v11', 'backend/autonomous-final']
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
 permissions:
   contents: read
