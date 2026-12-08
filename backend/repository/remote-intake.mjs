@@ -1,6 +1,7 @@
 import {timingSafeEqual} from 'node:crypto';
 import {prepareImport,validateCandidate,digest} from '../intake/engine.mjs';
 import {autoGate} from '../intake/publication.mjs';
+import {prepareRiskImport,riskGate,RISK_POLICY} from '../intake/risk-policy.mjs';
 import {todayTW} from '../../public/data.js';
 import {retentionPreview} from './retention.mjs';
 import {compareVersions} from '../intake/history.mjs';
@@ -44,25 +45,26 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
    if(path==='/api/v1/imports'&&req.method==='POST'){
     const mode=admin?'manual':'automatic',candidate=await body(req);
+    const risk=mode==='automatic'&&env.INTAKE_AUTO_POLICY===RISK_POLICY;
     try{validateCandidate(candidate);if(candidate.asOfDate>todayTW(now()))throw Error('不可接收未來日期快照')}catch(e){fail(422,e.message)}
     let result;const bundle=await rpc('market_read_bundle');
     if(!bundle?.current||!bundle.versionId||!bundle.epoch)fail(409,'請先初始化已審核基準快照');
-    try{result=prepareImport(bundle.current,candidate)}catch(e){fail(422,e.message)}
-    const id=digest([bundle.versionId,bundle.epoch,result.candidateHash]);
+    try{result=risk?prepareRiskImport(bundle.current,candidate):prepareImport(bundle.current,candidate)}catch(e){fail(422,e.message)}
+    const id=digest([bundle.versionId,bundle.epoch,result.candidateHash,...(risk?[RISK_POLICY]:[])]);
     const retention=retentionPreview(result.proposed,now());
-    const summary={counts:result.report.counts,held:result.report.held,appliedCount:result.report.applied.length,activeEvents:retention.activeEvents,activeSessions:retention.activeSessions,retiredMarkets:retention.retiredMarkets.length,retiredSessions:retention.retiredSessions.length};
+    const gate=risk?riskGate(bundle.current,{...result,candidate},now()):autoGate(bundle.current,{...result,candidate},now());
+    const summary={counts:result.report.counts,held:result.report.held,quarantined:result.report.quarantined||[],policy:risk?RISK_POLICY:'conservative',autoGate:gate,appliedCount:result.report.applied.length,activeEvents:retention.activeEvents,activeSessions:retention.activeSessions,retiredMarkets:retention.retiredMarkets.length,retiredSessions:retention.retiredSessions.length};
     const receipt=await rpc('market_receive',{rid:id,chash:result.candidateHash,phash:result.proposedHash,bver:bundle.versionId,bepoch:bundle.epoch,mode_name:mode,candidate_doc:candidate,proposal_doc:result.proposed,review_doc:result.report,summary_doc:summary});
-    const gate=autoGate(bundle.current,{...result,candidate},now());
-    if(!receipt.duplicate&&receipt.state==='pending_review'&&mode==='automatic'&&env.INTAKE_AUTO_PUBLISH==='true'&&gate.eligible){
-     try{const decision=await rpc('market_decide',{rid:id,decision:'publish',actor_name:'automatic',reason_text:'符合保守重新查核門檻',verified_hash:result.proposedHash});return send(res,201,{...decision,duplicate:false,autoGate:gate})}
-     catch{return send(res,201,{...receipt,autoGate:gate,publicationUnconfirmed:true})}
+    if((!receipt.duplicate||risk)&&receipt.state==='pending_review'&&receipt.mode==='automatic'&&mode==='automatic'&&env.INTAKE_AUTO_PUBLISH==='true'&&gate.eligible){
+     try{const decision=await rpc('market_decide',{rid:id,decision:'publish',actor_name:'automatic',reason_text:risk?'符合風險分級自動發布門檻':'符合保守重新查核門檻',verified_hash:result.proposedHash});return send(res,receipt.duplicate?200:201,{...decision,duplicate:receipt.duplicate,summary:receipt.summary,autoGate:gate})}
+     catch{return send(res,receipt.duplicate?200:201,{...receipt,autoGate:gate,publicationUnconfirmed:true})}
     }
     return send(res,receipt.duplicate?200:201,{...receipt,autoGate:gate});
    }
    if(!admin)return send(res,403,{error:'admin_required'});
    if(path==='/api/v1/admin/status'&&req.method==='GET'){
     const status=await rpc('market_admin_status');if(!status?.snapshot)fail(409,'尚未初始化正式快照');
-    const {snapshot,...meta}=status;return send(res,200,{...meta,asOfDate:snapshot.asOfDate,retention:retentionPreview(snapshot,now()),autoEnabled:env.INTAKE_AUTO_PUBLISH==='true'});
+    const {snapshot,...meta}=status;return send(res,200,{...meta,asOfDate:snapshot.asOfDate,retention:retentionPreview(snapshot,now()),autoEnabled:env.INTAKE_AUTO_PUBLISH==='true',autoPolicy:env.INTAKE_AUTO_POLICY===RISK_POLICY?RISK_POLICY:'conservative'});
    }
    if(path==='/api/v1/admin/versions/compare'&&req.method==='GET'){
     const from=url.searchParams.get('from'),to=url.searchParams.get('to');
@@ -105,7 +107,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
      let verified=null;
      if(action==='publish'){
       const b=await rpc('market_read_bundle');if(b?.versionId!==r.baseVersion||b?.epoch!==r.baseEpoch)fail(409,'基準已變更，請重新接收');
-      let p;try{p=prepareImport(b.current,r.candidate)}catch{fail(422,'候選資料驗證失敗')}
+      let p;try{p=r.report?.riskPolicy===RISK_POLICY?prepareRiskImport(b.current,r.candidate):prepareImport(b.current,r.candidate)}catch{fail(422,'候選資料驗證失敗')}
       if(p.report.held.length||!p.report.applied.length||p.candidateHash!==r.candidateHash||p.proposedHash!==r.proposalHash||digest(r.proposal)!==p.proposedHash||p.proposed.asOfDate>todayTW(now()))fail(422,'候選資料有衝突或預覽已變更');
       verified=p.proposedHash;
      }
