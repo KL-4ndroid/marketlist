@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
   push:
-    branches: [main, 'backend/schema-v01', 'backend/publication-v03']
+    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04']
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
 permissions:
   contents: read
@@ -43,6 +43,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f backend/sql/001_initial_schema.sql
           psql -v ON_ERROR_STOP=1 -f backend/sql/002_publication.sql
+          psql -v ON_ERROR_STOP=1 -f backend/sql/003_history.sql
       - name: Validate fixture and role boundaries
         run: |
           fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
@@ -52,3 +53,8 @@ jobs:
         run: |
           fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
           psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/publication_smoke.sql
+
+      - name: Validate history and rollback
+        run: |
+          fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
+          psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/history_smoke.sql
