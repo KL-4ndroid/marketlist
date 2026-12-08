@@ -42,3 +42,7 @@ public/favorites-data.js、public/market-favorites.css 與 app.js 的 favoritesP
 ## v1.0 前端交接
 
 核心前端版本 1.0.0；v0.9 CI 已確認 31 單元、32 瀏覽器、41 路徑。正式 JSON 維持原契約，固定測試 fixture 與正式資料隔離。npm run data:review -- candidate.json 是唯讀差異報告，無合併與自動發布。下一階段依 DATA_UPDATE_WORKFLOW.md 設計候選區、審核、歷史、發布、公開 snapshot API；未新增後端或跨裝置同步。SITE_URL 由管理者設定，未設定維持禁止索引。完整真機與無障礙／效能量測仍未執行，不驗證 Vercel。新版 CI 結果以實際執行為準。
+
+## Backend v0.1 交接
+
+參考 backend/README.md。使用 PostgreSQL 私有候選與版本表、穩定活動／場次 ID、版本化關聯投影、僅讀公開快照。新增 CI 隔離資料庫角色測試；不部署 Supabase，不取得正式金鑰，不改 Vercel／前端讀取。建表腳本並非已套用 migration。正式發布須先完成 v0.2 驗證及原子發布服務。
