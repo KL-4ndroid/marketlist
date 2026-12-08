@@ -98,7 +98,7 @@ function refreshMarketDraft(){
  form.elements.to.setCustomValidity(invalidDate?'結束日期不能早於開始日期':'');
  document.getElementById('draft-error').textContent=invalidDate?'結束日期不能早於開始日期':invalidBudget?'請輸入有效的每日預算':'';
  const n=document.getElementById('draft-result-count');
- n.textContent=invalidDate||invalidBudget?'':'（'+filterEvents(d,q).length+' 場）';
+ n.textContent=invalidDate||invalidBudget?'':'（'+(path==='/calendar'?C.calendarModel(d,q,{type:calType,favorites,savedOnly:calSaved}).matchedEvents:filterEvents(d,q).length)+' 場）';
 }
 function marketSearchMarkup(){
  return `<form id="market-search" class="searchbar"><input type="search" name="q" aria-label="搜尋市集" placeholder="市集、地點、主辦方、品類" value="${esc(p.get('q')||'')}"><button class="btn primary" type="submit">搜尋</button></form>`;
