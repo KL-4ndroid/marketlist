@@ -39,5 +39,20 @@ begin
  perform public.market_admin_rollback(second_id,third_id,e,'protected rollback');
  if public.market_read_bundle()#>>'{current,coverage,notes}'<>'second' then raise exception 'protected recovery failed'; end if;
 end $test$;
+-- Verify post-retention privileges and the actual service_role write path.
+set local role service_role;
+do $test$
+declare b jsonb:=public.market_read_bundle(); p jsonb; v bigint; epoch bigint; draft bigint;
+begin
+ if jsonb_array_length(b->'seenIds')<>35 or b#>>'{current,coverage,notes}'<>'second' then raise exception 'service read after retention failed'; end if;
+ if jsonb_array_length(public.market_admin_status()->'versions')<>2 then raise exception 'purged version listed'; end if;
+ v:=(b->>'versionId')::bigint;epoch:=(b->>'epoch')::bigint;
+ p:=jsonb_set(b->'current','{coverage,notes}','"service after purge"');
+ -- Reuse a candidate hash whose old payload is purged; retain its lightweight batch ID.
+ draft:=market_private.stage_validated_snapshot(b->'current',p,repeat('a',64),repeat('1',64),v,epoch,'manual','{}');
+ perform market_private.publish_reviewed_draft(draft,v,epoch,'administrator','post purge test');
+ if public.market_read_bundle()#>>'{current,coverage,notes}'<>'service after purge' then raise exception 'publication after purge failed'; end if;
+end $test$;
+reset role;
 rollback;
 select 'seven-day payload cleanup and recovery protection smoke passed' as result;
