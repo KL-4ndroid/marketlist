@@ -3,7 +3,9 @@ import {prepareImport,validateCandidate,digest} from '../intake/engine.mjs';
 import {autoGate} from '../intake/publication.mjs';
 import {todayTW} from '../../public/data.js';
 import {retentionPreview} from './retention.mjs';
+import {compareVersions} from '../intake/history.mjs';
 const MAX=4*1024*1024,hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const validVersion=v=>typeof v==='string'&&/^[1-9][0-9]{0,18}$/.test(v)&&BigInt(v)<=9223372036854775807n;
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const equalToken=(req,token)=>{if(typeof token!=='string'||token.length<32)return false;const a=Buffer.from(req.headers.authorization||''),b=Buffer.from('Bearer '+token);return a.length===b.length&&timingSafeEqual(a,b)};
 function send(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body))}
@@ -19,7 +21,7 @@ export function createRemoteRpc({url,secretKey,fetcher=fetch}){
  let u;try{u=new URL(url)}catch{throw Error('database configuration invalid')}
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||typeof secretKey!=='string'||!secretKey.startsWith('sb_secret_'))throw Error('database configuration invalid');
  return async(name,args={})=>{
-  if(!['market_read_bundle','market_receive','market_receipt','market_receipt_list','market_decide','market_cleanup_receipts'].includes(name))throw Error('unsupported database operation');
+  if(!['market_read_bundle','market_receive','market_receipt','market_receipt_list','market_decide','market_cleanup_receipts','market_admin_status','market_admin_version','market_admin_rollback','market_admin_pause'].includes(name))throw Error('unsupported database operation');
   const r=await fetcher(u.origin+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:secretKey,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(15000),redirect:'error',cache:'no-store'});
   if(!r.ok)fail(503,'資料庫操作未確認成功，請查詢接收紀錄後重試');
   const data=await r.json();
@@ -56,13 +58,39 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
     return send(res,receipt.duplicate?200:201,{...receipt,autoGate:gate});
    }
    if(!admin)return send(res,403,{error:'admin_required'});
+   if(path==='/api/v1/admin/status'&&req.method==='GET'){
+    const status=await rpc('market_admin_status');if(!status?.snapshot)fail(409,'尚未初始化正式快照');
+    const {snapshot,...meta}=status;return send(res,200,{...meta,asOfDate:snapshot.asOfDate,retention:retentionPreview(snapshot,now()),autoEnabled:env.INTAKE_AUTO_PUBLISH==='true'});
+   }
+   if(path==='/api/v1/admin/versions/compare'&&req.method==='GET'){
+    const from=url.searchParams.get('from'),to=url.searchParams.get('to');
+    if(!validVersion(from)||!validVersion(to))fail(400,'無效版本');
+    const [a,b]=await Promise.all([rpc('market_admin_version',{version_id:from}),rpc('market_admin_version',{version_id:to})]);if(!a||!b)fail(404,'找不到已發布版本');
+    return send(res,200,compareVersions(a,b));
+   }
+   const version=path.match(/^\/api\/v1\/admin\/versions\/([1-9][0-9]{0,18})$/);
+   if(version&&req.method==='GET'){
+    const d=await rpc('market_admin_version',{version_id:version[1]});if(!d)fail(404,'找不到已發布版本');return send(res,200,d);
+   }
+   if(['/api/v1/admin/rollback','/api/v1/admin/pause'].includes(path)&&req.method==='POST'){
+    const d=await body(req),reason=typeof d?.reason==='string'?d.reason.trim():'';
+    if(!reason||reason.length>500||!validVersion(d.expectedEpoch))fail(400,'需要有效版本及 1–500 字理由');
+    if(path.endsWith('/rollback')){
+     if(!validVersion(d.targetVersion)||!validVersion(d.expectedVersion))fail(400,'無效版本');
+     return send(res,200,await rpc('market_admin_rollback',{target_version:d.targetVersion,expected_version:d.expectedVersion,expected_epoch:d.expectedEpoch,reason_text:reason}));
+    }
+    if(typeof d.paused!=='boolean'||!(d.expectedControl==='0'||validVersion(d.expectedControl)))fail(400,'無效控制版本');
+    if(!d.paused&&env.INTAKE_AUTO_PUBLISH!=='true')fail(409,'環境設定尚未啟用自動發布');
+    return send(res,200,await rpc('market_admin_pause',{paused_value:d.paused,expected_epoch:d.expectedEpoch,expected_control:d.expectedControl,reason_text:reason}));
+   }
    if(path==='/api/v1/imports'&&req.method==='GET')return send(res,200,{items:await rpc('market_receipt_list')});
-   const m=path.match(/^\/api\/v1\/imports\/([a-f0-9]{64})(?:\/(preview|publish|reject))?$/);
+   const m=path.match(/^\/api\/v1\/imports\/([a-f0-9]{64})(?:\/(preview|review|publish|reject))?$/);
    if(m){
     const [,id,action]=m;
-    if(req.method==='GET'&&(!action||action==='preview')){
-     const r=await rpc('market_receipt',{rid:id,include_payload:action==='preview'});
-     if(!r)fail(404,'找不到收件');if(action==='preview'&&!r.proposal)fail(410,'預覽已依保存期限清理');
+    if(req.method==='GET'&&(!action||action==='preview'||action==='review')){
+     const r=await rpc('market_receipt',{rid:id,include_payload:action==='preview'||action==='review'});
+     if(!r)fail(404,'找不到收件');if((action==='preview'||action==='review')&&!r.proposal)fail(410,'預覽已依保存期限清理');
+     if(action==='review'){const base=await rpc('market_admin_version',{version_id:r.baseVersion});if(!base)fail(409,'原基準已不可用');return send(res,200,{id:r.id,state:r.state,report:r.report,diff:compareVersions(base,r.proposal)});}
      return send(res,200,action==='preview'?r.proposal:r);
     }
     if(req.method==='POST'&&['publish','reject'].includes(action)){
