@@ -139,3 +139,10 @@
 - SQL 007/008 有效工作集壓縮及七天歷史內容清理、版本確認、保留回復與稽核。
 - operator CLI 預設預覽，合法零場快照可接收後續候選，超長 URI 與無效候選提前拒絕。
 - PostgreSQL、Node 回歸測試；未連線 hosted Supabase、未排程或刪除正式資料。
+
+## Backend 1.0.0-rc — 啟用準備
+
+- 安全環境設定範本、唯讀 preflight、八份 SQL 可重現安裝包及重播保護。
+- 首次快照人工確認後交易式初始化，拒絕覆蓋既有版本。
+- 每日維護入口預設預覽；寫入需顯式 opt-in 與 TLS，未設定定期排程。
+- 新增 Node 及隔離 PostgreSQL 驗收，無正式 hosted migration 或上線。
