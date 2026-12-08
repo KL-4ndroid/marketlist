@@ -68,3 +68,7 @@ v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_A
 ## Backend v0.9 交接
 
 詳見 backend/repository/OPERATIONS.md。SQL 007/008 為開發草案，新增受控 operator 壓縮/清理 CLI，七天舊資料清理保留當前及上一可回復版本與引用例外，未發布草稿及備份另行管理。實際 Supabase migration/權限/advisors、限流、排程及正式資料流仍待 v1.0 驗收；不驗證 Vercel。
+
+## Backend v1.0 RC 交接
+
+由 BACKEND_RELEASE.md 開始。現有靜態網站不變；待指定 Supabase 專案、安全配置、正式 migrations、限流及實際 API/排程驗收後才能切換。不得在 Git 或聊天放入真實秘密。不驗證 Vercel 部署。
