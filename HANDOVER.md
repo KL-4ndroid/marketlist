@@ -17,3 +17,7 @@
 ## v0.4 交接
 
 使用者已確認 v0.3 UI，僅調整首頁資訊架構。新增 public/home-data.js、public/home.css 與 test/home-data.test.mjs，首頁 period 切換只更新局部列表，收藏沿用既有事件委派。日期以 Asia/Taipei，截止日差 0–3，30 日含今日；無急件隱藏，不展示未提供的異動。原始 JSON、data.js、API 與 Vercel 設定未改。實機結果與新增 CI 需確認；不驗證 Vercel。
+
+## v0.5 交接
+
+找市集改用 public/list-data.js、public/market-list.css 與 app.js 的 marketFilters/listingCard/markets；原本 filterForm 仍供行事曆使用。篩選草稿透過原生 dialog 管理，URL 保留正式條件。現有資料 schema、資料讀取層與後端契約未改。瀏覽器測試及實機畫面待驗收；不驗證 Vercel。
