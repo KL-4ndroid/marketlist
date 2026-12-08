@@ -79,3 +79,25 @@ test('market directory budget input is required only in custom mode',async({page
  await budget.fill('0');await dialog.getByRole('button',{name:/套用篩選/}).click();
  expect(page.url()).toContain('fee=budget');expect(page.url()).toContain('max=0');
 });
+
+test('v0.6 detail decision order and persistent official action',async({page})=>{
+ await page.setViewportSize({width:390,height:740});await page.goto('/markets/circle-feast-on-wheels-20261231');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('.detail-decision > div')).toHaveCount(4);
+ const order=await page.locator('.detail-content > section').evaluateAll(nodes=>nodes.map(x=>x.id));
+ expect(order).toEqual(['detail-eligibility','detail-fees','detail-sessions','detail-location','detail-sources']);
+ await expect(page.locator('.detail-session')).toHaveCount(2);
+ await expect(page.getByText('15:00–次日 01:00',{exact:true})).toBeVisible();
+ await page.locator('.detail-jump').getByRole('link',{name:'資料來源',exact:true}).click();
+ await expect(page.locator('.detail-action-panel')).toBeInViewport();
+ await expect(page.getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveAttribute('href','https://circle-market.com/join');
+ await page.getByRole('button',{name:/加入收藏/}).click();
+ await expect(page.getByRole('button',{name:/取消收藏/})).toHaveAttribute('aria-pressed','true');
+});
+test('ended detail replaces application action with source information',async({page})=>{
+ await page.clock.setFixedTime(new Date('2027-03-01T10:00:00+08:00'));
+ await page.goto('/markets/circle-market-20261211');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'官方報名 ↗'})).toHaveCount(0);
+ await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'查看主辦公告 ↗'})).toHaveAttribute('href','https://circle-market.com/markets/market-20261211');
+});
