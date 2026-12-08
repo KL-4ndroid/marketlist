@@ -9,7 +9,7 @@
       "destination": "/api/market-intake?_marketRoute=/admin/versions/:id"
     },
     {
-      "source": "/api/v1/admin/:action(status|rollback|pause)",
+      "source": "/api/v1/admin/:action(status|rollback|pause|bootstrap)",
       "destination": "/api/market-intake?_marketRoute=/admin/:action"
     },
     {
