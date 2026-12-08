@@ -46,3 +46,6 @@ public/favorites-data.js、public/market-favorites.css 與 app.js 的 favoritesP
 ## Backend v0.1 交接
 
 參考 backend/README.md。使用 PostgreSQL 私有候選與版本表、穩定活動／場次 ID、版本化關聯投影、僅讀公開快照。新增 CI 隔離資料庫角色測試；不部署 Supabase，不取得正式金鑰，不改 Vercel／前端讀取。建表腳本並非已套用 migration。正式發布須先完成 v0.2 驗證及原子發布服務。
+
+## Backend v0.3 交接
+v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_ADMIN_TOKEN 獨立設定，INTAKE_AUTO_PUBLISH 預設 false。資料仍只寫本機 inbox，單一行程；正式網站未受影響。backend/sql/002_publication.sql 是隔離 PostgreSQL 草案，尚未套用 Supabase；SQL 草稿匯入 adapter 與回復留待後續。新增 HTTP 及 SQL 測試，結果以實際 CI 為準。不驗證 Vercel。
