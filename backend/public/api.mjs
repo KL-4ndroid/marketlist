@@ -33,7 +33,7 @@ function updates(state,view,now){
  const last=[...state.history].reverse().find(h=>h.action!=='resume');
  if(!last||last.action!=='publish'||last.versionHash!==view.metadata.versionHash||!state.versions[last.previousHash])return [];
  const prev=state.versions[last.previousHash],before=new Map(publicSnapshot(prev,now).events.map(e=>[e.id,publicEvent(e)]));
- const olderIds=new Set(prev.events.map(e=>e.id));
+ const olderIds=new Set([...prev.events.map(e=>e.id),...(state.seenIds||[])]);
  for(const h of state.history){if(h===last)break;for(const id of [h.previousHash,h.versionHash])for(const e of state.versions[id]?.events||[])olderIds.add(e.id)}
  const different=(a,b)=>digest(a??null)!==digest(b??null);
  const changes=[];
