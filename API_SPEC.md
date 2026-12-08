@@ -17,3 +17,7 @@
 - GET /api/v1/updates：目前最近一次實質發布的仍有效活動新增、重新進入或內容異動摘要，僅公開 ID、名稱、類型、發布時間、公開欄位路徑；不含舊值、管理理由、候選檔、單純重新查核、自然到期或回復。初始版本及回復後為空。不聲稱是主辦公告時間，不提供歷史市集列表。
 200 回應 ETag 依實際 body 計算、Cache-Control: public, no-cache, must-revalidate；If-None-Match 可 304。X-Market-Version 為已發布快照內容雜湊，X-Market-View 為有效資料與當下狀態／台灣日期的雜湊；即使發布版本不變，場次過期仍重新驗證。錯誤 no-store。未啟用跨來源 CORS。
 前端新增 loadMarketSnapshot，可由正式 build 環境 MARKET_SNAPSHOT_API=/api/v1/snapshot 啟用同源 API（預設關閉）。成功空快照不得回退；失敗優先最近 API 快取，否則靜態備援，UI 標示來源並再過濾過期場次。固定 fixture build 維持靜態模式。v0.6 需接正式同源路由、動態新 ID 詳情路由與 Supabase repository，未完成前不要啟用正式設定。管理端永久清理未實作。
+
+## Backend v0.6 同源串接準備
+
+server-side Supabase repository 透過 service-only market_read_bundle RPC 讀核准版本，公開 API 保留 v0.5 契約。004 撤銷匿名原始快照讀取；API 路由與新 ID 詳情 shell 已配置，預設後端未啟用。環境變數與操作流程見 backend/repository/README.md。可信 DB operator staging CLI 預設 preview，--stage 才建立草稿，未提供遠端管理寫入。實際 hosted migration、權限及同源 routing 待測試。
