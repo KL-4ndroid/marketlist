@@ -1,3 +1,4 @@
+import {operationHealth} from './operation-health.js';
 const $=id=>document.getElementById(id);
 const receiptLabel=r=>r.state==='rejected'&&r.summary?.outcome==='no_change'?'無異動（正常結束）':labels[r.state]||r.state;
 const labels={pending_review:'待審核',stale:'基準已變更',published:'已發布',rejected:'已拒絕',expired:'已過期'};
@@ -14,7 +15,7 @@ function logout(note='已離開管理中心'){
  controller.abort();controller=new AbortController();token='';status=null;receipts=[];busy=false;
  $('workspace').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('token').value='';$('file').value='';$('controlReason').value='';
  for(const id of ['metrics','receipts','version','history','controlHistory'])$(id).replaceChildren();
- for(const id of ['publication','autoStatus','operationStatus','retention','retired','receiptResult'])set(id,'');
+ for(const id of ['publication','autoStatus','operationStatus','healthStatus','lastSuccess','retention','retired','receiptResult'])set(id,'');
  clearReview();clearComparison();clearCleanup();clearBootstrap();message(note);$('token').focus();
 }
 async function request(path,{method='GET',body}={}){
@@ -58,6 +59,9 @@ function renderStatus(){
  if(initial&&!status.bootstrapEnabled)set('receiptResult','首次初始化需由管理者啟用或透過可信操作端完成。');
  metricList('metrics',[['有效市集',r.activeEvents],['有效場次',r.activeSessions],['待審核',c.pending],['近期隔離',receipts.reduce((n,x)=>n+(x.summary?.quarantined?.length||0),0)],['基準已變更',c.stale],['已退出活動',r.retiredMarkets.length]]);
  set('autoStatus','自動發布：'+(!status.autoEnabled?'環境未啟用':status.autoPaused?'已暫停':'已啟用')+' · '+(status.autoPolicy==='risk-v1'?'風險分級':'保守模式')+'。手動接收一律待審核。');
+ const health=operationHealth({initialized:!initial,autoEnabled:status.autoEnabled,autoPaused:status.autoPaused,publishedAt:status.publishedAt,receipts});
+ set('healthStatus',health.alerts.length?'營運提醒：'+health.alerts.join('；'):'最近自動更新正常（近期紀錄）');
+ set('lastSuccess',health.lastSuccessfulAutomaticAt?'最近確認自動更新：'+displayTime(health.lastSuccessfulAutomaticAt):'尚無已確認自動更新。');
  const latest=receipts.find(x=>x.mode==='automatic');set('operationStatus',latest?'最近自動接收：'+displayTime(latest.receivedAt)+' · '+receiptLabel(latest)+' · 隔離 '+(latest.summary?.quarantined?.length||0)+' 筆。':'尚無自動接收紀錄。');
  set('retention','當前完整快照中已退出有效集合：'+r.retiredMarkets.length+' 場、'+r.retiredSessions.length+' 筆場次。公開 API 已排除這些資料。');
  set('retired',JSON.stringify({markets:r.retiredMarkets,sessions:r.retiredSessions},null,2));
