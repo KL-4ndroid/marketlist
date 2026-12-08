@@ -1,7 +1,7 @@
 import {readFile,mkdir,cp,writeFile,rm} from 'node:fs/promises';
-import {feeText,safeURL,validateSnapshot} from '../public/data.js';
+import {feeText,safeURL,validateSnapshot,publicSnapshot} from '../public/data.js';
 const fixture=process.argv.includes('--fixture'),out=fixture?'dist-test':'dist';
-const d=validateSnapshot(JSON.parse(await readFile(fixture?'test/fixtures/markets-2026-12-07.json':'public/data/markets.json','utf8'))),template=await readFile('public/index.html','utf8');
+const source=validateSnapshot(JSON.parse(await readFile(fixture?'test/fixtures/markets-2026-12-07.json':'public/data/markets.json','utf8'))),d=fixture?source:publicSnapshot(source),template=await readFile('public/index.html','utf8');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const input=process.env.SITE_URL;
 let origin=null;if(input){const u=new URL(input);if(u.protocol!=='https:'||u.pathname!=='/'||u.search||u.hash||u.username||u.password)throw Error('SITE_URL must be a canonical HTTPS origin');origin=u.origin}
@@ -15,7 +15,7 @@ function eventBody(e){
  const apply=safeURL(e.application.url);return '<article class="panel"><h1>'+esc(e.name)+'</h1><p>'+esc(e.organizer)+' · '+esc(e.location.city)+' · '+esc(e.location.venue)+'</p><p>攤位費用：'+esc(feeText(e))+'</p><p>來源查核日期：'+esc(e.application.checkedOn)+'；資料快照非即時名額，最新狀態請向主辦方確認。</p><h2>實際營業日期</h2><ul>'+sessions+'</ul><p>分列日期不代表允許單日報名。</p><h2>來源</h2><ul>'+sources+'</ul>'+(apply?'<a class="btn" href="'+esc(apply)+'" rel="noopener noreferrer">查看官方招募資訊</a>':'')+'</article>';
 }
 await rm(out,{recursive:true,force:true});await cp('public',out,{recursive:true});
-if(fixture)await writeFile(out+'/data/markets.json',JSON.stringify(d));
+await writeFile(out+'/data/markets.json',JSON.stringify(d));
 for(const route of routes){
  if(route&&!/^[a-zA-Z0-9_/-]+$/.test(route))throw Error('Unsafe route');
  const e=d.events.find(x=>'markets/'+x.id===route);
