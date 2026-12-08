@@ -16,10 +16,12 @@ export async function dailyMaintenance({execute=runPsql,apply=false,allowApply=f
    Object.assign(result.steps.at(-1),{applied:applied.applied,version:applied.version});
   }
   const receipts=JSON.parse(await execute('select public.market_cleanup_receipts(false);'));
+  if(!Number.isSafeInteger(receipts?.eligible)||receipts.eligible<0||receipts.applied!==false)throw Error('receipt cleanup preview unconfirmed');
   result.steps.push({operation:'receipts',eligible:receipts.eligible,applied:false});
   if(apply&&receipts.eligible>0){
    const applied=JSON.parse(await execute('select public.market_cleanup_receipts(true);'));
-   Object.assign(result.steps.at(-1),{applied:applied.applied,eligible:applied.eligible});
+   if(applied?.applied!==true||!Number.isSafeInteger(applied.eligible)||applied.eligible<0)throw Error('receipt cleanup unconfirmed');
+   Object.assign(result.steps.at(-1),{applied:true,eligible:applied.eligible});
   }
   const history=await cleanupHistory({execute});
   result.steps.push({operation:'history',versions:history.versionIds.length,batches:history.batchIds.length,applied:false});
