@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
   push:
-    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04']
+    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04', 'backend/repository-v06']
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
 permissions:
   contents: read
@@ -58,3 +58,9 @@ jobs:
         run: |
           fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
           psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/history_smoke.sql
+
+      - name: Validate protected database repository
+        run: |
+          psql -v ON_ERROR_STOP=1 -f backend/sql/004_repository.sql
+          fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
+          psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/repository_smoke.sql
