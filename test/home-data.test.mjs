@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {periodRange,daysUntil,homepageData,upcomingMarkets} from '../public/home-data.js';
 import {filterEvents} from '../public/data.js';
-const snapshot=JSON.parse(readFileSync(new URL('../public/data/markets.json',import.meta.url),'utf8'));
+const snapshot=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const now=new Date('2026-12-08T10:00:00+08:00');
 test('Taipei weekend and rolling 30-day ranges',()=>{
  assert.deepEqual(periodRange('weekend',now),['2026-12-12','2026-12-13']);
