@@ -97,10 +97,10 @@ export function publicSnapshot(snapshot,now=new Date()){
 }
 
 /* Opt-in same-origin public API, with a separate last verified API cache. */
-export async function loadMarketSnapshot({apiPath='',cachedAPI=null,fetcher=fetch}={}){
+export async function loadMarketSnapshot({apiPath='',cachedAPI=null,fetcher=fetch,requireLive=false}={}){
  if(apiPath&&apiPath!=='/api/v1/snapshot')throw Error('不支援的公開 API 路徑');
  if(apiPath){
-  try{return {snapshot:await loadSnapshot(apiPath,fetcher),source:'api'}}catch{}
+  try{return {snapshot:await loadSnapshot(apiPath,fetcher),source:'api'}}catch(e){if(requireLive)throw Error('公開市集資料暫時無法取得',{cause:e})}
   try{if(cachedAPI)return {snapshot:validateSnapshot(cachedAPI),source:'api-cache'}}catch{}
  }
  return {snapshot:await loadSnapshot('/data/markets.json',fetcher),source:apiPath?'static-fallback':'static'};
