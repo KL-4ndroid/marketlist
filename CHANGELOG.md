@@ -120,3 +120,10 @@
 - 同源唯讀 API rewrite、新活動詳情備援 shell，維持靜態預設。
 - 可信 operator SQL staging 與 dry-run CLI、有效缺漏門檻、清理預覽。
 - 新增隔離 SQL 和 HTTP mock 測試；無 hosted migration、遠端管理發布或永久刪除。
+
+## Backend 0.7.0 — 遠端接收與更新（未啟用）
+
+- 收件及管理權杖分離、遠端 JSON 接收與預覽、資料庫交易式核准／拒絕。
+- 保守 opt-in 自動發布、回復後暫停、基準 epoch 衝突保護。
+- 七天遠端接收副本清理預覽與執行端點，保留審計摘要及核准版本。
+- 排程交換文件、SQL 005 及 HTTP 測試；未部署正式服務或建立排程。
