@@ -113,3 +113,10 @@
 - ETag、版本及有效 view hash、查詢分頁衝突保護、公開欄位白名單。
 - 前端可選同源 API，失敗使用最近 API 快取或靜態備援；有效空快照不回退。
 - 新增 HTTP 和 loader 測試；正式 Supabase 及部署未執行。
+
+## Backend 0.6.0 — Repository 與路由準備（未啟用）
+
+- Supabase server-side 讀取、原始快照匿名存取撤回、RPC 權限隔離。
+- 同源唯讀 API rewrite、新活動詳情備援 shell，維持靜態預設。
+- 可信 operator SQL staging 與 dry-run CLI、有效缺漏門檻、清理預覽。
+- 新增隔離 SQL 和 HTTP mock 測試；無 hosted migration、遠端管理發布或永久刪除。
