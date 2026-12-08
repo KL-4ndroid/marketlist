@@ -34,3 +34,7 @@
 ## v1.0 核心前端定版
 
 保留 v0.3 森系視覺，不以每日更新覆寫固定 regression fixture。正式 build 使用 public/data/markets.json，fixture build 僅使用 dist-test。候選 JSON 先用 data:review 審查，不因缺漏自動刪除，不自動發布。未來後端需遵守 DATA_UPDATE_WORKFLOW.md、API_SPEC.md 與穩定 ID；不驗證 Vercel。
+
+## Backend v0.1
+
+金鑰後補，禁止擅自連線正式 Supabase 或提交秘密。backend/sql 為待驗證 schema 草案，正式 migration 待指定專案；內部 schema 不暴露 Data API，公開只讀核准快照。保持穩定 ID 與原始資料語義；無自動發布，先完成審核與交易流程。不驗證 Vercel 部署。
