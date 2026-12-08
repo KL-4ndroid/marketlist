@@ -38,3 +38,7 @@
 ## v0.9 回歸驗收
 
 v0.8 基線：Frontend checks 成功，Browser acceptance 22/26（run 47981043534）。修正場次數斷言及私人紀錄表單；新增真實 LocalStorage 斷言、私人備註不進 URL、返回行事曆、反向日期、損毀快取重試。七寬度回歸涵蓋首頁、列表、詳情、行事曆、收藏、關於及回報。新版 CI 及實機結果以實際測試為準，不驗證 Vercel。
+
+## v1.0 發布驗收
+
+v0.9 基線 CI：Frontend checks 31/31 (47981858681)、Browser acceptance 32/32 (47981858605)，41 路徑。v1.0 固定 2026-12-07 fixture，瀏覽器使用 dist-test 與 port 3100；正式資料另驗證並建置。新增候選差異審查、SEO canonical/sitemap/noindex 安全預設、favicon、靜態路徑及壓縮估算預算（固定快照與初始資源 160 KiB 上限），不將此預算視為真實網路速度或 Core Web Vitals。實際新版 CI、真機及無障礙驗收另記；不驗證 Vercel。
