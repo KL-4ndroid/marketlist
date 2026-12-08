@@ -26,7 +26,7 @@ export function buildPublicView(state,now=new Date()){
  events:d.events.map(publicEvent)};
  const hash=digest(state.current);
  const publication=[...state.history].reverse().find(h=>h.action!=='resume');
- const metadata={schemaVersion:snapshot.schemaVersion,asOfDate:snapshot.asOfDate,versionHash:hash,publishedAt:publication?.versionHash===hash?publication.at:null,viewHash:digest([snapshot,snapshot.events.map(e=>e.sessions.map(s=>[s.id,sessionState(e,s,now),publicSessionDay(e,s,now)]))])};
+ const metadata={schemaVersion:snapshot.schemaVersion,asOfDate:snapshot.asOfDate,versionHash:hash,publishedAt:publication?.versionHash===hash?publication.at:null,viewHash:digest([snapshot,todayTW(now),snapshot.events.map(e=>e.sessions.map(s=>[s.id,sessionState(e,s,now),publicSessionDay(e,s,now)]))])};
  return {snapshot,metadata};
 }
 function updates(state,view,now){
