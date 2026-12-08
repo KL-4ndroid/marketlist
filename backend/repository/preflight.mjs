@@ -6,8 +6,10 @@ export function checkConfig(env=process.env){
  const issues=[],enabled=env.MARKET_DATA_BACKEND==='supabase',remote=env.MARKET_REMOTE_INTAKE==='true',auto=env.INTAKE_AUTO_PUBLISH==='true',frontend=env.MARKET_SNAPSHOT_API==='/api/v1/snapshot';
  if(env.MARKET_DATA_BACKEND&&!enabled)issues.push('MARKET_DATA_BACKEND invalid');
  if(env.MARKET_SNAPSHOT_API&&!frontend)issues.push('MARKET_SNAPSHOT_API invalid');
- for(const key of ['MARKET_REMOTE_INTAKE','INTAKE_AUTO_PUBLISH'])if(env[key]&&!['true','false'].includes(env[key]))issues.push(key+' invalid');
+ for(const key of ['MARKET_REMOTE_INTAKE','INTAKE_AUTO_PUBLISH','INTAKE_BOOTSTRAP_ENABLED'])if(env[key]&&!['true','false'].includes(env[key]))issues.push(key+' invalid');
  if((remote||frontend)&&!enabled)issues.push('backend must be enabled before remote intake or frontend API');
+ if(env.INTAKE_AUTO_POLICY&&!['conservative','risk-v1'].includes(env.INTAKE_AUTO_POLICY))issues.push('INTAKE_AUTO_POLICY invalid');
+ if(env.INTAKE_BOOTSTRAP_ENABLED==='true'&&!remote)issues.push('bootstrap requires remote intake');
  if(auto&&!remote)issues.push('automatic publication requires remote intake');
  if(enabled&&(!httpsOrigin(env.SUPABASE_URL)||!env.SUPABASE_SECRET_KEY?.startsWith('sb_secret_')))issues.push('server-side Supabase URL or secret key missing/invalid');
  if(remote&&(!env.INTAKE_TOKEN||env.INTAKE_TOKEN.length<32||!env.INTAKE_ADMIN_TOKEN||env.INTAKE_ADMIN_TOKEN.length<32||env.INTAKE_TOKEN===env.INTAKE_ADMIN_TOKEN))issues.push('distinct receiver and administrator tokens required');
