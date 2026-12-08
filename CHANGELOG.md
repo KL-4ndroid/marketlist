@@ -146,3 +146,9 @@
 - 首次快照人工確認後交易式初始化，拒絕覆蓋既有版本。
 - 每日維護入口預設預覽；寫入需顯式 opt-in 與 TLS，未設定定期排程。
 - 新增 Node 及隔離 PostgreSQL 驗收，無正式 hosted migration 或上線。
+
+## Backend v1.1 — Autonomous operation candidate
+
+- 新增 opt-in risk-v1 自動新增／異動、隔離、部分發布、正常無異動收件終結、同基準重試與 sender status。
+- 管理中心支援未初始化登入、首次預覽及確認、隔離查詢、最近自動接收。新增 SQL 009 及 dev Migration，已以交易回滾方式驗證。
+- 維護手動 dispatch 待安全設定，無排程；來源證據為收集端聲明，未獨立驗證。正式 HTTP、初始真實 JSON 與正式環境仍待驗收。
