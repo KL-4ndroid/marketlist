@@ -94,12 +94,14 @@ test('v0.6 detail decision order and persistent official action',async({page})=>
  await page.getByRole('button',{name:/加入收藏/}).click();
  await expect(page.getByRole('button',{name:/取消收藏/})).toHaveAttribute('aria-pressed','true');
 });
-test('ended detail replaces application action with source information',async({page})=>{
+test('expired detail is removed from public results and has no application action',async({page})=>{
  await page.clock.setFixedTime(new Date('2027-03-01T10:00:00+08:00'));
  await page.goto('/markets/circle-market-20261211');
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'官方報名 ↗'})).toHaveCount(0);
- await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'查看主辦公告 ↗'})).toHaveAttribute('href','https://circle-market.com/markets/market-20261211');
+ await expect(page.getByRole('heading',{name:'此市集已不在有效場次中'})).toBeVisible();
+ await page.goto('/markets?status=all&q='+encodeURIComponent('circle-market-20261211'));
+ await expect(page.getByText('0 筆結果')).toBeVisible();
 });
 
 test('v0.7 calendar navigation, exact sessions, saved-only and restored URL',async({page})=>{
