@@ -25,3 +25,7 @@ server-side Supabase repository 透過 service-only market_read_bundle RPC 讀�
 ## Backend v0.7 遠端接收
 
 新增同源受權限保護的 POST /api/v1/imports、管理者 GET 收件及 preview、POST publish/reject 與 POST /api/v1/maintenance/receipts。詳細契約與排程交換見 backend/repository/REMOTE_INTAKE.md。遠端接收與自動發布預設關閉；以不同權杖決定 manual/automatic，接收權杖不可審核或清理。資料庫核准發布與版本更新為同一交易。未連線正式 Supabase。
+
+## Backend v0.8 管理工作區
+
+/admin/ 透過獨立管理權杖呼叫 admin/status、imports/{id}/review、admin/versions/{id}、admin/versions/compare、admin/rollback、admin/pause；其餘沿用 v0.7 接收及清理 API。詳見 backend/repository/ADMIN.md。SQL 006 為開發草案，管理 RPC 僅 service_role；回復與控制版本衝突保護。正式後端未啟用。
