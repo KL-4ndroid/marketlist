@@ -11,6 +11,7 @@
     "data:review": "node scripts/review-data.mjs",
     "intake:dev": "node backend/intake/server.mjs",
     "data:stage": "node backend/repository/stage.mjs",
-    "data:compact": "node backend/repository/compact.mjs"
+    "data:compact": "node backend/repository/compact.mjs",
+    "data:purge-history": "node backend/repository/purge-history.mjs"
   }
 }
