@@ -88,3 +88,7 @@ v0.7 三組 CI 通過。新增 /admin/、權杖驗證、有效總覽、手動上
 ## Backend v1.0 — Release candidate
 
 新增 .env.example、release:check、schema:bundle、data:bootstrap、data:maintain 與從全新 PostgreSQL 初始化的 CI 驗收。程式啟用準備完成；正式 Supabase migration/金鑰、實際限流及監控、每日排程、正式切換與 hosted 整合驗收仍待配置。詳見 BACKEND_RELEASE.md，不驗證 Vercel。
+
+## Backend v1.1 自主營運集中驗收
+
+詳見 backend/repository/AUTONOMOUS.md。風險分級、部分正常發布、同源管理入口、接收狀態與未初始化管理流程已完成程式與測試；正式 dev 009 Migration 已套用，交易測試後仍空白。後續正式啟用須設定安全 Preview、匯入新鮮資料、驗收真正 Data API 與限流、完成維護環境。ChatGPT 排程由使用者稍後另建；不驗證 Vercel 部署。
