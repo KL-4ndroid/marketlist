@@ -1,6 +1,7 @@
 import {readFile,mkdir,cp,writeFile,rm} from 'node:fs/promises';
 import {feeText,safeURL,validateSnapshot} from '../public/data.js';
-const d=validateSnapshot(JSON.parse(await readFile('public/data/markets.json','utf8'))),template=await readFile('public/index.html','utf8');
+const fixture=process.argv.includes('--fixture'),out=fixture?'dist-test':'dist';
+const d=validateSnapshot(JSON.parse(await readFile(fixture?'test/fixtures/markets-2026-12-07.json':'public/data/markets.json','utf8'))),template=await readFile('public/index.html','utf8');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const input=process.env.SITE_URL;
 let origin=null;if(input){const u=new URL(input);if(u.protocol!=='https:'||u.pathname!=='/'||u.search||u.hash||u.username||u.password)throw Error('SITE_URL must be a canonical HTTPS origin');origin=u.origin}
@@ -13,19 +14,20 @@ function eventBody(e){
  const sessions=e.sessions.map(s=>'<li>'+esc(s.date)+' '+esc(s.startTime||'時間待確認')+(s.endTime?'–'+(s.endDayOffset?'次日 ':'')+esc(s.endTime):'')+'</li>').join('');
  const apply=safeURL(e.application.url);return '<article class="panel"><h1>'+esc(e.name)+'</h1><p>'+esc(e.organizer)+' · '+esc(e.location.city)+' · '+esc(e.location.venue)+'</p><p>攤位費用：'+esc(feeText(e))+'</p><p>來源查核日期：'+esc(e.application.checkedOn)+'；資料快照非即時名額，最新狀態請向主辦方確認。</p><h2>實際營業日期</h2><ul>'+sessions+'</ul><p>分列日期不代表允許單日報名。</p><h2>來源</h2><ul>'+sources+'</ul>'+(apply?'<a class="btn" href="'+esc(apply)+'" rel="noopener noreferrer">查看官方招募資訊</a>':'')+'</article>';
 }
-await rm('dist',{recursive:true,force:true});await cp('public','dist',{recursive:true});
+await rm(out,{recursive:true,force:true});await cp('public',out,{recursive:true});
+if(fixture)await writeFile(out+'/data/markets.json',JSON.stringify(d));
 for(const route of routes){
  if(route&&!/^[a-zA-Z0-9_/-]+$/.test(route))throw Error('Unsafe route');
  const e=d.events.find(x=>'markets/'+x.id===route);
- const title=(e?e.name:titles[route]||'MARKET DAYS')+'｜市集日和';
+ const title=route?(e?e.name:titles[route])+'｜市集日和 MARKET DAYS':'MARKET DAYS｜市集日和・全台市集攤商招募';
  const desc=e?[e.name,e.location.city,e.organizer,e.startsOn+' 至 '+e.endsOn,'攤商招募與官方來源，查核 '+e.application.checkedOn].join('・'):'搜尋台灣市集攤商招募，查看活動日期、攤費及官方報名資訊。';
  const url=origin?origin+'/'+route:null;
  const noindex=['favorites','feedback'].includes(route);
- const meta='<meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'">'+(url?'<link rel="canonical" href="'+esc(url)+'"><meta property="og:url" content="'+esc(url)+'">':'')+(noindex?'<meta name="robots" content="noindex,follow">':'');
+ const meta='<meta property="og:site_name" content="MARKET DAYS 市集日和"><meta property="og:locale" content="zh_TW"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(desc)+'"><meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'">'+(url?'<link rel="canonical" href="'+esc(url)+'"><meta property="og:url" content="'+esc(url)+'">':'')+(noindex?'<meta name="robots" content="noindex,follow">':'');
  let structured='';if(url&&e){structured='<script type="application/ld+json">'+json({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'首頁',item:origin+'/'},{'@type':'ListItem',position:2,name:'找市集',item:origin+'/markets'},{'@type':'ListItem',position:3,name:e.name,item:url}]})+'</script>'}
  const fallback=e?eventBody(e):(!route||route==='markets')?'<h1>'+esc(titles[route]||'全台市集攤商招募')+'</h1><p>資料快照 '+esc(d.asOfDate)+'，非即時招募狀態。</p><ul>'+marketLinks+'</ul>':'<h1>'+esc(titles[route])+'</h1><p>請啟用 JavaScript 使用完整功能。</p>';
  const html=template.replace(/<title>.*?<\/title>/,()=>'<title>'+esc(title)+'</title>').replace(/<meta name="description" content="[^"]*">/,()=>'<meta name="description" content="'+esc(desc)+'">').replace('</head>',()=>meta+structured+'</head>').replace('<p class="loading" role="status">正在載入市集資料…</p>',()=>fallback+'<noscript><p>篩選及收藏需要 JavaScript。</p></noscript>');
- const dir='dist'+(route?'/'+route:'');await mkdir(dir,{recursive:true});await writeFile(dir+'/index.html',html);
+ const dir=out+(route?'/'+route:'');await mkdir(dir,{recursive:true});await writeFile(dir+'/index.html',html);
 }
-if(origin){const urls=routes.filter(r=>!['favorites','feedback'].includes(r));await writeFile('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(r=>'<url><loc>'+esc(origin+'/'+r)+'</loc></url>').join('')+'</urlset>');await writeFile('dist/robots.txt','User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')}else{await writeFile('dist/robots.txt','User-agent: *\nDisallow: /\n')}
+if(origin){const urls=routes.filter(r=>!['favorites','feedback'].includes(r));await writeFile(out+'/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(r=>'<url><loc>'+esc(origin+'/'+r)+'</loc></url>').join('')+'</urlset>');await writeFile(out+'/robots.txt','User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')}else{await writeFile(out+'/robots.txt','User-agent: *\nDisallow: /\n')}
 console.log('Built '+routes.length+' routes; canonical/sitemap '+(origin?'enabled':'disabled until SITE_URL is configured')+'.');
