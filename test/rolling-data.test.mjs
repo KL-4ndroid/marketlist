@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {isPublicSession,publicSnapshot,sessionState} from '../public/data.js';
+import {isPublicSession,publicSnapshot,sessionState,matchesSession,publicSessionDay} from '../public/data.js';
 import {prepareImport} from '../backend/intake/engine.mjs';
 const source=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const at=s=>new Date(s+'+08:00');
@@ -15,6 +15,8 @@ test('rolling snapshot retains the initial fixture at the baseline and never cha
 });
 test('cross-midnight and unknown-time sessions retire at the real end or next midnight',()=>{
  assert.ok(isPublicSession(e,overnight,at('2027-01-01T00:30:00')));
+ assert.equal(publicSessionDay(e,overnight,at('2027-01-01T00:30:00')),'2027-01-01');
+ assert.ok(matchesSession(e,overnight,new URLSearchParams('status=all&from=2027-01-01&to=2027-01-01'),at('2027-01-01T00:30:00')));
  assert.equal(isPublicSession(e,overnight,at('2027-01-01T01:00:00')),false);
  const unknown={...overnight,date:'2027-01-01',endTime:null,endDayOffset:0,applicationDeadlineAt:null};
  const event={...e,application:{...e.application,deadlineType:'unpublished',deadlineAt:null,deadlineDate:null}};
