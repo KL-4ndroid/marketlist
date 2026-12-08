@@ -72,3 +72,7 @@ v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_A
 ## Backend v1.0 RC 交接
 
 由 BACKEND_RELEASE.md 開始。現有靜態網站不變；待指定 Supabase 專案、安全配置、正式 migrations、限流及實際 API/排程驗收後才能切換。不得在 Git 或聊天放入真實秘密。不驗證 Vercel 部署。
+
+## v1.1 自主營運交接
+
+讀 backend/repository/AUTONOMOUS.md。dev project cfmheaxlhyelkedafmul 已套用 20261208172131_market_days_admin_bootstrap；實際交易回滾測試通過，無測試快照保留。不得重播初始 migration。新政策 INTAKE_AUTO_POLICY=risk-v1 可選擇性發布，保守預設；INTAKE_BOOTSTRAP_ENABLED=true 僅首次管理初始化。尚未啟用正式 Vercel 環境或排程，秘密不應貼聊天。正式實際資料匯入與 HTTP 驗收待完成。
