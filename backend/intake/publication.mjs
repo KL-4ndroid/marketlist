@@ -2,7 +2,7 @@ import {readFile,writeFile,rename,unlink,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {digest,prepareImport,validateCandidate} from './engine.mjs';
-import {todayTW} from '../../public/data.js';
+import {todayTW,publicSnapshot} from '../../public/data.js';
 import {currentRevision} from './history.mjs';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 export function autoGate(base,receipt,now=new Date()){
@@ -10,7 +10,8 @@ export function autoGate(base,receipt,now=new Date()){
  if(r.held.length)reasons.push('存在待確認衝突');
  if(c.added||c.changed)reasons.push('新增或內容異動需要人工審核');
  if(!c.rechecked)reasons.push('沒有重新查核的活動');
- if(c.missing>Math.floor(base.events.length*.2))reasons.push('候選缺漏超過 20%');
+ const active=publicSnapshot(base,now).events,missing=new Set(r.missing);
+ if(active.filter(e=>missing.has(e.id)).length>Math.floor(active.length*.2))reasons.push('有效候選缺漏超過 20%');
  if(receipt.candidate.asOfDate!==todayTW(now)||receipt.candidate.events.some(e=>e.application.checkedOn!==receipt.candidate.asOfDate))reasons.push('候選或查核日期不是今日');
  if(digest(receipt.proposed.labels)!==digest(base.labels))reasons.push('標籤定義變更');
  return {eligible:reasons.length===0,reasons};
