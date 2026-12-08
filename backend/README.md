@@ -42,3 +42,7 @@ v0.2 先完成候選資料匯入、穩定 ID 比對、完整版本建構、重�
 官方參考：
 - https://supabase.com/docs/guides/api/securing-your-api
 - https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## v0.2 JSON 接收入口
+
+v0.1 修正後 CI 已通過。新增 backend/intake/ 的共用驗證、保守增量預覽、本機權杖 API、手動上傳頁與本機收件紀錄。詳細用法見 intake/README.md。手動與自動接收均先待審核；正式自動發布、Supabase 持久化及遠端權限留待後續，不改公開前端。
