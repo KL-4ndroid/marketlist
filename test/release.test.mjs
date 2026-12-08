@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {readFileSync,existsSync,statSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
+const read=p=>readFileSync(p,'utf8');
+const build=site=>{const r=spawnSync(process.execPath,['scripts/build.mjs','--fixture'],{encoding:'utf8',env:{...process.env,SITE_URL:site}});assert.equal(r.status,0,r.stderr);return r.stdout};
+test('release metadata, indexing safeguards, isolated fixture and static routes',()=>{
+ assert.match(build('https://market.example.invalid'),/Built 41 routes/);
+ const home=read('dist-test/index.html'),detail=read('dist-test/markets/circle-feast-on-wheels-20261231/index.html'),sitemap=read('dist-test/sitemap.xml');
+ assert.match(home,/href="\/favicon.svg"/);assert.match(home,/property="og:locale" content="zh_TW"/);
+ assert.match(home,/name="twitter:card" content="summary"/);
+ assert.match(detail,/rel="canonical" href="https:\/\/market.example.invalid\/markets\/circle-feast-on-wheels-20261231"/);
+ assert.match(detail,/BreadcrumbList/);assert.match(detail,/次日 01:00/);
+ assert.equal((sitemap.match(/<loc>/g)||[]).length,39);
+ assert.ok(!sitemap.includes('/favorites')&&!sitemap.includes('/feedback'));
+ assert.match(read('dist-test/favorites/index.html'),/noindex,follow/);
+ assert.match(read('dist-test/feedback/index.html'),/noindex,follow/);
+ assert.ok(existsSync('dist-test/favicon.svg'));
+ assert.match(build(''),/canonical\/sitemap disabled/);
+ assert.match(read('dist-test/robots.txt'),/Disallow: \//);assert.ok(!existsSync('dist-test/sitemap.xml'));
+ assert.ok(!read('dist-test/index.html').includes('rel="canonical"'));
+ const source=JSON.parse(read('test/fixtures/markets-2026-12-07.json')),built=JSON.parse(read('dist-test/data/markets.json'));
+ assert.deepEqual(built,source);
+});
+test('initial local assets stay within a regression budget (gzip estimate, not network timings)',()=>{
+ const paths=['index.html','favicon.svg','art/village-market.svg','app.js','data.js','home-data.js','list-data.js','detail-data.js','calendar-data.js','favorites-data.js','styles.css','village.css','home.css','market-list.css','market-detail.css','market-calendar.css','market-favorites.css','quality.css','data/markets.json'];
+ const size=paths.reduce((n,p)=>n+gzipSync(readFileSync('public/'+p)).length,0);
+ assert.ok(size<160*1024,'gzip estimate '+size+' bytes exceeds 160 KiB');
+ console.log('Initial local assets (gzip estimate): '+size+' bytes; raw snapshot: '+statSync('public/data/markets.json').size+' bytes');
+});
