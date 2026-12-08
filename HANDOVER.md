@@ -5,3 +5,7 @@
 ## 第二輪交接
 
 前版 CI 成功。第二輪增加資料判定修正、篩選提示、SEO 靜態內容與瀏覽器測試，最新 commit 以 PR #1 HEAD 為準。Browser acceptance 的報告與截圖由 GitHub Actions artifacts 提供。正式網域尚未決定，使用 SITE_URL=https://實際正式網域 npm run build 產生 canonical/sitemap；未設定時 robots 禁止索引。未部署、未合併、未實機驗收；待確認新 CI 結果後再處理問題。安裝瀏覽器測試依賴：npm install --no-save --package-lock=false @playwright/test@1.51.1；npx playwright install chromium webkit；npx playwright test。
+
+## v0.2 交接
+
+使用者確認上一版可正常操作，要求文創市集風格，已更新全站視覺。原始資料與功能契約不變。後續不驗證 Vercel 部署是否成功，只確認可用的 GitHub 測試與建置，並由使用者檢視實際網站。最新 commit 以 main HEAD 為準；新版視覺尚未完成實機驗收。
