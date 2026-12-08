@@ -53,8 +53,13 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
     const id=digest([bundle.versionId,bundle.epoch,result.candidateHash,...(risk?[RISK_POLICY]:[])]);
     const retention=retentionPreview(result.proposed,now());
     const gate=risk?riskGate(bundle.current,{...result,candidate},now()):autoGate(bundle.current,{...result,candidate},now());
-    const summary={counts:result.report.counts,held:result.report.held,quarantined:result.report.quarantined||[],policy:risk?RISK_POLICY:'conservative',autoGate:gate,appliedCount:result.report.applied.length,activeEvents:retention.activeEvents,activeSessions:retention.activeSessions,retiredMarkets:retention.retiredMarkets.length,retiredSessions:retention.retiredSessions.length};
+    const noChange=risk&&gate.reasons.length===1&&gate.reasons[0]==='no_safe_change'&&!gate.quarantined.length;
+    const summary={counts:result.report.counts,held:result.report.held,quarantined:result.report.quarantined||[],policy:risk?RISK_POLICY:'conservative',outcome:noChange?'no_change':null,autoGate:gate,appliedCount:result.report.applied.length,activeEvents:retention.activeEvents,activeSessions:retention.activeSessions,retiredMarkets:retention.retiredMarkets.length,retiredSessions:retention.retiredSessions.length};
     const receipt=await rpc('market_receive',{rid:id,chash:result.candidateHash,phash:result.proposedHash,bver:bundle.versionId,bepoch:bundle.epoch,mode_name:mode,candidate_doc:candidate,proposal_doc:result.proposed,review_doc:result.report,summary_doc:summary});
+    if(noChange&&receipt.state==='pending_review'&&receipt.mode==='automatic'&&mode==='automatic'&&env.INTAKE_AUTO_PUBLISH==='true'){
+     try{const decision=await rpc('market_decide',{rid:id,decision:'reject',actor_name:'automatic',reason_text:'無實際資料異動，正常結束收件',verified_hash:null});return send(res,receipt.duplicate?200:201,{...decision,duplicate:receipt.duplicate,summary:receipt.summary,autoGate:gate})}
+     catch{return send(res,receipt.duplicate?200:201,{...receipt,autoGate:gate,publicationUnconfirmed:true})}
+    }
     if((!receipt.duplicate||risk)&&receipt.state==='pending_review'&&receipt.mode==='automatic'&&mode==='automatic'&&env.INTAKE_AUTO_PUBLISH==='true'&&gate.eligible){
      try{const decision=await rpc('market_decide',{rid:id,decision:'publish',actor_name:'automatic',reason_text:risk?'符合風險分級自動發布門檻':'符合保守重新查核門檻',verified_hash:result.proposedHash});return send(res,receipt.duplicate?200:201,{...decision,duplicate:receipt.duplicate,summary:receipt.summary,autoGate:gate})}
      catch{return send(res,receipt.duplicate?200:201,{...receipt,autoGate:gate,publicationUnconfirmed:true})}
