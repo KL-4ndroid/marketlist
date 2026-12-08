@@ -1,7 +1,6 @@
 import {createHash} from 'node:crypto';
-import {publicSnapshot,filterEvents,matchesSession,sessionState,eventState,nextDeadline,publicSessionDay,todayTW,addDays} from '../../public/data.js';
+import {publicSnapshot,filterEvents,matchesSession,sessionState,eventState,nextDeadline,publicSessionDay,todayTW} from '../../public/data.js';
 import {digest} from '../intake/engine.mjs';
-import {compareVersions} from '../intake/history.mjs';
 
 const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj||{},k)).map(k=>[k,obj[k]]));
 const scalar=v=>v===null||['string','number','boolean'].includes(typeof v);
@@ -27,21 +26,29 @@ export function buildPublicView(state,now=new Date()){
  events:d.events.map(publicEvent)};
  const hash=digest(state.current);
  const publication=[...state.history].reverse().find(h=>h.action!=='resume');
- const metadata={schemaVersion:snapshot.schemaVersion,asOfDate:snapshot.asOfDate,versionHash:hash,publishedAt:publication?.versionHash===hash?publication.at:null,viewHash:digest(snapshot)};
+ const metadata={schemaVersion:snapshot.schemaVersion,asOfDate:snapshot.asOfDate,versionHash:hash,publishedAt:publication?.versionHash===hash?publication.at:null,viewHash:digest([snapshot,snapshot.events.map(e=>e.sessions.map(s=>[s.id,sessionState(e,s,now),publicSessionDay(e,s,now)]))])};
  return {snapshot,metadata};
 }
-function updates(state,view){
+function updates(state,view,now){
  const last=[...state.history].reverse().find(h=>h.action!=='resume');
  if(!last||last.action!=='publish'||last.versionHash!==view.metadata.versionHash||!state.versions[last.previousHash])return [];
- const diff=compareVersions(state.versions[last.previousHash],state.current);
- const active=new Map(view.snapshot.events.map(e=>[e.id,e]));
- const olderIds=new Set();
+ const prev=state.versions[last.previousHash],before=new Map(publicSnapshot(prev,now).events.map(e=>[e.id,publicEvent(e)]));
+ const olderIds=new Set(prev.events.map(e=>e.id));
  for(const h of state.history){if(h===last)break;for(const id of [h.previousHash,h.versionHash])for(const e of state.versions[id]?.events||[])olderIds.add(e.id)}
- for(const e of state.versions[last.previousHash].events)olderIds.add(e.id);
- return diff.changes.filter(c=>active.has(c.id)&&['added','changed'].includes(c.kind)).map(c=>({
-  id:c.id,name:active.get(c.id).name,kind:c.kind==='added'?(olderIds.has(c.id)?'returned':'added'):'changed',
-  publishedAt:last.at,fields:c.fields.map(f=>f.path).filter(p=>p!=='application.checkedOn')
- }));
+ const different=(a,b)=>digest(a??null)!==digest(b??null);
+ const changes=[];
+ for(const e of view.snapshot.events){
+  const old=before.get(e.id);
+  if(!old){changes.push({id:e.id,name:e.name,kind:olderIds.has(e.id)?'returned':'added',publishedAt:last.at,fields:[]});continue}
+  const fields=[];
+  for(const k of Object.keys(e)){
+   if(k==='application'||k==='fees'||k==='location'){
+    for(const field of Object.keys(e[k]))if(!(k==='application'&&field==='checkedOn')&&different(old[k]?.[field],e[k][field]))fields.push(k+'.'+field);
+   }else if(different(old[k],e[k]))fields.push(k);
+  }
+  if(fields.length)changes.push({id:e.id,name:e.name,kind:'changed',publishedAt:last.at,fields});
+ }
+ return changes;
 }
 const send=(req,res,status,body,meta)=>{
  const json=JSON.stringify(body),etag='"'+createHash('sha256').update(json).digest('hex')+'"';
@@ -64,7 +71,7 @@ export async function servePublic(req,res,url,store,now){
  const ok=body=>send(req,res,200,body,metadata),bad=()=>send(req,res,400,{error:'invalid_query'});
  if(path==='/api/v1/snapshot')ok(d);
  else if(path==='/api/v1/summary')ok({...metadata,coverage:d.coverage});
- else if(path==='/api/v1/updates')ok({...metadata,items:updates(state,view)});
+ else if(path==='/api/v1/updates')ok({...metadata,items:updates(state,view,now)});
  else if(match){
   const e=d.events.find(x=>x.id===match[1]);
   if(!e)send(req,res,404,{error:'market_not_available'});
@@ -72,7 +79,7 @@ export async function servePublic(req,res,url,store,now){
   else ok({...metadata,item:e,derivedStatus:eventState(e,now),nextDeadline:nextDeadline(e,now)});
  }else{
   const limit=integer(p.get('limit'),50,100),offset=integer(p.get('offset'),0,1000000),from=p.get('from'),to=p.get('to'),status=p.get('status')||'all',sort=p.get('sort')||'date',max=p.get('max'),fee=p.get('fee');
-  if(!limit||offset===null||!validDate(from)||!validDate(to)||(from&&to&&from>to)||!allowedStatuses.includes(status)||!allowedSorts.includes(sort)||(p.get('q')||'').length>200||(fee==='budget'&&(max===null||!/^\d+(?:\.\d{1,2})?$/.test(max)))||p.size>50)return bad(),true;
+  if(!limit||offset===null||!validDate(from)||!validDate(to)||(from&&to&&from>to)||!allowedStatuses.includes(status)||!allowedSorts.includes(sort)||(p.get('q')||'').length>200||(fee==='budget'&&(max===null||!/^\d+(?:\.\d{1,2})?$/.test(max)))||p.size>50){bad();return true}
   // Stable page requests can bind to the current view hash; clients retry from page 1 if it changed.
   if(p.has('view')&&p.get('view')!==metadata.viewHash){send(req,res,409,{error:'view_changed'});return true}
   const filters=new URLSearchParams(p);filters.set('status',status);
