@@ -11,10 +11,10 @@ const id=v=>v===null?'null':/^[1-9][0-9]*$/.test(v)?v+'::bigint':(()=>{throw Err
 export function runPsql(sql){
  return new Promise((resolve,reject)=>{
   const child=spawn('psql',['-X','-w','-qAt','-v','ON_ERROR_STOP=1'],{stdio:['pipe','pipe','pipe']});
-  let output='',bytes=0;
-  child.stdout.on('data',b=>{bytes+=b.length;if(bytes>32*1024*1024){child.kill();reject(Error('database output too large'));return}output+=b.toString('utf8')});
+  const chunks=[];let bytes=0;
+  child.stdout.on('data',b=>{bytes+=b.length;if(bytes>32*1024*1024){child.kill();reject(Error('database output too large'));return}chunks.push(b)});
   child.stderr.resume();child.on('error',()=>reject(Error('psql unavailable')));child.stdin.on('error',()=>{});
-  child.on('close',code=>code===0?resolve(output.trim()):reject(Error('database command failed; inspect trusted database logs')));
+  child.on('close',code=>code===0?resolve(Buffer.concat(chunks).toString('utf8').trim()):reject(Error('database command failed; inspect trusted database logs')));
   child.stdin.end(sql+'\n');
  });
 }
