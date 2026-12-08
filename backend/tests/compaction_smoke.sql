@@ -5,7 +5,7 @@ create temporary table fixture(payload jsonb not null);
 insert into fixture values (:'fixture'::jsonb);
 -- Fixed-time JS projection comparison supplied by CI, covering expiry boundaries.
 create temporary table expected(at_time timestamptz,events jsonb);
-insert into expected select (x->>'at')::timestamptz,x->'events' from jsonb_array_elements(:'projections'::jsonb) x;
+\copy expected from '/tmp/market-compaction-projections.csv' with (format csv)
 do $test$
 begin
  if exists(select 1 from expected x cross join fixture f where market_private.active_event_projection(f.payload,x.at_time) is distinct from x.events) then raise exception 'SQL and JS expiry projections differ'; end if;
