@@ -132,7 +132,7 @@ function syncCalendar(){
  history.replaceState(null,'',path+'?'+p.toString());
 }
 function calendarRow(row){
- const e=row.event,states=[...new Set(row.sessions.map(s=>s.state))],time=s=>[s.startTime||'時間待確認',s.endTime?(s.endDayOffset?'次日 ':'')+s.endTime:null].filter(Boolean).join('–');
+ const e=row.event,states=[...new Set(row.sessions.map(s=>s.state))],time=s=>[(s.date<todayTW()&&s.endDayOffset?'原場次 '+s.date.slice(5).replace('-','/')+' ':'')+(s.startTime||'時間待確認'),s.endTime?(s.endDayOffset?'次日 ':'')+s.endTime:null].filter(Boolean).join('–');
  const lines=calType==='deadline'?row.deadlines.map(at=>`<p class="cal-row-time"><strong>${esc(at.length===10?'截止時刻未公布':at.slice(11,16)+' 截止')}</strong></p>`).join('')+ `<p class="muted">對應場次：${esc(showDays([...new Set(row.sessions.map(s=>s.date))]))}</p>`:row.sessions.map(s=>`<p class="cal-row-time"><strong>${esc(time(s))}</strong><span>${esc(labels[s.state]||s.state)}</span></p>`).join('');
  return `<article class="cal-entry"><div class="cal-entry-body"><h3><a href="${href(e)}">${esc(e.name)} <span aria-hidden="true">›</span></a></h3><p class="muted">${esc(e.location.city)}・${esc(e.location.venue||'場地待確認')}</p>${lines}${calType==='deadline'?`<p class="muted">${esc(states.map(s=>labels[s]||s).join('、'))}</p>`:''}<p class="cal-entry-fee">${esc(feeText(e))}</p></div>${fav(e)}</article>`;
 }
