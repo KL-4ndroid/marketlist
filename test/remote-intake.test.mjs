@@ -132,3 +132,14 @@ test('administrator first bootstrap is disabled by default, preview-first and ne
   assert.equal(calls.filter(x=>x.name==='market_bootstrap').length,1);
  });
 });
+
+test('sender may confirm only its automatic receipt and cannot see manual or raw data',async()=>{
+ await withServer({},async({post,call})=>{
+  const a=await post(candidate());const status=await call('/api/v1/imports/'+a.data.id+'/status',{key:receiver});
+  assert.equal(status.status,200);assert.equal(status.data.state,'pending_review');
+  assert.equal(status.data.candidate,undefined);assert.equal(status.data.proposal,undefined);assert.equal(status.data.report,undefined);
+  const d=candidate();d.events.pop();const m=await post(d,admin);
+  assert.equal((await call('/api/v1/imports/'+m.data.id+'/status',{key:receiver})).status,404);
+  assert.equal((await call('/api/v1/imports/'+a.data.id+'/preview',{key:receiver})).status,403);
+ });
+});
