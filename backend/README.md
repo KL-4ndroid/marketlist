@@ -54,3 +54,6 @@ v0.2 三組 CI 已通過。本機 intake 支援管理權杖、核准、拒絕、
 ## Backend v0.4 歷史、比較及回復
 
 v0.3 三組 CI 均通過。新增本機完整版本、欄位差異、歷史下載、管理回復、回復後自動發布暫停及顯式恢復。操作序號避免相同內容雜湊的 ABA 衝突；舊 journal 需保有原始基準及收件才能重建。SQL 003_history.sql 新增交易式回復與 epoch-aware publish_reviewed_draft(draft_id,expected_version,expected_epoch,reviewer,reason)，內部舊函式仍僅可信 DB 操作者可執行，不供 API 呼叫。SQL 回復未接本機服務，雲端自動發布暫停／恢復需於正式 adapter 實作。未連線 Supabase、未執行正式 migration；完整欄位投影驗證、正式角色及後端 API 仍待開發。
+
+## Backend v0.5 — 公開資料服務（本機）
+上一版 v0.4.1 三組 CI 全通過。backend/public/api.mjs 掛於本機 intake HTTP server，匿名唯讀有效 snapshot、summary、markets、sessions、updates。只讀核准 current，不讀候選，明確公開欄位、動態有效性、ETag 與分頁 viewHash。API_SPEC.md 為已實作契約。前端可選同源 snapshot 並有 API 快取／靜態備援；預設靜態。正式 Supabase、正式同源路由、動態詳情路由與保留清理均待後續。未使用金鑰、不驗證 Vercel。
