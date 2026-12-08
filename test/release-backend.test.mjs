@@ -47,3 +47,9 @@ test('daily maintenance preview never writes and apply requires separate authori
  const failed=await dailyMaintenance({execute:async()=>{throw Error('database unavailable')}});
  assert.equal(failed.completed,false);assert.equal(failed.error,'maintenance_step_failed_or_unconfirmed');
 });
+
+test('maintenance does not proceed to history when receipt cleanup result is unconfirmed',async()=>{
+ const calls=[],execute=async sql=>{calls.push(sql);if(sql.includes('market_read_bundle'))return JSON.stringify({current:base,versionId:'1',epoch:'1'});if(sql.includes('market_cleanup_receipts(false)'))return JSON.stringify({eligible:2,applied:false});if(sql.includes('market_cleanup_receipts(true)'))return JSON.stringify({eligible:2,applied:false});throw Error('unexpected history operation')};
+ const r=await dailyMaintenance({execute,apply:true,allowApply:true,now:()=>now});
+ assert.equal(r.completed,false);assert.ok(!calls.some(s=>s.includes('history_cleanup_plan')));assert.equal(r.steps.at(-1).applied,false);
+});
