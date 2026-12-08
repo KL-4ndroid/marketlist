@@ -1,0 +1,35 @@
+import {test,expect} from '@playwright/test';
+const admin='test-only-administrator-12345678901234567890',rid='a'.repeat(64);
+test('management workspace login, file intake, review, controls and logout',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ let receipts=[],published=false,paused=false,cleaned=false;
+ const receipt={id:rid,mode:'manual',state:'pending_review',receivedAt:'2026-12-08T10:00:00+08:00',summary:{counts:{added:1,changed:0},held:[]}};
+ await page.route('**/api/v1/**',async route=>{
+  const req=route.request(),url=new URL(req.url()),path=url.pathname;
+  const reply=(json,status=200)=>route.fulfill({status,json});
+  if(req.headers().authorization!=='Bearer '+admin)return reply({error:'unauthorized'},401);
+  if(path==='/api/v1/admin/status')return reply({asOfDate:'2026-12-08',version:published?'2':'1',epoch:published?'2':'1',controlRevision:paused?'1':'0',autoEnabled:true,autoPaused:paused,counts:{pending:receipts.filter(x=>x.state==='pending_review').length,stale:0},retention:{activeEvents:35,activeSessions:98,retiredMarkets:[],retiredSessions:[]},history:[],controlHistory:[],versions:[{id:'1',asOfDate:'2026-12-07',eventCount:35,current:!published},{id:'2',asOfDate:'2026-12-08',eventCount:35,current:published}]});
+  if(path==='/api/v1/imports'&&req.method()==='GET')return reply({items:receipts});
+  if(path==='/api/v1/imports'&&req.method()==='POST'){receipts=[{...receipt}];return reply(receipt,201)}
+  if(path.endsWith('/review'))return reply({id:rid,state:receipts[0].state,report:{held:[],applied:['a']},diff:{counts:{added:1,removed:0,changed:0,rechecked:0},changes:[{id:'a',name:'測試市集',kind:'added',fields:[]}]}});
+  if(path.endsWith('/publish')){published=true;receipts[0].state='published';return reply({state:'published'})}
+  if(path==='/api/v1/admin/pause'){paused=req.postDataJSON().paused;return reply({autoPaused:paused})}
+  if(path==='/api/v1/admin/versions/compare')return reply({counts:{added:0,removed:1,changed:0,rechecked:0},changes:[]});
+  if(path==='/api/v1/maintenance/receipts'){const apply=req.postDataJSON().apply;if(apply)cleaned=true;return reply({eligible:1,applied:apply})}
+  return reply({error:'not_found'},404);
+ });
+ await page.goto('/admin/');await expect(page.getByRole('heading',{name:'管理權限驗證'})).toBeVisible();await expect(page.locator('#workspace')).toBeHidden();
+ await page.locator('#token').fill('incorrect-but-long-enough-1234567890123');await page.getByRole('button',{name:'驗證並進入管理中心'}).click();await expect(page.getByRole('status')).toContainText('管理權限驗證失敗');
+ await page.locator('#token').fill(admin);await page.getByRole('button',{name:'驗證並進入管理中心'}).click();
+ await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#token')).toHaveValue('');
+ await expect(page.locator('#metrics')).toContainText('98');
+ await page.locator('#file').setInputFiles({name:'candidate.json',mimeType:'application/json',buffer:Buffer.from('{}')});await page.locator('#uploadButton').click();
+ await expect(page.locator('#reviewDetail')).toBeVisible();await expect(page.locator('#diffList')).toContainText('測試市集');
+ await page.locator('#reviewReason').fill('核對測試來源');page.once('dialog',d=>d.accept());await page.locator('#publish').click();await expect(page.getByRole('status')).toContainText('已發布');
+ await page.locator('#controlReason').fill('暫停測試');page.once('dialog',d=>d.accept());await page.locator('#pause').click();await expect(page.locator('#autoStatus')).toContainText('已暫停');expect(paused).toBeTruthy();
+ await page.locator('#compareVersion').click();await expect(page.locator('#versionComparison')).toBeVisible();
+ await page.locator('#previewCleanup').click();await expect(page.locator('#cleanupResult')).toContainText('1 筆');page.once('dialog',d=>d.accept());await page.locator('#cleanup').click();await expect(page.getByRole('status')).toContainText('已清理 1 筆');expect(cleaned).toBeTruthy();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(admin);
+ await page.getByRole('button',{name:'離開管理'}).click();await expect(page.locator('#workspace')).toBeHidden();await expect(page.locator('#receipts')).toBeEmpty();await expect(page.locator('#token')).toHaveValue('');
+});
