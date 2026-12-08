@@ -18,7 +18,8 @@ export function checkConfig(env=process.env){
  return {ok:issues.length===0,mode:enabled?'supabase':'static',remote,auto,frontend,issues};
 }
 export const databaseCheckSql=`select jsonb_build_object(
- 'schemaReady',to_regprocedure('market_private.purge_history(jsonb,text)') is not null and to_regprocedure('market_private.compact_active_snapshot(jsonb,text,bigint,bigint,text)') is not null and to_regprocedure('public.market_admin_status()') is not null,
+ 'schemaReady',to_regprocedure('market_private.purge_history(jsonb,text)') is not null and to_regprocedure('market_private.compact_active_snapshot(jsonb,text,bigint,bigint,text)') is not null and to_regprocedure('public.market_admin_status()') is not null and to_regprocedure('public.market_bootstrap(jsonb,text,text)') is not null,
+ 'serviceBootstrapAccess',coalesce(has_function_privilege('service_role',to_regprocedure('public.market_bootstrap(jsonb,text,text)'),'EXECUTE'),false),
  'anonymousRawAccess',has_table_privilege('anon','public.market_snapshot','SELECT') or has_table_privilege('authenticated','public.market_snapshot','SELECT'),
  'anonymousRPC',exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'market\\_%' escape '\\' and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE'))),
  'serviceMaintenanceAccess',has_function_privilege('service_role','market_private.purge_history(jsonb,text)','EXECUTE') or has_function_privilege('service_role','market_private.compact_active_snapshot(jsonb,text,bigint,bigint,text)','EXECUTE'),
@@ -26,7 +27,7 @@ export const databaseCheckSql=`select jsonb_build_object(
  'initialized',exists(select 1 from public.market_snapshot where singleton));`;
 export async function checkDatabase(execute=runPsql){
  const r=JSON.parse(await execute(databaseCheckSql));
- return {...r,ok:r.schemaReady===true&&r.anonymousRawAccess===false&&r.anonymousRPC===false&&r.serviceMaintenanceAccess===false&&r.rlsEnabled===true};
+ return {...r,ok:r.schemaReady===true&&r.anonymousRawAccess===false&&r.anonymousRPC===false&&r.serviceMaintenanceAccess===false&&r.rlsEnabled===true&&r.serviceBootstrapAccess===true};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  try{
