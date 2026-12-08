@@ -11,6 +11,7 @@ export function detailModel(event,now=new Date()){
  const actionLabel=({open:'官方報名 ↗',waitlist:'查看候補資訊 ↗',unverified:'確認官方招募資訊 ↗',upcoming:'查看開放公告 ↗'})[state]||'查看主辦公告 ↗';
  const canApply=['open','waitlist','unverified','upcoming'].includes(state);
  const sourceLinks=event.sources.filter(s=>safeURL(s.url));
- const actionURL=canApply?safeURL(a.url):safeURL(sourceLinks.find(s=>s.kind!=='application')?.url);
+ const officialApplication=safeURL(a.url);
+ const actionURL=canApply?officialApplication:safeURL(sourceLinks.find(s=>s.kind!=='application'&&safeURL(s.url)!==officialApplication)?.url);
  return {state,sessions,dayCount:new Set(sessions.map(s=>s.date)).size,groups:grouped,openCount:sessions.filter(s=>s.state==='open').length,knownDeadline,deadlineType:a.deadlineType,feeSummary:feeText(event),feeOptions:f.visibility==='published'?(f.options||[]).map(o=>({label:o.label,value:Number.isFinite(o.amountTwd)?money(o.amountTwd)+unit(o.unit):'主辦未公開'})):[],deposit:Number.isFinite(f.depositTwd)?money(f.depositTwd):'主辦未公開',refund:f.depositRefundable===true?'可退還（依主辦規則）':f.depositRefundable===false?'不退還':'主辦未載明',extra:f.mandatoryExtraFees===null||f.mandatoryExtraFees===undefined?'主辦未公開':Array.isArray(f.mandatoryExtraFees)&&f.mandatoryExtraFees.length===0?'來源未列必付額外費用':typeof f.mandatoryExtraFees==='string'?f.mandatoryExtraFees:'詳見官方費用規則',actionLabel,actionURL,canApply,sourceLinks};
 }
