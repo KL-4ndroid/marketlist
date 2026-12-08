@@ -33,3 +33,29 @@ test('management workspace login, file intake, review, controls and logout',asyn
  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(admin);
  await page.getByRole('button',{name:'離開管理'}).click();await expect(page.locator('#workspace')).toBeHidden();await expect(page.locator('#receipts')).toBeEmpty();await expect(page.locator('#token')).toHaveValue('');
 });
+
+test('empty database initialization and isolated receipt inspection',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ let initialized=false,applied=0;
+ const q={id:rid,mode:'automatic',state:'published',receivedAt:'2026-12-08T10:00:00+08:00',summary:{counts:{added:1,changed:0},held:[],quarantined:[{id:'suspect',reasons:['identity_changed']}]}};
+ await page.route('**/api/v1/**',async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname,reply=(json,status=200)=>route.fulfill({status,json});
+  if(req.headers().authorization!=='Bearer '+admin)return reply({error:'unauthorized'},401);
+  if(path==='/api/v1/admin/status')return reply({initialized,bootstrapEnabled:!initialized,autoPolicy:'risk-v1',asOfDate:initialized?'2026-12-08':null,version:initialized?'1':null,epoch:initialized?'1':null,controlRevision:'0',autoEnabled:true,autoPaused:false,counts:{pending:0,stale:0},retention:{activeEvents:initialized?1:0,activeSessions:initialized?1:0,retiredMarkets:[],retiredSessions:[]},history:[],controlHistory:[],versions:[]});
+  if(path==='/api/v1/imports')return reply({items:initialized?[q]:[]});
+  if(path==='/api/v1/admin/bootstrap'){const d=req.postDataJSON();if(!d.confirmation)return reply({confirmation:'b'.repeat(64),asOfDate:'2026-12-08',activeEvents:1,activeSessions:1,applied:false});initialized=true;applied++;return reply({applied:true,version:'1'},201)}
+  if(path.endsWith('/review'))return reply({id:rid,state:'published',report:{held:[],applied:['safe'],quarantined:q.summary.quarantined},diff:{counts:{added:1,removed:0,changed:0,rechecked:0},changes:[]}});
+  return reply({error:'not_found'},404);
+ });
+ await page.goto('/admin/');await page.locator('#token').fill(admin);await page.getByRole('button',{name:'驗證並進入管理中心'}).click();
+ await expect(page.locator('#bootstrapPanel')).toBeVisible();await expect(page.locator('#publication')).toContainText('尚未發布');
+ await page.locator('#file').setInputFiles({name:'candidate.json',mimeType:'application/json',buffer:Buffer.from('{}')});await page.locator('#uploadButton').click();
+ await expect(page.locator('#bootstrapPreview')).toContainText('尚未寫入');expect(applied).toBe(0);
+ await page.locator('#bootstrapReason').fill('確認測試來源');page.once('dialog',d=>d.accept());await page.locator('#bootstrapApply').click();
+ await expect(page.getByRole('status')).toContainText('首次發布已確認');expect(applied).toBe(1);
+ await expect(page.locator('#bootstrapPanel')).toBeHidden();
+ await expect(page.locator('#operationStatus')).toContainText('隔離 1 筆');
+ await page.locator('#filter').selectOption('quarantined');await page.getByRole('button',{name:'查看審核差異'}).click();
+ await expect(page.locator('#conflicts')).toContainText('suspect');await expect(page.locator('#publish')).toBeDisabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
