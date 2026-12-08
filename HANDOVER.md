@@ -13,3 +13,7 @@
 ## v0.3 交接
 
 使用者確認森系生活小鎮風格，不要太童趣。新增 public/village.css 與 public/art/village-market.svg，首頁使用 village-hero、village-board。原資料層與功能不變，最新 commit 以 main HEAD 為準。待使用者確認實機視覺；不檢查 Vercel 部署狀態。
+
+## v0.4 交接
+
+使用者已確認 v0.3 UI，僅調整首頁資訊架構。新增 public/home-data.js、public/home.css 與 test/home-data.test.mjs，首頁 period 切換只更新局部列表，收藏沿用既有事件委派。日期以 Asia/Taipei，截止日差 0–3，30 日含今日；無急件隱藏，不展示未提供的異動。原始 JSON、data.js、API 與 Vercel 設定未改。實機結果與新增 CI 需確認；不驗證 Vercel。
