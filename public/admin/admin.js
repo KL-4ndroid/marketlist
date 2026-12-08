@@ -1,0 +1,124 @@
+const $=id=>document.getElementById(id);
+const labels={pending_review:'待審核',stale:'基準已變更',published:'已發布',rejected:'已拒絕',expired:'已過期'};
+let token='',controller=new AbortController(),busy=false,status=null,receipts=[],selected=null,comparison=null,cleanupPreview=null;
+const set=(id,v)=>{$(id).textContent=v??'—'};
+const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+const displayTime=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'未提供';
+const message=v=>set('message',v);
+function clearReview(){selected=null;$('reviewDetail').hidden=true;$('reviewReason').value='';$('diffList').replaceChildren();$('conflicts').replaceChildren();set('diffRaw','');set('reviewTitle','');$('reviewMetrics').replaceChildren()}
+function clearComparison(){comparison=null;$('versionComparison').hidden=true;$('rollbackReason').value='';set('versionDiff','');set('versionSummary','')}
+function clearCleanup(){cleanupPreview=null;$('cleanup').disabled=true;set('cleanupResult','')}
+function logout(note='已離開管理中心'){
+ controller.abort();controller=new AbortController();token='';status=null;receipts=[];busy=false;
+ $('workspace').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('token').value='';$('file').value='';$('controlReason').value='';
+ for(const id of ['metrics','receipts','version','history','controlHistory'])$(id).replaceChildren();
+ for(const id of ['publication','autoStatus','retention','retired','receiptResult'])set(id,'');
+ clearReview();clearComparison();clearCleanup();message(note);$('token').focus();
+}
+async function request(path,{method='GET',body}={}){
+ const session=controller,headers={Authorization:'Bearer '+token,Accept:'application/json'};
+ if(body!==undefined)headers['Content-Type']='application/json';
+ const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:session.signal});
+ if(session!==controller)throw new DOMException('session ended','AbortError');
+ let data;try{data=await r.json()}catch{throw Error('無法讀取服務回應')}
+ if(r.status===401||r.status===403){logout('管理權限驗證失敗，請重新輸入管理權杖');throw new DOMException('session ended','AbortError')}
+ if(!r.ok){const known={remote_intake_disabled:'遠端接收尚未啟用',remote_intake_configuration_invalid:'後端管理設定尚未完成',stale_base:'版本已變更，請重新整理',decision_conflict:'此操作已被處理或狀態已變更',not_found:'找不到指定資料',auto_paused:'自動發布已暫停',unresolved_candidate:'候選資料仍有衝突'};throw Error(known[data?.error]||data?.error||'服務暫時不可用')}
+ return data;
+}
+async function run(fn){
+ if(busy)return;busy=true;const session=controller;$('workspace').setAttribute('aria-busy','true');
+ try{await fn()}catch(e){if(e.name!=='AbortError'&&session===controller)message(e.message+'。請確認操作狀態後再重試。')}
+ finally{if(session===controller){busy=false;$('workspace').removeAttribute('aria-busy')}}
+}
+function metricList(id,items){
+ const parent=$(id);parent.replaceChildren();for(const [label,n] of items){const el=node('div',undefined,'metric');el.append(node('strong',n??'—'),node('span',label));parent.append(el)}
+}
+const countSummary=c=>'新增 '+(c.added??0)+' · 移出 '+(c.removed??0)+' · 異動 '+(c.changed??0)+' · 重新查核 '+(c.rechecked??0);
+function renderReceipts(){
+ const parent=$('receipts');parent.replaceChildren();const filter=$('filter').value;
+ const rows=receipts.filter(r=>filter==='all'||r.state===filter);
+ if(!rows.length){parent.append(node('p','目前沒有符合條件的接收紀錄。','muted'));return}
+ for(const r of rows){
+  const el=node('article',undefined,'entry');
+  el.append(node('p',(r.mode==='manual'?'手動上傳':'排程接收')+' · '+(labels[r.state]||r.state),'state'),node('p',displayTime(r.receivedAt)+' · '+r.id.slice(0,12),'muted'),node('p','新增 '+(r.summary?.counts?.added??'—')+' · 異動 '+(r.summary?.counts?.changed??'—')+' · 待確認 '+(r.summary?.held?.length??'—')));
+  if(r.reason)el.append(node('p','審核：'+r.reason,'muted'));
+  if(r.purgedAt)el.append(node('p','完整接收副本已清理。','muted'));
+  else{const b=node('button','查看審核差異','secondary');b.type='button';b.addEventListener('click',()=>run(()=>review(r)));el.append(b)}
+  parent.append(el)
+ }
+}
+function renderStatus(){
+ const r=status.retention,c=status.counts;
+ set('publication','快照 '+status.asOfDate+' · 版本 '+status.version+' · 發布 '+displayTime(status.publishedAt));
+ metricList('metrics',[['有效市集',r.activeEvents],['有效場次',r.activeSessions],['待審核',c.pending],['基準已變更',c.stale],['已退出活動',r.retiredMarkets.length]]);
+ set('autoStatus','自動發布：'+(!status.autoEnabled?'環境未啟用':status.autoPaused?'已暫停':'已啟用')+'。手動接收一律待審核。');
+ set('retention','當前完整快照中已退出有效集合：'+r.retiredMarkets.length+' 場、'+r.retiredSessions.length+' 筆場次。公開 API 已排除這些資料。');
+ set('retired',JSON.stringify({markets:r.retiredMarkets,sessions:r.retiredSessions},null,2));
+ $('pause').textContent=status.autoPaused?'恢復自動發布':'暫停自動發布';
+ $('pause').disabled=status.autoPaused&&!status.autoEnabled;
+ $('version').replaceChildren();
+ for(const v of status.versions){const option=node('option',v.asOfDate+' · v'+v.id+' · 原快照 '+v.eventCount+' 場'+(v.current?'（目前）':''));option.value=v.id;$('version').append(option)}
+ if(status.versions.some(v=>!v.current))$('version').value=status.versions.find(v=>!v.current).id;
+ $('compareVersion').disabled=!status.versions.length;$('downloadVersion').disabled=!status.versions.length;
+ const h=$('history');h.replaceChildren();
+ for(const item of status.history){const el=node('article',undefined,'entry');el.append(node('p',(item.action==='rollback'?'回復':'發布')+' · v'+item.version+' · '+displayTime(item.at),'state'),node('p',item.reason||'未提供理由','muted'));h.append(el)}
+ const ch=$('controlHistory');ch.replaceChildren();
+ for(const item of status.controlHistory||[])ch.append(node('p',(item.paused?'暫停':'恢復')+' · '+displayTime(item.at)+' · '+item.reason,'entry muted'));
+}
+async function refresh(){
+ const [s,l]=await Promise.all([request('/api/v1/admin/status'),request('/api/v1/imports')]);
+ status=s;receipts=l.items;clearReview();clearComparison();clearCleanup();renderStatus();renderReceipts();
+}
+async function review(r){
+ clearReview();const result=await request('/api/v1/imports/'+r.id+'/review');
+ selected={...r,state:result.state};$('reviewDetail').hidden=false;
+ set('reviewTitle',(labels[result.state]||result.state)+' · '+r.id.slice(0,12));
+ const c=result.diff.counts;metricList('reviewMetrics',[['新增',c.added],['移出',c.removed],['內容異動',c.changed],['重新查核',c.rechecked],['待確認',result.report.held.length]]);
+ const conflicts=$('conflicts');if(result.report.held.length){conflicts.append(node('p','有待確認項目，請修正原始候選並重新上傳。','notice'));for(const x of result.report.held)conflicts.append(node('p',x.id+'：'+x.reasons.join('、'),'muted'))}
+ const diff=$('diffList');for(const x of result.diff.changes.filter(x=>x.kind!=='rechecked')){
+  const el=node('article',undefined,'entry');el.append(node('p',x.name+' · '+({added:'新增',removed:'移出',changed:'異動'}[x.kind]||x.kind),'state'),node('p',x.fields.map(f=>f.path).join('、')||'活動資料增減','muted'));diff.append(el)
+ }
+ if(!diff.children.length)diff.append(node('p','無實質內容異動。','muted'));
+ set('diffRaw',JSON.stringify(result,null,2));
+ $('publish').disabled=result.state!=='pending_review'||result.report.held.length>0||!result.report.applied.length;
+ $('reject').disabled=!['pending_review','stale'].includes(result.state);
+ $('reviewTitle').scrollIntoView({block:'nearest'});
+}
+function reason(id){const v=$(id).value.trim();if(!v||v.length>500)throw Error('請填寫 1–500 字理由');return v}
+function download(doc,filename){const url=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));const a=node('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{token=$('token').value.trim();try{await refresh()}catch(e){token='';$('token').value='';throw e}$('token').value='';$('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;message('管理權限驗證成功')})});
+$('logout').addEventListener('click',()=>logout());
+$('refresh').addEventListener('click',()=>run(async()=>{await refresh();message('已重新整理')}));
+$('filter').addEventListener('change',()=>{clearReview();renderReceipts()});
+$('uploadButton').addEventListener('click',()=>run(async()=>{
+ const f=$('file').files[0];if(!f)throw Error('請選擇 JSON 檔案');if(f.size>4*1024*1024)throw Error('檔案超過 4 MiB');let data;try{data=JSON.parse((await f.text()).replace(/^\uFEFF/,''))}catch{throw Error('JSON 格式錯誤')}
+ const r=await request('/api/v1/imports',{method:'POST',body:data});set('receiptResult',(r.duplicate?'重複接收':'已接收')+' · '+(labels[r.state]||r.state)+' · '+r.id.slice(0,12));$('file').value='';await refresh();message('接收完成，未自動發布手動候選');const item=receipts.find(x=>x.id===r.id);if(item&&!item.purgedAt)await review(item)
+}));
+for(const action of ['publish','reject'])$(action).addEventListener('click',()=>run(async()=>{
+ if(!selected)return;const why=reason('reviewReason');if(!confirm(action==='publish'?'確認核准並發布此候選？':'確認拒絕此候選？'))return;
+ const r=await request('/api/v1/imports/'+selected.id+'/'+action,{method:'POST',body:{reason:why}});await refresh();message('審核結果：'+(labels[r.state]||r.state))
+}));
+$('downloadPreview').addEventListener('click',()=>run(async()=>{if(!selected)return;const id=selected.id;download(await request('/api/v1/imports/'+id+'/preview'),'market-preview-'+id.slice(0,12)+'.json')}));
+$('version').addEventListener('change',clearComparison);
+$('compareVersion').addEventListener('click',()=>run(async()=>{
+ const target=$('version').value,base=status.version,epoch=status.epoch;clearComparison();
+ const d=await request('/api/v1/admin/versions/compare?from='+encodeURIComponent(base)+'&to='+encodeURIComponent(target));
+ comparison={target,base,epoch};$('versionComparison').hidden=false;set('versionSummary',countSummary(d.counts));set('versionDiff',JSON.stringify(d,null,2));$('rollback').disabled=target===base
+}));
+$('downloadVersion').addEventListener('click',()=>run(async()=>{const id=$('version').value;download(await request('/api/v1/admin/versions/'+id),'market-version-'+id+'.json')}));
+$('rollback').addEventListener('click',()=>run(async()=>{
+ if(!comparison)return;const why=reason('rollbackReason');if(!confirm('確認回復舊版本？自動發布將暫停。'))return;
+ await request('/api/v1/admin/rollback',{method:'POST',body:{targetVersion:comparison.target,expectedVersion:comparison.base,expectedEpoch:comparison.epoch,reason:why}});await refresh();message('已回復，自動發布暫停')
+}));
+$('pause').addEventListener('click',()=>run(async()=>{
+ const paused=!status.autoPaused,why=reason('controlReason');if(!confirm(paused?'暫停自動發布？':'確認已排除異常，恢復自動發布？'))return;
+ await request('/api/v1/admin/pause',{method:'POST',body:{paused,expectedEpoch:status.epoch,expectedControl:status.controlRevision,reason:why}});$('controlReason').value='';await refresh();message(paused?'已暫停自動發布':'已恢復自動發布')
+}));
+$('previewCleanup').addEventListener('click',()=>run(async()=>{
+ clearCleanup();const r=await request('/api/v1/maintenance/receipts',{method:'POST',body:{apply:false}});cleanupPreview=r.eligible;set('cleanupResult','目前可清理 '+r.eligible+' 筆接收副本。');$('cleanup').disabled=!r.eligible
+}));
+$('cleanup').addEventListener('click',()=>run(async()=>{
+ if(!cleanupPreview)return;if(!confirm('清除目前所有符合七天期限的收件副本？此操作無法還原副本。'))return;
+ const r=await request('/api/v1/maintenance/receipts',{method:'POST',body:{apply:true}});await refresh();message('已清理 '+r.eligible+' 筆收件副本，正式快照未刪除')
+}));
+addEventListener('pagehide',()=>{if(token)logout('離開頁面，管理權杖已清除')});
