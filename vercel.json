@@ -13,7 +13,7 @@
       "destination": "/api/market-intake?_marketRoute=/admin/:action"
     },
     {
-      "source": "/api/v1/imports/:id/:action(preview|review|publish|reject)",
+      "source": "/api/v1/imports/:id/:action(preview|review|publish|reject|status)",
       "destination": "/api/market-intake?_marketRoute=/imports/:id/:action"
     },
     {
