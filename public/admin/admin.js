@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id);
+const receiptLabel=r=>r.state==='rejected'&&r.summary?.outcome==='no_change'?'無異動（正常結束）':labels[r.state]||r.state;
 const labels={pending_review:'待審核',stale:'基準已變更',published:'已發布',rejected:'已拒絕',expired:'已過期'};
 let token='',controller=new AbortController(),busy=false,status=null,receipts=[],selected=null,comparison=null,cleanupPreview=null,bootstrapDraft=null;
 const set=(id,v)=>{$(id).textContent=v??'—'};
@@ -42,7 +43,7 @@ function renderReceipts(){
  if(!rows.length){parent.append(node('p','目前沒有符合條件的接收紀錄。','muted'));return}
  for(const r of rows){
   const el=node('article',undefined,'entry');
-  el.append(node('p',(r.mode==='manual'?'手動上傳':'排程接收')+' · '+(labels[r.state]||r.state),'state'),node('p',displayTime(r.receivedAt)+' · '+r.id.slice(0,12),'muted'),node('p','新增 '+(r.summary?.counts?.added??'—')+' · 異動 '+(r.summary?.counts?.changed??'—')+' · 待確認 '+(r.summary?.held?.length??'—')+' · 隔離 '+(r.summary?.quarantined?.length??0)));
+  el.append(node('p',(r.mode==='manual'?'手動上傳':'排程接收')+' · '+receiptLabel(r),'state'),node('p',displayTime(r.receivedAt)+' · '+r.id.slice(0,12),'muted'),node('p','新增 '+(r.summary?.counts?.added??'—')+' · 異動 '+(r.summary?.counts?.changed??'—')+' · 待確認 '+(r.summary?.held?.length??'—')+' · 隔離 '+(r.summary?.quarantined?.length??0)));
   if(r.summary?.autoGate?.reasons?.length)el.append(node('p','自動發布門檻：'+r.summary.autoGate.reasons.join('、'),'muted'));
   if(r.reason)el.append(node('p','審核：'+r.reason,'muted'));
   if(r.purgedAt)el.append(node('p','完整接收副本已清理。','muted'));
@@ -57,7 +58,7 @@ function renderStatus(){
  if(initial&&!status.bootstrapEnabled)set('receiptResult','首次初始化需由管理者啟用或透過可信操作端完成。');
  metricList('metrics',[['有效市集',r.activeEvents],['有效場次',r.activeSessions],['待審核',c.pending],['近期隔離',receipts.reduce((n,x)=>n+(x.summary?.quarantined?.length||0),0)],['基準已變更',c.stale],['已退出活動',r.retiredMarkets.length]]);
  set('autoStatus','自動發布：'+(!status.autoEnabled?'環境未啟用':status.autoPaused?'已暫停':'已啟用')+' · '+(status.autoPolicy==='risk-v1'?'風險分級':'保守模式')+'。手動接收一律待審核。');
- const latest=receipts.find(x=>x.mode==='automatic');set('operationStatus',latest?'最近自動接收：'+displayTime(latest.receivedAt)+' · '+(labels[latest.state]||latest.state)+' · 隔離 '+(latest.summary?.quarantined?.length||0)+' 筆。':'尚無自動接收紀錄。');
+ const latest=receipts.find(x=>x.mode==='automatic');set('operationStatus',latest?'最近自動接收：'+displayTime(latest.receivedAt)+' · '+receiptLabel(latest)+' · 隔離 '+(latest.summary?.quarantined?.length||0)+' 筆。':'尚無自動接收紀錄。');
  set('retention','當前完整快照中已退出有效集合：'+r.retiredMarkets.length+' 場、'+r.retiredSessions.length+' 筆場次。公開 API 已排除這些資料。');
  set('retired',JSON.stringify({markets:r.retiredMarkets,sessions:r.retiredSessions},null,2));
  $('pause').textContent=status.autoPaused?'恢復自動發布':'暫停自動發布';
@@ -79,7 +80,7 @@ async function refresh(){
 async function review(r){
  clearReview();const result=await request('/api/v1/imports/'+r.id+'/review');
  selected={...r,state:result.state};$('reviewDetail').hidden=false;
- set('reviewTitle',(labels[result.state]||result.state)+' · '+r.id.slice(0,12));
+ set('reviewTitle',receiptLabel({...r,state:result.state})+' · '+r.id.slice(0,12));
  const c=result.diff.counts;metricList('reviewMetrics',[['新增',c.added],['移出',c.removed],['內容異動',c.changed],['重新查核',c.rechecked],['待確認',result.report.held.length],['隔離',result.report.quarantined?.length||0]]);
  const conflicts=$('conflicts');if(result.report.held.length){conflicts.append(node('p','有待確認項目，請修正原始候選並重新上傳。','notice'));for(const x of result.report.held)conflicts.append(node('p',x.id+'：'+x.reasons.join('、'),'muted'))}
  if(result.report.quarantined?.length){conflicts.append(node('p','隔離資料未納入發布，原始候選仍保留於收件保存期限內。','notice'));for(const x of result.report.quarantined)conflicts.append(node('p',x.id+'：'+x.reasons.join('、'),'muted'))}
