@@ -76,11 +76,11 @@ create function public.market_decide(rid text,decision text,actor_name text,reas
 returns jsonb language plpgsql security invoker set search_path=pg_catalog as $decision$
 declare r market_private.remote_receipts%rowtype; v bigint; epoch bigint; draft bigint;
 begin
- if decision not in ('publish','reject') or actor_name not in ('administrator','automatic') or nullif(btrim(reason_text),'') is null or length(reason_text)>500 then raise exception 'invalid decision'; end if;
+ if decision is null or actor_name is null or decision not in ('publish','reject') or actor_name not in ('administrator','automatic') or nullif(btrim(reason_text),'') is null or length(reason_text)>500 then raise exception 'invalid decision'; end if;
  lock table public.market_snapshot in share row exclusive mode;
  select * into r from market_private.remote_receipts where id=rid for update;
  if not found then return jsonb_build_object('error','not_found'); end if;
- if r.state=case when decision='publish' then 'published' else 'rejected' end then return public.market_receipt(rid,false); end if;
+ if r.state=(case when decision='publish' then 'published' else 'rejected' end) then return public.market_receipt(rid,false); end if;
  if r.state<>'pending_review' or r.purged_at is not null then return jsonb_build_object('error','decision_conflict'); end if;
  if decision='publish' then
   select version_id into v from public.market_snapshot where singleton;
