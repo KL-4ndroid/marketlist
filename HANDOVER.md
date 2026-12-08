@@ -29,3 +29,7 @@
 ## v0.7 交接
 
 行事曆使用 public/calendar-data.js、public/market-calendar.css 與 app.js 的 calendar()。URL 使用 calDate、calMode、calType、calSaved；日期篩選仍指營業日期。行事曆按實際場次狀態，列表按活動狀態。收藏使用原 LocalStorage；無後端、通知或外部行事曆同步。完整 CI 與手機實機驗收待確認，不驗證 Vercel。下一階段收藏管理。
+
+## v0.8 交接
+
+public/favorites-data.js、public/market-favorites.css 與 app.js 的 favoritesPage/openSavedPlan。舊 market-days:favorites ID 陣列保持不變；market-days:planning:v1 儲存 [id, plan] 陣列。私人進度、分類、備註與官方狀態分開。取消收藏會移除私人紀錄；本機儲存失敗提示。完整瀏覽器驗收仍待確認，不驗證 Vercel。下一階段 v0.9 全站回歸。
