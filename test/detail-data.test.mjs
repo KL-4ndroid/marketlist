@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {detailModel} from '../public/detail-data.js';
 import {sessionState,feeText} from '../public/data.js';
-const snapshot=JSON.parse(readFileSync(new URL('../public/data/markets.json',import.meta.url),'utf8'));
+const snapshot=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const now=new Date('2026-12-08T10:00:00+08:00');
 const event=id=>snapshot.events.find(e=>e.id===id);
 test('all original sessions preserved, groups contain each session once',()=>{
