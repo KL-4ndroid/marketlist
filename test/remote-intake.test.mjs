@@ -10,11 +10,11 @@ const env={MARKET_DATA_BACKEND:'supabase',MARKET_REMOTE_INTAKE:'true',INTAKE_TOK
 const now=()=>new Date('2026-12-08T10:00:00+08:00');
 const candidate=()=>{const d=structuredClone(base);d.asOfDate='2026-12-08';for(const e of d.events)e.application.checkedOn=d.asOfDate;return d};
 async function withServer(extra,fn){
- let bundle={current:base,versionId:'1',epoch:'1'},receipts=new Map(),calls=[];
+ let bundle=extra.TEST_EMPTY?null:{current:base,versionId:'1',epoch:'1'},receipts=new Map(),calls=[],failOnce=extra.TEST_FAIL_ONCE;
  const rpc=async(name,args={})=>{
   calls.push({name,args});const r=receipts.get(args.rid);
   if(name==='market_read_bundle')return bundle;
-  if(name==='market_admin_status')return {snapshot:bundle.current,version:bundle.versionId,epoch:bundle.epoch,controlRevision:'0',autoPaused:false,counts:{pending:0},history:[],versions:[],controlHistory:[]};
+  if(name==='market_admin_status')return bundle?{snapshot:bundle.current,version:bundle.versionId,epoch:bundle.epoch,controlRevision:'0',autoPaused:false,counts:{pending:0},history:[],versions:[],controlHistory:[]}:null;
   if(name==='market_admin_version')return args.version_id==='1'?base:args.version_id==='2'?candidate():null;
   if(name==='market_admin_pause')return {autoPaused:args.paused_value,controlRevision:'1'};
   if(name==='market_admin_rollback')return {version:args.target_version,epoch:'3',autoPaused:true};
@@ -25,7 +25,8 @@ async function withServer(extra,fn){
   }
   if(name==='market_receipt_list')return [...receipts.values()].map(({candidate,proposal,report,...x})=>x);
   if(name==='market_receipt')return r?(args.include_payload?r:(({candidate,proposal,report,...x})=>x)(r)):null;
-  if(name==='market_decide'){r.state=args.decision==='publish'?'published':'rejected';return {id:r.id,state:r.state};}
+  if(name==='market_bootstrap'){bundle={current:args.candidate_doc,versionId:'1',epoch:'1'};return {applied:true,version:'1'}}
+  if(name==='market_decide'){if(failOnce){failOnce=false;throw Error('network interrupted')}r.state=args.decision==='publish'?'published':'rejected';return {id:r.id,state:r.state};}
   if(name==='market_cleanup_receipts')return {eligible:1,applied:args.apply_changes};
   throw Error('unexpected RPC');
  };
@@ -89,5 +90,45 @@ test('admin overview and exact review comparison require administrator; version 
   assert.equal((await call('/api/v1/admin/rollback',{method:'POST',body:{targetVersion:'1',expectedVersion:'2',expectedEpoch:'2',reason:'fixture'}})).data.autoPaused,true);
   assert.equal((await call('/api/v1/admin/pause',{method:'POST',body:{paused:false,expectedEpoch:'2',expectedControl:'0',reason:'test'}})).status,409);
   assert.equal((await call('/api/v1/admin/pause',{method:'POST',body:{paused:true,expectedEpoch:'2',expectedControl:'0',reason:'test'}})).data.autoPaused,true);
+ });
+});
+
+test('remote risk policy publishes qualified additions and preserves quarantine audit',async()=>{
+ await withServer({INTAKE_AUTO_PUBLISH:'true',INTAKE_AUTO_POLICY:'risk-v1'},async({post,call,receipts,calls})=>{
+  const d=candidate(),e=structuredClone(d.events[0]);e.id='new-safe-market';e.name='新活動測試';e.sessions=e.sessions.map((s,i)=>({...s,id:e.id+':'+i,groupId:e.id+':g1'}));d.events.push(e);d.events[0].name='可疑活動身份';
+  const r=await post(d);assert.equal(r.status,201);assert.equal(r.data.state,'published');
+  assert.ok(r.data.summary.quarantined.some(q=>q.id===d.events[0].id));const stored=receipts.get(r.data.id);
+  assert.equal(stored.candidate.events[0].name,'可疑活動身份');assert.equal(stored.proposal.events[0].name,base.events[0].name);
+  assert.ok(stored.proposal.events.some(x=>x.id===e.id));
+  assert.equal(calls.filter(x=>x.name==='market_decide').length,1);
+  const review=await call('/api/v1/imports/'+r.data.id+'/review');assert.ok(review.data.report.quarantined.length);
+  assert.equal((await call('/api/v1/admin/status')).data.autoPolicy,'risk-v1');
+ });
+});
+test('risk policy retries an unconfirmed pending automatic receipt on same base',async()=>{
+ await withServer({INTAKE_AUTO_PUBLISH:'true',INTAKE_AUTO_POLICY:'risk-v1',TEST_FAIL_ONCE:true},async({post,calls})=>{
+  const d=candidate(),first=await post(d);assert.equal(first.data.publicationUnconfirmed,true);
+  const retry=await post(d);assert.equal(retry.status,200);assert.equal(retry.data.state,'published');assert.equal(retry.data.id,first.data.id);
+  assert.equal(calls.filter(x=>x.name==='market_decide').length,2);
+ });
+});
+test('administrator first bootstrap is disabled by default, preview-first and never overwrites',async()=>{
+ const path='/api/v1/admin/bootstrap';
+ await withServer({TEST_EMPTY:true},async({call})=>{
+  assert.equal((await call('/api/v1/admin/status')).data.initialized,false);
+  assert.equal((await call(path,{method:'POST',body:{candidate:base}})).status,403);
+ });
+ await withServer({TEST_EMPTY:true,INTAKE_BOOTSTRAP_ENABLED:'true'},async({call,calls,post})=>{
+  assert.equal((await post(base)).status,409);
+  assert.equal((await call(path,{method:'POST',key:receiver,body:{candidate:base}})).status,403);
+  const p=await call(path,{method:'POST',body:{candidate:base}});assert.equal(p.status,200);assert.equal(p.data.applied,false);
+  assert.equal(calls.filter(x=>x.name==='market_bootstrap').length,0);
+  assert.equal((await call(path,{method:'POST',body:{candidate:base,confirmation:'wrong',reason:'test'}})).status,400);
+  const input={candidate:base,confirmation:p.data.confirmation,reason:'reviewed fixture'};
+  assert.equal((await call(path,{method:'POST',body:input})).status,201);
+  assert.equal((await call('/api/v1/admin/status')).data.initialized,true);
+  assert.equal((await call(path,{method:'POST',body:input})).data.alreadyInitialized,true);
+  assert.equal((await call(path,{method:'POST',body:{candidate:candidate()}})).status,409);
+  assert.equal(calls.filter(x=>x.name==='market_bootstrap').length,1);
  });
 });
