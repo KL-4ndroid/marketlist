@@ -21,3 +21,7 @@
 ## Backend v0.6 同源串接準備
 
 server-side Supabase repository 透過 service-only market_read_bundle RPC 讀核准版本，公開 API 保留 v0.5 契約。004 撤銷匿名原始快照讀取；API 路由與新 ID 詳情 shell 已配置，預設後端未啟用。環境變數與操作流程見 backend/repository/README.md。可信 DB operator staging CLI 預設 preview，--stage 才建立草稿，未提供遠端管理寫入。實際 hosted migration、權限及同源 routing 待測試。
+
+## Backend v0.7 遠端接收
+
+新增同源受權限保護的 POST /api/v1/imports、管理者 GET 收件及 preview、POST publish/reject 與 POST /api/v1/maintenance/receipts。詳細契約與排程交換見 backend/repository/REMOTE_INTAKE.md。遠端接收與自動發布預設關閉；以不同權杖決定 manual/automatic，接收權杖不可審核或清理。資料庫核准發布與版本更新為同一交易。未連線正式 Supabase。
