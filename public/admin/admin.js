@@ -21,6 +21,7 @@ async function request(path,{method='GET',body}={}){
  const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:session.signal});
  if(session!==controller)throw new DOMException('session ended','AbortError');
  let data;try{data=await r.json()}catch{throw Error('無法讀取服務回應')}
+ if(session!==controller)throw new DOMException('session ended','AbortError');
  if(r.status===401||r.status===403){logout('管理權限驗證失敗，請重新輸入管理權杖');throw new DOMException('session ended','AbortError')}
  if(!r.ok){const known={remote_intake_disabled:'遠端接收尚未啟用',remote_intake_configuration_invalid:'後端管理設定尚未完成',stale_base:'版本已變更，請重新整理',decision_conflict:'此操作已被處理或狀態已變更',not_found:'找不到指定資料',auto_paused:'自動發布已暫停',unresolved_candidate:'候選資料仍有衝突'};throw Error(known[data?.error]||data?.error||'服務暫時不可用')}
  return data;
@@ -66,7 +67,8 @@ function renderStatus(){
  for(const item of status.controlHistory||[])ch.append(node('p',(item.paused?'暫停':'恢復')+' · '+displayTime(item.at)+' · '+item.reason,'entry muted'));
 }
 async function refresh(){
- const [s,l]=await Promise.all([request('/api/v1/admin/status'),request('/api/v1/imports')]);
+ const session=controller;const [s,l]=await Promise.all([request('/api/v1/admin/status'),request('/api/v1/imports')]);
+ if(session!==controller)throw new DOMException('session ended','AbortError');
  status=s;receipts=l.items;clearReview();clearComparison();clearCleanup();renderStatus();renderReceipts();
 }
 async function review(r){
@@ -91,8 +93,9 @@ $('logout').addEventListener('click',()=>logout());
 $('refresh').addEventListener('click',()=>run(async()=>{await refresh();message('已重新整理')}));
 $('filter').addEventListener('change',()=>{clearReview();renderReceipts()});
 $('uploadButton').addEventListener('click',()=>run(async()=>{
- const f=$('file').files[0];if(!f)throw Error('請選擇 JSON 檔案');if(f.size>4*1024*1024)throw Error('檔案超過 4 MiB');let data;try{data=JSON.parse((await f.text()).replace(/^\uFEFF/,''))}catch{throw Error('JSON 格式錯誤')}
- const r=await request('/api/v1/imports',{method:'POST',body:data});set('receiptResult',(r.duplicate?'重複接收':'已接收')+' · '+(labels[r.state]||r.state)+' · '+r.id.slice(0,12));$('file').value='';await refresh();message('接收完成，未自動發布手動候選');const item=receipts.find(x=>x.id===r.id);if(item&&!item.purgedAt)await review(item)
+ const session=controller,f=$('file').files[0];if(!f)throw Error('請選擇 JSON 檔案');if(f.size>4*1024*1024)throw Error('檔案超過 4 MiB');let data;try{data=JSON.parse((await f.text()).replace(/^\uFEFF/,''))}catch{throw Error('JSON 格式錯誤')}
+ if(session!==controller)throw new DOMException('session ended','AbortError');
+ const r=await request('/api/v1/imports',{method:'POST',body:data});set('receiptResult',(r.duplicate?'重複接收':'已接收')+' · '+(labels[r.state]||r.state)+' · '+r.id.slice(0,12));$('file').value='';await refresh();message(r.duplicate?'重複接收，沿用既有狀態：'+(labels[r.state]||r.state):'手動接收完成，尚未發布');const item=receipts.find(x=>x.id===r.id);if(item&&!item.purgedAt)await review(item)
 }));
 for(const action of ['publish','reject'])$(action).addEventListener('click',()=>run(async()=>{
  if(!selected)return;const why=reason('reviewReason');if(!confirm(action==='publish'?'確認核准並發布此候選？':'確認拒絕此候選？'))return;
