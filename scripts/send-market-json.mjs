@@ -33,7 +33,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
   let result;
   if(args.length===2&&args[0]==='--status')result=await client.status(args[1]);
   else if(args.length===1){
-   const bytes=await readFile(args[0]==='-'?0:args[0]);if(bytes.length>MAX)throw Error('Candidate exceeds 4 MiB');
+   let bytes;
+   if(args[0]==='-'){const chunks=[];let size=0;for await(const chunk of process.stdin){size+=chunk.length;if(size>MAX)throw Error('Candidate exceeds 4 MiB');chunks.push(chunk)}bytes=Buffer.concat(chunks)}
+   else bytes=await readFile(args[0]);
+   if(bytes.length>MAX)throw Error('Candidate exceeds 4 MiB');
    result=await client.submit(JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,'')));
   }else throw Error('Expected candidate.json, - (stdin), or --status RECEIPT_ID');
   console.log(JSON.stringify(result));
