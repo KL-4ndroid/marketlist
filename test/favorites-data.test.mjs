@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {normalizePlan,readPlans,writePlans,hasPersonalPlan,savedModel,savedCounts,selectSaved} from '../public/favorites-data.js';
-const snapshot=JSON.parse(readFileSync(new URL('../public/data/markets.json',import.meta.url),'utf8')),now=new Date('2026-12-08T10:00:00+08:00');
+const snapshot=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8')),now=new Date('2026-12-08T10:00:00+08:00');
 test('legacy favorites default to interested and missing IDs remain editable',()=>{
  const rows=savedModel(snapshot,new Set([snapshot.events[0].id,'missing-id']),new Map(),now);
  assert.equal(rows.length,2);assert.equal(rows[0].plan.stage,'interested');assert.equal(rows[1].event,null);
