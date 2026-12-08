@@ -1,0 +1,16 @@
+/* v0.9 shared interaction and readability refinements; no redesign. */
+:root{--touch-target:44px;--focus-ring:#865b2b;--control-radius:10px;--panel-radius:13px}
+:focus-visible{outline:3px solid var(--focus-ring);outline-offset:3px}
+.btn,.icon-btn,.chip{min-height:var(--touch-target)}.btn,.icon-btn{border-radius:var(--control-radius)}
+.panel,.market,.saved-card,.cal-day-list{border-radius:var(--panel-radius)}
+.searchbar input{min-height:48px}.searchbar .btn{min-width:64px}
+.market h3 a:focus-visible,.saved-card h3 a:focus-visible,.cal-entry h3 a:focus-visible{text-decoration:underline}
+.market-status-links a,.market-view-switch a,.detail-jump a{min-height:44px}
+.market-filter-scroll .checkset label{min-height:44px}
+.detail-jump{scroll-padding-inline:6px}
+.cal-period-nav .btn,.saved-tabs button{min-height:44px}
+.home-recent-link{min-height:56px}
+.footer a{display:inline-flex;align-items:center;min-height:44px}
+.detail-route main{scroll-padding-bottom:150px}
+@media(max-width:899px){.detail-route{padding-bottom:90px}.detail-route .footer{padding-bottom:calc(160px + env(safe-area-inset-bottom))}.bottom-nav a{min-height:48px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
