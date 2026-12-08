@@ -53,3 +53,42 @@ test('automatic publication is opt-in and restricted to fresh rechecks',async()=
   assert.equal((await call('/api/v1/publication')).data.eventCount,35);
  });
 });
+
+test('historical snapshots compare actual changes and rollback invalidates old receipts even at the same hash',async()=>{
+ await withServer(true,async({call,post,decide,inbox})=>{
+  const old=await call('/api/v1/publication'),initial=old.data.versionHash;
+  const a=candidate();a.events[0].application.notes+='新版測試';const pending=(await post(a,'manual')).data;
+  const b=candidate();b.events[1].fees.notes+='費用備註異動';const next=(await post(b,'manual')).data;
+  assert.equal((await decide(next)).status,200);
+  const active=(await call('/api/v1/publication')).data;
+  assert.equal(active.revision,1);
+  const versions=(await call('/api/v1/versions')).data;assert.equal(versions.items.length,2);
+  const diff=(await call('/api/v1/versions/compare?from='+initial+'&to='+active.versionHash)).data;
+  assert.equal(diff.counts.changed,1);assert.equal(diff.counts.rechecked,34);
+  assert.ok(diff.changes.some(x=>x.fields.some(f=>f.path==='fees.notes')));
+  assert.deepEqual((await call('/api/v1/versions/'+initial)).data,base);
+  assert.equal((await call('/api/v1/versions',{key:token})).status,403);
+  const rollback=body=>call('/api/v1/publication/rollback',{method:'POST',body});
+  assert.equal((await rollback({targetHash:initial,expectedRevision:0,reason:'舊操作'})).status,409);
+  assert.equal((await rollback({targetHash:initial,expectedRevision:1,reason:'回復測試'})).status,200);
+  const restored=(await call('/api/v1/publication')).data;
+  assert.equal(restored.versionHash,initial);assert.equal(restored.revision,2);assert.equal(restored.autoPaused,true);
+  assert.equal((await decide(pending)).status,409);
+  const fresh=(await post(candidate())).data;assert.equal(fresh.state,'pending_review');
+  assert.equal((await call('/api/v1/versions')).data.items.length,2);
+  const stored=JSON.parse(await readFile(join(inbox,'publication-state.json'),'utf8'));
+  assert.equal(stored.history[1].action,'rollback');assert.deepEqual(stored.current,base);
+  assert.equal((await call('/api/v1/publication/resume',{method:'POST',body:{expectedRevision:2,reason:'來源已確認'}})).status,200);
+  const resumed=(await call('/api/v1/publication')).data;assert.equal(resumed.revision,3);assert.equal(resumed.autoPaused,false);
+  const again=(await post(candidate())).data;assert.notEqual(again.id,fresh.id);assert.equal(again.state,'published');
+ });
+});
+test('v0.3 journals reconstruct verified historical payloads from retained receipts',async()=>{
+ await withServer(false,async({call,post,decide,inbox})=>{
+  const r=(await post(candidate(),'manual')).data;await decide(r);
+  const file=join(inbox,'publication-state.json'),s=JSON.parse(await readFile(file,'utf8'));
+  delete s.versions;delete s.autoPaused;delete s.history[0].action;await writeFile(file,JSON.stringify(s));
+  const v=await call('/api/v1/versions');assert.equal(v.status,200);assert.equal(v.data.items.length,2);
+  assert.deepEqual((await call('/api/v1/versions/'+digest(base))).data,base);
+ });
+});
