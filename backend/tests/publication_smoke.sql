@@ -32,21 +32,21 @@ declare v bigint; p jsonb; result bigint;
 begin
  select id,payload into strict v,p from market_private.snapshot_versions;
  begin
-  perform market_private.publish_reviewed_draft(v,999999,'tester','stale base');
+  perform market_private.publish_reviewed_draft(v,999999,null,'tester','stale base');
   raise exception 'stale publish succeeded';
  exception when raise_exception then if sqlerrm<>'stale publication base' then raise; end if; end;
  begin
   delete from market_private.fee_options where version_id=v;
-  perform market_private.publish_reviewed_draft(v,null,'tester','missing projections');
+  perform market_private.publish_reviewed_draft(v,null,null,'tester','missing projections');
   raise exception 'incomplete publish succeeded';
  exception when raise_exception then if sqlerrm<>'incomplete publication projections' then raise; end if; end;
- result:=market_private.publish_reviewed_draft(v,null,'tester','verified fixture');
+ result:=market_private.publish_reviewed_draft(v,null,null,'tester','verified fixture');
  if result<>v or (select version_id from public.market_snapshot)<>v or (select count(*) from market_private.publication_history)<>1 then raise exception 'publication transaction failed'; end if;
  begin
   update market_private.market_revisions set name='tampered' where version_id=v;
   raise exception 'approved projection mutated';
  exception when raise_exception then if sqlerrm<>'approved projection is immutable' then raise; end if; end;
- if has_function_privilege('anon','market_private.publish_reviewed_draft(bigint,bigint,text,text)','EXECUTE') or has_function_privilege('authenticated','market_private.publish_reviewed_draft(bigint,bigint,text,text)','EXECUTE') or has_function_privilege('service_role','market_private.publish_reviewed_draft(bigint,bigint,text,text)','EXECUTE') then raise exception 'publication RPC exposed'; end if;
+ if has_function_privilege('anon','market_private.publish_reviewed_draft(bigint,bigint,bigint,text,text)','EXECUTE') or has_function_privilege('authenticated','market_private.publish_reviewed_draft(bigint,bigint,bigint,text,text)','EXECUTE') or has_function_privilege('service_role','market_private.publish_reviewed_draft(bigint,bigint,bigint,text,text)','EXECUTE') then raise exception 'publication RPC exposed'; end if;
 end $test$;
 rollback;
 select 'transactional publication smoke passed' as result;
