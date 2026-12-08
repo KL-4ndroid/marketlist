@@ -1,0 +1,30 @@
+import {eventState,nextDeadline,todayTW,addDays,sessionState} from './data.js';
+export const STAGES=[['interested','有興趣'],['planning','準備報名'],['applied','已報名'],['confirmed','已錄取／確認出攤'],['completed','已完成出攤'],['declined','不參加']];
+export const GROUPS=[['','未分類'],['priority','優先考慮'],['compare','比較中'],['later','日後參考']];
+export const STORAGE_KEY='market-days:planning:v1';
+export function normalizePlan(value){
+ const v=value&&typeof value==='object'?value:{};
+ return {stage:STAGES.some(([k])=>k===v.stage)?v.stage:'interested',group:GROUPS.some(([k])=>k===v.group)?v.group:'',note:typeof v.note==='string'?v.note.slice(0,500):''};
+}
+export function readPlans(raw){
+ const out=new Map();try{const value=JSON.parse(raw||'[]');if(Array.isArray(value))for(const item of value){if(Array.isArray(item)&&typeof item[0]==='string')out.set(item[0],normalizePlan(item[1]))}}catch{}return out;
+}
+export const writePlans=plans=>JSON.stringify([...plans].map(([id,v])=>[id,normalizePlan(v)]));
+export function hasPersonalPlan(plan){const v=normalizePlan(plan);return v.stage!=='interested'||!!v.group||!!v.note.trim()}
+export function savedModel(snapshot,favorites,plans,now=new Date()){
+ const byId=new Map(snapshot.events.map(e=>[e.id,e])),today=todayTW(now),last=addDays(today,3);
+ return [...favorites].map(id=>{
+  const event=byId.get(id)||null,plan=normalizePlan(plans.get(id)),state=event?eventState(event,now):'missing',deadline=event?nextDeadline(event,now):null;
+  const urgent=!!deadline&&deadline.slice(0,10)>=today&&deadline.slice(0,10)<=last&&['interested','planning'].includes(plan.stage);
+  const nextDate=event?.sessions.filter(s=>sessionState(event,s,now)!=='ended').map(s=>s.date).sort()[0]||null;
+  return {id,event,plan,state,deadline,urgent,nextDate};
+ });
+}
+export function savedCounts(rows){return {all:rows.length,urgent:rows.filter(r=>r.urgent).length,applied:rows.filter(r=>r.plan.stage==='applied').length,confirmed:rows.filter(r=>r.plan.stage==='confirmed').length,missing:rows.filter(r=>!r.event).length}}
+export function selectSaved(rows,{filter='all',group='',sort='deadline',query=''}={}){
+ const q=query.trim().normalize('NFKC').toLowerCase().replaceAll('臺','台');
+ return rows.filter(r=>(filter==='all'||(filter==='urgent'?r.urgent:filter==='missing'?!r.event:r.plan.stage===filter))&&(!group||(group==='ungrouped'?!r.plan.group:r.plan.group===group))&&(!q||[r.event?.name,r.event?.location.city,r.event?.organizer,r.id,r.plan.note].join(' ').normalize('NFKC').toLowerCase().replaceAll('臺','台').includes(q))).sort((a,b)=>{
+ const key=r=>sort==='date'?r.nextDate||'9999':sort==='name'?r.event?.name||r.id:r.deadline||'9999';
+ return key(a).localeCompare(key(b),'zh-TW')||a.id.localeCompare(b.id);
+ });
+}
