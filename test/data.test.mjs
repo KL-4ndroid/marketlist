@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {todayTW,eventState,sessionState,feeText,dailyMin,filterEvents,safeURL,nextDeadline} from '../public/data.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {todayTW,eventState,sessionState,feeText,dailyMin,filterEvents,safeURL,nextDeadline,validateSnapshot,loadSnapshot} from '../public/data.js';
 const d=JSON.parse(readFileSync(new URL('../public/data/markets.json',import.meta.url),'utf8'));const now=new Date('2026-12-08T01:00:00+08:00');
 test('snapshot counts, unique IDs',()=>{assert.equal(d.events.length,35);assert.equal(d.events.reduce((n,e)=>n+e.sessions.length,0),98);assert.equal(new Set(d.events.map(e=>e.id)).size,35)});
 test('Taipei date and null vs zero',()=>{assert.equal(todayTW(now),'2026-12-08');assert.equal(dailyMin(d.events[0]),null);assert.equal(feeText(d.events[0]),'登入後查看');let e=d.events.find(e=>e.id==='newactive-yilan-library-2027');assert.equal(dailyMin(e),0)});
@@ -9,3 +9,12 @@ test('stale check and explicit waitlist',()=>{let e=d.events.find(e=>e.id==='g9-
 test('safe external protocol',()=>{assert.equal(safeURL('javascript:alert(1)'),null);assert.equal(safeURL('https://example.org'), 'https://example.org/')});
 test('selected date must itself be recruitable',()=>{let e=d.events.find(e=>e.id==='circle-13-20261031'),now=new Date('2026-12-19T12:00:00+08:00'),copy={...e,application:{...e.application,checkedOn:'2026-12-19'}},snap={...d,events:[copy]};assert.equal(filterEvents(snap,new URLSearchParams('from=2026-12-19&to=2026-12-19'),now).length,0);assert.equal(filterEvents(snap,new URLSearchParams('from=2026-12-20&to=2026-12-20'),now).length,1)});
 test('search handles 台 and 臺, multiple terms',()=>{let p=new URLSearchParams('status=all&q='+encodeURIComponent('台南 趴兔'));assert.equal(filterEvents(d,p,now).length,1)});
+
+test('network and cache share structural validation',async()=>{
+ assert.equal(validateSnapshot(d),d);
+ assert.throws(()=>validateSnapshot(null));assert.throws(()=>validateSnapshot({...d,events:[{}]}));
+ assert.throws(()=>validateSnapshot({...d,events:[d.events[0],d.events[0]]}));
+ assert.throws(()=>validateSnapshot({...d,events:[{...d.events[0],sessions:[{...d.events[0].sessions[0],date:'2027-02-30'}]}]}));
+ assert.equal(await loadSnapshot('/test',async()=>({ok:true,json:async()=>d})),d);
+ await assert.rejects(loadSnapshot('/test',async()=>({ok:true,json:async()=>({})})));
+});
