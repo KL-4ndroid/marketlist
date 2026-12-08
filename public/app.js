@@ -6,7 +6,7 @@ import * as C from './calendar-data.js';
 import * as F from './favorites-data.js';
 (function app(M){
 const {loadSnapshot,todayTW,addDays,weekday,money,unit,safeURL,deadline,sessionState,eventState,nextDeadline,soon,feeText,filterEvents,matchesSession}=M;
-const main=document.querySelector('main');let d, rawSnapshot, favorites=new Set(), page=1, calDate=todayTW(), calMonth=calDate.slice(0,7), calMode='month', calType='event';
+const main=document.querySelector('main'),apiPath=document.querySelector('meta[name=market-snapshot-api]')?.content||'';let renderedSignature='',refreshing=false,lastLiveRead=0,initGeneration=0;let d, rawSnapshot, favorites=new Set(), page=1, calDate=todayTW(), calMonth=calDate.slice(0,7), calMode='month', calType='event';
 const path=location.pathname.replace(/\/+$/,'')||'/';
 if(path==='/')document.body.classList.add('home-route');
 const p=new URLSearchParams(location.search);
@@ -167,7 +167,7 @@ function openSavedPlan(id){
 }
 function about(){main.innerHTML=heading('ABOUT MARKET DAYS','關於市集日和','為攤商整理公開市集招募資訊，減少搜尋、比較及規劃的時間。')+`<section class="section panel"><h2>資料範圍與可信度</h2><p>目前為 ${esc(d.asOfDate)} 資料快照，目前有效資料共 ${d.events.length} 筆活動、${d.events.reduce((n,e)=>n+e.sessions.length,0)} 筆營業日期。${esc(d.coverage.notes)}</p><p>本站不是主辦方，不接受站內報名或付款。已結束或取消的場次立即移出；已知報名期限超過七天且無有效候補時移出。超過七天未查核不代表過期，仍標為待確認。</p><p>未知費用、時間及資格不會推定。未提供首次收錄時間及異動歷史。</p><a href="/feedback" class="btn">資訊錯誤回報</a></section>`}
 function feedback(){main.innerHTML=heading('REPORT AN ISSUE','資訊錯誤回報','請補充可查核的官方資訊。')+`<form class="form section panel" id="report"><p class="notice">目前尚無回報後端。可下載回報內容自行保留，不會傳送至平台。</p><label class="field">活動 ID<input name="marketId" value="${esc(p.get('id')||'')}"></label><label class="field">問題類型<select name="type">${['報名連結失效','市集已截止','攤費錯誤','日期錯誤','地點錯誤','活動取消','重複活動','其他問題'].map(x=>`<option>${x}</option>`).join('')}</select></label><label class="field">問題說明<textarea required name="description" rows="4"></textarea></label><label class="field">正確資訊<textarea name="correction" rows="3"></textarea></label><label class="field">官方來源網址<input type="url" name="source"></label><button class="btn primary">下載回報草稿</button><p id="report-status" role="status"></p></form>`}
-function render(){if(rawSnapshot)d=M.publicSnapshot(rawSnapshot);main.setAttribute('aria-busy','false');if(path==='/')home();else if(path==='/markets')markets();else if(path.startsWith('/markets/'))detail(d.events.find(e=>e.id===decodeURIComponent(path.split('/')[2])));else if(path==='/calendar')calendar();else if(path==='/favorites')favoritesPage();else if(path==='/about')about();else if(path==='/feedback')feedback();else main.innerHTML=empty('找不到頁面');document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')===path||path.startsWith('/markets/')&&a.getAttribute('href')==='/markets')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function render(){if(rawSnapshot){const now=new Date();d=M.publicSnapshot(rawSnapshot,now);renderedSignature=availabilitySignature(d,now)}main.setAttribute('aria-busy','false');if(path==='/')home();else if(path==='/markets')markets();else if(path.startsWith('/markets/'))detail(d.events.find(e=>e.id===decodeURIComponent(path.split('/')[2])));else if(path==='/calendar')calendar();else if(path==='/favorites')favoritesPage();else if(path==='/about')about();else if(path==='/feedback')feedback();else main.innerHTML=empty('找不到頁面');document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')===path||path.startsWith('/markets/')&&a.getAttribute('href')==='/markets')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 function setQuery(key,value){if(value)p.set(key,value);else p.delete(key);history.replaceState(null,'',path+(p.size?'?'+p:''));page=1;render()}
 function applyFilters(form){let next=new URLSearchParams();for(let [k,v] of new FormData(form))if(String(v).trim())next.append(k,String(v));if(p.get('sort'))next.set('sort',p.get('sort'));if(p.get('view'))next.set('view',p.get('view'));if(next.get('from')&&next.get('to')&&next.get('from')>next.get('to')){form.querySelector('[name=to]').setCustomValidity('結束日期不能早於開始日期');form.reportValidity();return}p.forEach((_,k)=>{});for(let k of [...new Set(p.keys())])p.delete(k);for(let [k,v] of next)p.append(k,v);history.replaceState(null,'',path+(p.size?'?'+p:''));page=1;render()}
 document.addEventListener('cancel',ev=>{if(ev.target.id==='market-filter-dialog'){ev.preventDefault();ev.target.close();render();document.querySelector('.market-filter-open')?.focus()}},true);
@@ -178,14 +178,61 @@ async function copy(s){try{await navigator.clipboard.writeText(s);alert('已複�
 document.addEventListener('click',async ev=>{let b=ev.target.closest('button');if(!b)return;if(b.hasAttribute('data-saved-filter')){savedFilter=b.dataset.savedFilter;render();document.querySelector('[data-saved-filter="'+savedFilter+'"]')?.focus({preventScroll:true});return}if(b.hasAttribute('data-saved-reset')){savedFilter='all';savedGroup='';savedSort='deadline';savedQuery='';render();return}if(b.dataset.planEdit){openSavedPlan(b.dataset.planEdit);return}if(b.hasAttribute('data-plan-close')){document.getElementById('saved-plan-dialog').close();return}if(b.hasAttribute('data-filter-open')){const dialog=document.getElementById('market-filter-dialog');dialog.showModal();refreshMarketDraft();return}if(b.hasAttribute('data-filter-close')){document.getElementById('market-filter-dialog').close();render();document.querySelector('.market-filter-open')?.focus();return}if(b.hasAttribute('data-filter-reset')){const f=b.form;for(const el of f.elements){if(el.type==='checkbox')el.checked=false;else if(el.name&&el.name!=='q'&&el.type!=='submit'&&el.type!=='button')el.value=el.name==='status'?'open':''}refreshMarketDraft();return}if(b.dataset.filterPeriod){const [a,z]=H.periodRange(b.dataset.filterPeriod);b.form.elements.from.value=a;b.form.elements.to.value=z;refreshMarketDraft();return}if(b.dataset.homePeriod){if(H.PERIODS.some(([k])=>k===b.dataset.homePeriod)){homePeriod=b.dataset.homePeriod;renderRecent()}return}if(b.dataset.removeKey){let k=b.dataset.removeKey,v=b.dataset.removeValue,values=p.getAll(k).filter(x=>x!==v);if(k==='fee'&&v==='budget')p.delete('max');if(k==='max'&&p.get('fee')==='budget')p.delete('fee');p.delete(k);for(let x of values)p.append(k,x);history.replaceState(null,'',path+(p.size?'?'+p:''));page=1;render();return}if(b.dataset.fav){let id=b.dataset.fav;if(favorites.has(id)){if(F.hasPersonalPlan(plans.get(id))&&!confirm('取消收藏也會移除這筆報名進度、分類與私人備註。確定取消收藏？'))return;favorites.delete(id);if(plans.delete(id))persistPlans()}else favorites.add(id);try{localStorage.setItem('market-days:favorites',JSON.stringify([...favorites]))}catch{alert('此瀏覽器無法保存收藏，本次操作只保留在目前頁面。')}if(path==='/calendar'){const y=scrollY;render();scrollTo(0,y);[...document.querySelectorAll('[data-fav]')].find(x=>x.dataset.fav===id)?.focus({preventScroll:true})}else if(path==='/favorites')render();else document.querySelectorAll('[data-fav]').forEach(x=>{if(x.dataset.fav===id){x.setAttribute('aria-pressed',String(favorites.has(id)));x.textContent=favorites.has(id)?'♥':'♡';x.setAttribute('aria-label',(favorites.has(id)?'取消收藏':'加入收藏')+' '+(d.events.find(e=>e.id===id)?.name||''))}})}if(b.dataset.share){let url=location.origin+'/markets/'+encodeURIComponent(b.dataset.share);if(navigator.share)try{await navigator.share({url})}catch{}else await copy(url)}if(b.dataset.copy)await copy(b.dataset.copy);if(b.id==='more'){page++;let y=scrollY;render();scrollTo(0,y)}if(b.hasAttribute('data-cal-saved')){calSaved=!calSaved;syncCalendar();render();document.querySelector('[data-cal-saved]')?.focus()}if(b.dataset.caltype){calType=b.dataset.caltype;syncCalendar();render();document.querySelector('[data-caltype="'+calType+'"]')?.focus()}if(b.dataset.calmode){calMode=b.dataset.calmode;syncCalendar();render();document.querySelector('[data-calmode="'+calMode+'"]')?.focus()}if(b.dataset.date){calDate=b.dataset.date;calMonth=calDate.slice(0,7);syncCalendar();render();document.querySelector('[data-date="'+calDate+'"]')?.focus({preventScroll:true})}if(b.dataset.shift){calDate=C.shiftCalendar(calDate,calMode,Number(b.dataset.shift));calMonth=calDate.slice(0,7);syncCalendar();render();document.querySelector('[data-shift="'+b.dataset.shift+'"]')?.focus({preventScroll:true})}if(b.id==='today'){calDate=todayTW();calMonth=calDate.slice(0,7);syncCalendar();render();document.getElementById('today')?.focus({preventScroll:true})}if(b.id==='retry')init()});
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[href]');if(!a||!['/','/markets','/calendar','/favorites'].includes(path)||ev.defaultPrevented||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;try{const u=new URL(a.href);if(u.origin===location.origin&&/^\/markets\/[^/]+$/.test(u.pathname)){sessionStorage.setItem('market:detailReturn',JSON.stringify({id:decodeURIComponent(u.pathname.split('/')[2]),path,query:location.search}));if(path==='/markets'){sessionStorage.setItem('market:lastQuery',location.search);sessionStorage.setItem('market:scroll',String(scrollY));sessionStorage.setItem('market:page',String(page))}}}catch{}});
 if(path==='/markets'){addEventListener('pagehide',()=>{try{sessionStorage.setItem('market:lastQuery',location.search);sessionStorage.setItem('market:scroll',String(scrollY));sessionStorage.setItem('market:page',String(page))}catch{}})}
-function refreshAvailability(){
- if(!rawSnapshot||document.hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
- const next=M.publicSnapshot(rawSnapshot),signature=x=>JSON.stringify(x.events.map(e=>[e.id,e.sessions.map(s=>s.id)]));
- if(signature(next)!==signature(d))render();
+function availabilitySignature(snapshot,now){
+ return JSON.stringify([M.todayTW(now),snapshot.asOfDate,snapshot.labels,snapshot.coverage,snapshot.events.map(e=>[e,M.soon(e,now),e.sessions.map(s=>[M.sessionState(e,s,now),M.publicSessionDay(e,s,now)])])]);
 }
-document.addEventListener('visibilitychange',refreshAvailability);
-setInterval(refreshAvailability,60000);
-addEventListener('pageshow',ev=>{if(!ev.persisted||!d)return;try{const ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY));render()}catch{}});
-async function init(){try{main.setAttribute('aria-busy','true');main.innerHTML='<p class="loading" role="status">正在載入市集資料…</p>';const apiPath=document.querySelector('meta[name=market-snapshot-api]')?.content||'';let cachedAPI=null;try{cachedAPI=JSON.parse(localStorage.getItem('market-days:last-api-snapshot')||'null')}catch{}const result=await M.loadMarketSnapshot({apiPath,cachedAPI});d=result.snapshot;document.querySelector('[data-snapshot-warning]')?.remove();if(['api-cache','static-fallback'].includes(result.source))document.querySelector('.header').insertAdjacentHTML('afterend',`<div class="notice" data-snapshot-warning role="status">公開 API 暫時無法取得資料，正在顯示${result.source==='api-cache'?'上次 API 快取':'靜態備援'}版本 ${esc(d.asOfDate)}。</div>`);try{if(result.source==='api')localStorage.setItem('market-days:last-api-snapshot',JSON.stringify(d));localStorage.setItem('market-days:last-snapshot',JSON.stringify(d))}catch{}}catch{try{d=M.validateSnapshot(JSON.parse(localStorage.getItem('market-days:last-snapshot')||'null'))}catch{d=null}if(!d){main.setAttribute('aria-busy','false');main.innerHTML='<div class="empty"><h2>無法載入資料</h2><p>請檢查連線後重新嘗試。</p><button class="btn primary" id="retry">重試</button></div>';return}if(!document.querySelector('[data-snapshot-warning]'))document.querySelector('.header').insertAdjacentHTML('afterend',`<div class="notice" data-snapshot-warning role="status">無法取得最新資料，正在顯示快取版本 ${esc(d.asOfDate)}。</div>`)}rawSnapshot=d;d=M.publicSnapshot(rawSnapshot);try{let x=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(x))favorites=new Set(x.filter(v=>typeof v==='string'))}catch{}try{plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{planningWarning='無法讀取本機出攤紀錄。'}if(path==='/markets')try{if(location.search===sessionStorage.getItem('market:lastQuery'))page=Math.min(Math.max(1,Math.ceil(d.events.length/12)),Math.max(1,Number(sessionStorage.getItem('market:page'))||1))}catch{}render();if(path==='/markets')try{if(location.search===sessionStorage.getItem('market:lastQuery'))requestAnimationFrame(()=>scrollTo(0,Number(sessionStorage.getItem('market:scroll')||0)))}catch{}}
+const canRefresh=()=>!document.hidden&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
+function snapshotWarning(message){
+ document.querySelector('[data-snapshot-warning]')?.remove();
+ if(message){const el=document.createElement('div');el.className='notice';el.dataset.snapshotWarning='';el.setAttribute('role','status');el.textContent=message;document.querySelector('.header')?.after(el)}
+}
+function unavailable(){
+ rawSnapshot=null;d=null;renderedSignature='';main.setAttribute('aria-busy','false');
+ main.innerHTML='<div class="empty"><h2>暫時無法載入最新市集資料</h2><p>為避免顯示已取消或失效的資訊，暫不顯示舊版市集。請稍後重試。</p><button class="btn primary" id="retry">重試</button></div>';
+}
+function refreshAvailability(){
+ if(!rawSnapshot||!canRefresh())return;
+ const now=new Date(),next=M.publicSnapshot(rawSnapshot,now);
+ if(availabilitySignature(next,now)!==renderedSignature)render();
+}
+async function refreshLive({force=false}={}){
+ if(!apiPath||refreshing||!canRefresh()||(!force&&Date.now()-lastLiveRead<60000))return;
+ refreshing=true;lastLiveRead=Date.now();const generation=initGeneration;
+ try{
+  const result=await M.loadMarketSnapshot({apiPath,requireLive:true});
+  if(generation!==initGeneration)return;
+  // Never interrupt an edit. Retry after focus or dialog clears instead of using a stale response.
+  if(!canRefresh()){lastLiveRead=0;return}
+  const now=new Date(),next=M.publicSnapshot(result.snapshot,now),changed=availabilitySignature(next,now)!==renderedSignature;
+  rawSnapshot=result.snapshot;snapshotWarning('');
+  if(changed||!d)render();
+ }catch{
+  if(generation!==initGeneration)return;
+  if(canRefresh())unavailable();else{lastLiveRead=0;snapshotWarning('最新資料連線中斷；結束目前操作後將重新取得。')}
+ }finally{refreshing=false}
+}
+document.addEventListener('visibilitychange',()=>{refreshAvailability();void refreshLive({force:true})});
+setInterval(()=>{refreshAvailability();void refreshLive()},60000);
+addEventListener('pageshow',ev=>{if(!ev.persisted)return;try{const ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY));if(rawSnapshot)render()}catch{}void refreshLive({force:true})});
+async function init(){
+ const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}main.setAttribute('aria-busy','true');main.innerHTML='<p class="loading" role="status">正在載入市集資料…</p>';
+ try{
+  const result=await M.loadMarketSnapshot({apiPath,requireLive:!!apiPath});
+  if(generation!==initGeneration)return;rawSnapshot=result.snapshot;lastLiveRead=Date.now();snapshotWarning('');
+  if(!apiPath)try{localStorage.setItem('market-days:last-static-snapshot',JSON.stringify(rawSnapshot))}catch{}
+ }catch{
+  if(generation!==initGeneration)return;
+  if(apiPath){lastLiveRead=Date.now();snapshotWarning('');unavailable();return}
+  try{rawSnapshot=M.validateSnapshot(JSON.parse(localStorage.getItem('market-days:last-static-snapshot')||'null'))}catch{rawSnapshot=null}
+  if(!rawSnapshot){unavailable();return}
+  snapshotWarning('無法取得資料，正在顯示靜態快取版本 '+rawSnapshot.asOfDate+'。');
+ }
+ d=M.publicSnapshot(rawSnapshot);
+ try{let x=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(x))favorites=new Set(x.filter(v=>typeof v==='string'))}catch{}
+ try{plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{planningWarning='無法讀取本機出攤紀錄。'}
+ if(path==='/markets')try{if(location.search===sessionStorage.getItem('market:lastQuery'))page=Math.min(Math.max(1,Math.ceil(d.events.length/12)),Math.max(1,Number(sessionStorage.getItem('market:page'))||1))}catch{}
+ render();
+ if(path==='/markets')try{if(location.search===sessionStorage.getItem('market:lastQuery'))requestAnimationFrame(()=>scrollTo(0,Number(sessionStorage.getItem('market:scroll')||0)))}catch{}
+}
 init()
 })(M);
