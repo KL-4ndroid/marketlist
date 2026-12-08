@@ -100,7 +100,7 @@ test('expired detail is removed from public results and has no application actio
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'官方報名 ↗'})).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'此市集已不在有效場次中'})).toBeVisible();
- await page.goto('/markets?status=all&q='+encodeURIComponent('circle-market-20261211'));
+ await page.goto('/markets?status=all&from=2026-12-11&to=2026-12-11');
  await expect(page.getByText('0 筆結果')).toBeVisible();
 });
 
