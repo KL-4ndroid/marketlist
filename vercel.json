@@ -5,6 +5,22 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/v1/imports/:id/:action(preview|publish|reject)",
+      "destination": "/api/market-intake?_marketRoute=/imports/:id/:action"
+    },
+    {
+      "source": "/api/v1/imports/:id",
+      "destination": "/api/market-intake?_marketRoute=/imports/:id"
+    },
+    {
+      "source": "/api/v1/imports",
+      "destination": "/api/market-intake?_marketRoute=/imports"
+    },
+    {
+      "source": "/api/v1/maintenance/receipts",
+      "destination": "/api/market-intake?_marketRoute=/maintenance/receipts"
+    },
+    {
       "source": "/api/v1/markets/:id/sessions",
       "destination": "/api/market-read?_marketRoute=/markets/:id/sessions"
     },
