@@ -84,3 +84,7 @@ v0.7 三組 CI 通過。新增 /admin/、權杖驗證、有效總覽、手動上
 ## Backend v0.9 — 安全驗收與維護
 
 新增有效工作集壓縮、七天歷史 payload 清理（保護當前與最近可回復版本）、零場基準復原、URI 及無效候選提前拒絕、隔離回歸測試。正式資料庫連線、Data API 驗收、限流、備份與實際維護排程仍為 v1.0 啟用門檻。見 backend/repository/OPERATIONS.md；不驗證 Vercel。
+
+## Backend v1.0 — Release candidate
+
+新增 .env.example、release:check、schema:bundle、data:bootstrap、data:maintain 與從全新 PostgreSQL 初始化的 CI 驗收。程式啟用準備完成；正式 Supabase migration/金鑰、實際限流及監控、每日排程、正式切換與 hosted 整合驗收仍待配置。詳見 BACKEND_RELEASE.md，不驗證 Vercel。
