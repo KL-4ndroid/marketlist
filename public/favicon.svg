@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="市集日和">
+<rect width="64" height="64" rx="16" fill="#e7ead7"/>
+<g transform="translate(10 10)" fill="none" stroke="#4b6549" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M5 17 11 7h22l6 10v5q-4 6-8 0-4 6-9 0-4 6-9 0-4 6-8 0z" fill="#d6c19a"/>
+<path d="M5 17h34M15 7l-3 10v5M22 7v15M29 7l3 10v5M9 25v13h26V25M9 31h26"/>
+<path d="M18 38v-7m8 7v-7" stroke="#9d6b4e"/></g></svg>
