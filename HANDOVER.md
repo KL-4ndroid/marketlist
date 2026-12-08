@@ -52,3 +52,7 @@ v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_A
 
 ## Backend v0.4 交接
 本機 history.mjs、publication.mjs 及管理頁提供歷史與回復，版本保留原始查核日期；先備份原 inbox 與基準檔。新 receipt 以操作序號識別。SQL 依 001、002、003 順序於隔離資料庫驗證，正式 adapter 改用五參數發布函式及歷史 epoch；自動暫停為本機已實作，雲端尚待串接。公開網站與 JSON 不變，不驗證 Vercel。
+
+## Backend v0.6 交接
+
+見 backend/repository/README.md。SQL 004 及隔離測試、同源讀取路由和 staging CLI 已提交；正式金鑰後補，不啟用正式 backend、不驗證 Vercel。無遠端寫入管理 API，資料庫核准與發布仍由可信操作者處理。短期保留只完成有效工作集與退役預覽，不宣稱七天自動清除。
