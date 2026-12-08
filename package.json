@@ -12,6 +12,9 @@
     "intake:dev": "node backend/intake/server.mjs",
     "data:stage": "node backend/repository/stage.mjs",
     "data:compact": "node backend/repository/compact.mjs",
-    "data:purge-history": "node backend/repository/purge-history.mjs"
+    "data:purge-history": "node backend/repository/purge-history.mjs",
+    "release:check": "node backend/repository/preflight.mjs",
+    "schema:bundle": "node backend/repository/schema-bundle.mjs",
+    "data:bootstrap": "node backend/repository/bootstrap.mjs"
   }
 }
