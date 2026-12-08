@@ -159,25 +159,25 @@ create table public.market_snapshot (
 -- The public row cannot point at a draft or contain a different payload.
 -- Publication orchestration, locking, audit and full projection validation remain next phase.
 create function market_private.guard_public_snapshot() returns trigger
-language plpgsql security invoker set search_path = pg_catalog as $
+language plpgsql security invoker set search_path = pg_catalog as $guard$
 begin
  if not exists (
   select 1 from market_private.snapshot_versions v
   where v.id=new.version_id and v.review_state='approved' and v.payload=new.payload
  ) then raise exception 'public snapshot must match an approved version'; end if;
  return new;
-end $;
+end $guard$;
 revoke all on function market_private.guard_public_snapshot() from public, anon, authenticated, service_role;
 create trigger public_snapshot_guard before insert or update on public.market_snapshot
  for each row execute function market_private.guard_public_snapshot();
 
 create function market_private.guard_approved_version() returns trigger
-language plpgsql security invoker set search_path = pg_catalog as $
+language plpgsql security invoker set search_path = pg_catalog as $guard$
 begin
  if old.review_state='approved' then raise exception 'approved snapshot is immutable'; end if;
  if tg_op='DELETE' then return old; end if;
  return new;
-end $;
+end $guard$;
 revoke all on function market_private.guard_approved_version() from public, anon, authenticated, service_role;
 create trigger approved_version_guard before update or delete on market_private.snapshot_versions
  for each row execute function market_private.guard_approved_version();
