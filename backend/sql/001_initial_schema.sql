@@ -49,9 +49,9 @@ create table market_private.snapshot_versions (
  approved_by text,
  check ((review_state = 'approved') = (approved_at is not null and approved_by is not null)),
  check ((approved_at is null) = (approved_by is null)),
- check (payload ? 'schemaVersion' and payload->>'schemaVersion' = schema_version),
- check (payload ? 'asOfDate' and payload->>'asOfDate' = as_of_date::text),
- check (payload ? 'events' and jsonb_typeof(payload->'events') = 'array'),
+ check ((payload->>'schemaVersion' = schema_version) is true),
+ check ((payload->>'asOfDate' = to_char(as_of_date,'YYYY-MM-DD')) is true),
+ check ((jsonb_typeof(payload->'events') = 'array') is true),
  check (parent_version_id is null or parent_version_id <> id)
 );
 -- Versioned relational projections of the exact frontend event shape. No automatic identity matching.
@@ -80,7 +80,7 @@ create table market_private.market_revisions (
  deposit_refundable boolean,
  payload jsonb not null check (jsonb_typeof(payload) = 'object'),
  primary key(version_id,market_id),
- check (payload ? 'id' and payload->>'id' = market_id),
+ check ((payload->>'id' = market_id) is true),
  check (deadline_type <> 'date_time' or deadline_at is not null),
  check (deadline_type <> 'date' or (deadline_date is not null and deadline_at is null))
 );
@@ -99,7 +99,7 @@ create table market_private.session_revisions (
  primary key(version_id,session_id),
  foreign key(version_id,market_id) references market_private.market_revisions(version_id,market_id) on delete restrict,
  foreign key(market_id,session_id) references market_private.sessions(market_id,id) on delete restrict,
- check (payload ? 'id' and payload->>'id' = session_id),
+ check ((payload->>'id' = session_id) is true),
  check (end_day_offset = 0 or end_time is not null),
  check (start_time is null or end_time is null or end_day_offset = 1 or end_time >= start_time)
 );
@@ -153,9 +153,35 @@ create table public.market_snapshot (
  version_id bigint not null references market_private.snapshot_versions(id) on delete restrict,
  published_at timestamptz not null,
  payload jsonb not null check (jsonb_typeof(payload) = 'object'),
- check (payload ? 'schemaVersion' and payload->>'schemaVersion' = '1.0.0'),
- check (payload ? 'events' and jsonb_typeof(payload->'events') = 'array')
+ check ((payload->>'schemaVersion' = '1.0.0') is true),
+ check ((jsonb_typeof(payload->'events') = 'array') is true)
 );
+-- The public row cannot point at a draft or contain a different payload.
+-- Publication orchestration, locking, audit and full projection validation remain next phase.
+create function market_private.guard_public_snapshot() returns trigger
+language plpgsql security invoker set search_path = pg_catalog as $
+begin
+ if not exists (
+  select 1 from market_private.snapshot_versions v
+  where v.id=new.version_id and v.review_state='approved' and v.payload=new.payload
+ ) then raise exception 'public snapshot must match an approved version'; end if;
+ return new;
+end $;
+revoke all on function market_private.guard_public_snapshot() from public, anon, authenticated, service_role;
+create trigger public_snapshot_guard before insert or update on public.market_snapshot
+ for each row execute function market_private.guard_public_snapshot();
+
+create function market_private.guard_approved_version() returns trigger
+language plpgsql security invoker set search_path = pg_catalog as $
+begin
+ if old.review_state='approved' then raise exception 'approved snapshot is immutable'; end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end $;
+revoke all on function market_private.guard_approved_version() from public, anon, authenticated, service_role;
+create trigger approved_version_guard before update or delete on market_private.snapshot_versions
+ for each row execute function market_private.guard_approved_version();
+
 create index market_revision_region_dates on market_private.market_revisions(version_id,region,starts_on);
 create index market_revision_city on market_private.market_revisions(version_id,city);
 create index market_revision_deadline on market_private.market_revisions(version_id,deadline_date,deadline_at);
