@@ -83,3 +83,9 @@ jobs:
           fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
           node --input-type=module -e 'import {publicSnapshot} from "./public/data.js";import {readFileSync,writeFileSync} from "node:fs";const d=JSON.parse(readFileSync("./test/fixtures/markets-2026-12-07.json"));const quote=v=>String(v).replaceAll(String.fromCharCode(34),String.fromCharCode(34,34));writeFileSync("/tmp/market-compaction-projections.csv",["2026-12-08T10:00:00+08:00","2026-12-12T10:00:00+08:00","2027-01-01T00:30:00+08:00","2027-01-01T01:00:00+08:00","2027-06-01T10:00:00+08:00"].map(at=>at+","+String.fromCharCode(34)+quote(JSON.stringify(publicSnapshot(d,new Date(at)).events))+String.fromCharCode(34)).join("\n")+"\n")'
           psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/compaction_smoke.sql
+
+      - name: Validate bounded history retention
+        run: |
+          psql -v ON_ERROR_STOP=1 -f backend/sql/008_history_retention.sql
+          fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
+          psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/history_retention_smoke.sql
