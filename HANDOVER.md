@@ -9,3 +9,7 @@
 ## v0.2 交接
 
 使用者確認上一版可正常操作，要求文創市集風格，已更新全站視覺。原始資料與功能契約不變。後續不驗證 Vercel 部署是否成功，只確認可用的 GitHub 測試與建置，並由使用者檢視實際網站。最新 commit 以 main HEAD 為準；新版視覺尚未完成實機驗收。
+
+## v0.3 交接
+
+使用者確認森系生活小鎮風格，不要太童趣。新增 public/village.css 與 public/art/village-market.svg，首頁使用 village-hero、village-board。原資料層與功能不變，最新 commit 以 main HEAD 為準。待使用者確認實機視覺；不檢查 Vercel 部署狀態。
