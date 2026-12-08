@@ -1,4 +1,4 @@
-import {todayTW,addDays,filterEvents,matchesSession,sessionState,deadline} from './data.js';
+import {todayTW,addDays,filterEvents,matchesSession,sessionState,deadline,publicSessionDay} from './data.js';
 export function validDay(value){
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
  const t=new Date(value+'T12:00:00+08:00');return Number.isFinite(+t)&&todayTW(t)===value;
@@ -29,7 +29,7 @@ export function calendarModel(snapshot,params,{type='event',favorites=new Set(),
   if(!sessions.length)continue;
   matchedEvents++;
   for(const s of sessions){
-   const at=deadline(event,s),day=type==='deadline'?at?.slice(0,10):s.date;
+   const at=deadline(event,s),day=type==='deadline'?at?.slice(0,10):publicSessionDay(event,s,now);
    if(!validDay(day)){if(type==='deadline')undated.add(event.id);continue}
    if(!index.has(day))index.set(day,new Map());
    const bucket=index.get(day);
