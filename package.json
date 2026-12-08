@@ -16,6 +16,7 @@
     "release:check": "node backend/repository/preflight.mjs",
     "schema:bundle": "node backend/repository/schema-bundle.mjs",
     "data:bootstrap": "node backend/repository/bootstrap.mjs",
-    "data:maintain": "node backend/repository/maintain.mjs"
+    "data:maintain": "node backend/repository/maintain.mjs",
+    "data:send": "node scripts/send-market-json.mjs"
   }
 }
