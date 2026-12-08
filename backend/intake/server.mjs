@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {prepareImport,digest} from './engine.mjs';
 import {createPublicationStore} from './publication.mjs';
 import {currentRevision,versionList,compareVersions} from './history.mjs';
+import {servePublic} from '../public/api.mjs';
 const LIMIT=4*1024*1024;
 const validId=id=>/^[a-f0-9]{64}$/.test(id);
 const response=(res,status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body))};
@@ -31,6 +32,7 @@ export function createIntakeServer({token,adminToken,autoPublish=false,now=()=>n
     const html=await readFile(htmlFile);
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});return res.end(html);
    }
+   if(await servePublic(req,res,url,store,now()))return;
    const admin=authorized(req,adminToken);
    if(!admin&&!authorized(req,token))return response(res,401,{error:'unauthorized'});
    if(req.method==='GET'&&url.pathname==='/api/v1/publication'){
