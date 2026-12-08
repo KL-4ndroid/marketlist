@@ -8,6 +8,7 @@
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
     "test": "node --test",
     "dev:test": "node scripts/build.mjs --fixture && node scripts/serve.mjs --fixture",
-    "data:review": "node scripts/review-data.mjs"
+    "data:review": "node scripts/review-data.mjs",
+    "intake:dev": "node backend/intake/server.mjs"
   }
 }
