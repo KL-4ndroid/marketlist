@@ -38,3 +38,7 @@ public/favorites-data.js、public/market-favorites.css 與 app.js 的 favoritesP
 ## v0.9 交接
 
 修正 v0.8 瀏覽器回歸問題；私人表單 marketId 避免遮蔽 form.id。新增 validateSnapshot() 共用讀取邊界，資料格式仍為 1.0.0；使用者收藏仍本機保存。來源頁返回使用 sessionStorage，只接受站內四個來源路徑。quality.css 為共用小幅修整，保留原森系視覺。新版 GitHub CI 尚須確認，未執行 Vercel 驗證；無後端或跨裝置同步。
+
+## v1.0 前端交接
+
+核心前端版本 1.0.0；v0.9 CI 已確認 31 單元、32 瀏覽器、41 路徑。正式 JSON 維持原契約，固定測試 fixture 與正式資料隔離。npm run data:review -- candidate.json 是唯讀差異報告，無合併與自動發布。下一階段依 DATA_UPDATE_WORKFLOW.md 設計候選區、審核、歷史、發布、公開 snapshot API；未新增後端或跨裝置同步。SITE_URL 由管理者設定，未設定維持禁止索引。完整真機與無障礙／效能量測仍未執行，不驗證 Vercel。新版 CI 結果以實際執行為準。
