@@ -50,3 +50,7 @@ v0.1 修正後 CI 已通過。新增 backend/intake/ 的共用驗證、保守增
 ## Backend v0.3 — 審核及發布
 
 v0.2 三組 CI 已通過。本機 intake 支援管理權杖、核准、拒絕、保守且預設關閉的自動發布、基準版本衝突與發布 journal。SQL 草案 002_publication.sql 增加私有交易式發布函式與核准版投影凍結，並新增隔離測試。兩者尚未串接，正式 Supabase 仍無連線、無正式 migration；草稿投影產生、完整欄位級驗證、最小權限管理角色及回復需後續完成。前端與正式 JSON 維持不變。
+
+## Backend v0.4 歷史、比較及回復
+
+v0.3 三組 CI 均通過。新增本機完整版本、欄位差異、歷史下載、管理回復、回復後自動發布暫停及顯式恢復。操作序號避免相同內容雜湊的 ABA 衝突；舊 journal 需保有原始基準及收件才能重建。SQL 003_history.sql 新增交易式回復與 epoch-aware publish_reviewed_draft(draft_id,expected_version,expected_epoch,reviewer,reason)，內部舊函式仍僅可信 DB 操作者可執行，不供 API 呼叫。SQL 回復未接本機服務，雲端自動發布暫停／恢復需於正式 adapter 實作。未連線 Supabase、未執行正式 migration；完整欄位投影驗證、正式角色及後端 API 仍待開發。
