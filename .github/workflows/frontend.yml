@@ -2,7 +2,7 @@ name: Frontend checks
 on:
   pull_request:
   push:
-    branches: [main, 'feat/frontend-phase1', 'backend/hardening-v09', 'release/backend-v1', 'backend/autonomous-v11']
+    branches: [main, 'feat/frontend-phase1', 'backend/hardening-v09', 'release/backend-v1', 'backend/autonomous-v11', 'backend/autonomous-final']
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -14,3 +14,10 @@ jobs:
       - run: node --check public/app.js && node --check public/data.js && node --check public/home-data.js && node --check public/list-data.js && node --check public/detail-data.js && node --check public/calendar-data.js && node --check public/favorites-data.js && node --check scripts/build.mjs
       - run: npm test
       - run: npm run build
+      - name: API-only build excludes stale static data and event pages
+        run: |
+          MARKET_SNAPSHOT_API=/api/v1/snapshot npm run build
+          test ! -e dist/data/markets.json
+          test -f dist/market-detail.html
+          test -z "$(find dist/markets -mindepth 1 -type d -print -quit)"
+          grep -q 'market-snapshot-api' dist/index.html
