@@ -52,3 +52,16 @@ POST /api/v1/imports 接收既有 schemaVersion 1.0.0 JSON（4 MiB 上限）。2
 - 自動發布僅允許當日快照、所有候選當日查核、至少一筆重新查核、無新增或實質異動、無待確認衝突、無標籤改變、缺漏不超過現有活動數的 20%。未通過仍保留待審核。手動上傳永遠先待審核。門檻是本階段保守預設，不代表已確認來源真實性。
 - 本機發布以 .intake-inbox/publication-state.json 原子替換保存快照、決策與發布紀錄，單一 Node.js 行程序列化決策；重新啟動讀取本機版本，後續候選以該版為基準。原始 public/data/markets.json 不變。此機制不是多程序鎖、雲端持久化或斷電保證，不適用 Vercel serverless。不要手動改寫 journal。
 - PostgreSQL 002_publication.sql 為獨立待驗證 SQL 草案，受信任資料庫操作端建立完整草稿後，檢查基準、投影完整性、凍結核准版與關聯列，再原子更新 public.market_snapshot 和 publication_history。尚未將本機服務接入 SQL，尚無 SQL 草稿匯入 adapter、正式授權、回復操作或完整欄位級投影驗證。不得直接對正式 Supabase 執行。
+
+## v0.4 歷史版本與回復
+
+本機 journal 增加 versions（內容 SHA-256 對應完整快照）、autoPaused 與操作序號 revision（歷史操作筆數）。v0.3 journal 以原始基準檔及已保存收件重建歷史，雜湊或來源不符時拒絕讀取，請先備份 inbox 及原始基準，不要刪除收件。舊未審核收件缺少操作序號時僅可視為初始序號；其餘重新接收。新收件識別含基準雜湊、候選雜湊及操作序號，避免回復到相同內容後沿用舊審核。歷史快照完整保存，不將首次收錄推定為公告日期。
+
+管理權杖專用：
+- GET /api/v1/versions：完整版本清單、目前操作序號。
+- GET /api/v1/versions/{hash}：下載完整歷史快照。
+- GET /api/v1/versions/compare?from={hash}&to={hash}：實際快照差異，活動增減、重新查核、欄位前後值、場次新增／移出／異動。移出不代表主辦取消。
+- POST /api/v1/publication/rollback：JSON targetHash、expectedRevision、reason（1–500 字），回復既有歷史內容，新增操作紀錄、保留後續歷史並暫停自動發布。
+- POST /api/v1/publication/resume：JSON expectedRevision、reason；僅原本啟用自動發布且暫停時可恢復。舊候選需重新接收。
+
+管理頁可比較目前與選定版本、下載及回復。回復不更改舊資料日期或查核時間，不重新產生活動 ID。回復後自動發布持久暫停，管理者排除錯誤原因後明確恢復。手動審核仍可用。所有操作只影響單一 Node 行程的本機 journal，未更新正式網站。完整版本存在同一檔案會隨時間成長，正式環境需資料庫持久化、保留策略與備份。
