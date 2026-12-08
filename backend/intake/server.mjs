@@ -5,6 +5,7 @@ import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {prepareImport,digest} from './engine.mjs';
 import {createPublicationStore} from './publication.mjs';
+import {currentRevision,versionList,compareVersions} from './history.mjs';
 const LIMIT=4*1024*1024;
 const validId=id=>/^[a-f0-9]{64}$/.test(id);
 const response=(res,status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body))};
@@ -34,11 +35,36 @@ export function createIntakeServer({token,adminToken,autoPublish=false,now=()=>n
    if(!admin&&!authorized(req,token))return response(res,401,{error:'unauthorized'});
    if(req.method==='GET'&&url.pathname==='/api/v1/publication'){
     if(!admin)return response(res,403,{error:'需要管理權杖'});
-    const state=await store.read();return response(res,200,{autoPublish,versionHash:digest(state.current),asOfDate:state.current.asOfDate,eventCount:state.current.events.length,history:state.history.slice(-30).reverse()});
+    const state=await store.read();return response(res,200,{autoPublish,autoPaused:state.autoPaused,revision:currentRevision(state),versionHash:digest(state.current),asOfDate:state.current.asOfDate,eventCount:state.current.events.length,history:state.history.slice(-30).reverse()});
    }
    if(req.method==='GET'&&url.pathname==='/api/v1/publication/snapshot'){
     if(!admin)return response(res,403,{error:'需要管理權杖'});
     return response(res,200,(await store.read()).current);
+   }
+   if(url.pathname.startsWith('/api/v1/versions')||url.pathname==='/api/v1/publication/rollback'||url.pathname==='/api/v1/publication/resume'){
+    if(!admin)return response(res,403,{error:'需要管理權杖'});
+    if(req.method==='GET'&&url.pathname==='/api/v1/versions'){
+     const state=await store.read();return response(res,200,{revision:currentRevision(state),items:versionList(state)});
+    }
+    if(req.method==='GET'&&url.pathname==='/api/v1/versions/compare'){
+     const state=await store.read(),from=url.searchParams.get('from'),to=url.searchParams.get('to');
+     if(!validId(from||'')||!validId(to||'')||!Object.hasOwn(state.versions,from)||!Object.hasOwn(state.versions,to))return response(res,404,{error:'找不到歷史版本'});
+     return response(res,200,compareVersions(state.versions[from],state.versions[to]));
+    }
+    const version=url.pathname.match(/^\/api\/v1\/versions\/([a-f0-9]{64})$/);
+    if(req.method==='GET'&&version){
+     const state=await store.read();if(!Object.hasOwn(state.versions,version[1]))return response(res,404,{error:'找不到歷史版本'});
+     return response(res,200,state.versions[version[1]]);
+    }
+    if(req.method==='POST'&&['/api/v1/publication/rollback','/api/v1/publication/resume'].includes(url.pathname)){
+     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return response(res,415,{error:'需要 application/json'});
+     const body=await readBody(req),reason=typeof body?.reason==='string'?body.reason.trim():'';
+     if(!reason||reason.length>500||!Number.isSafeInteger(body?.expectedRevision)||body.expectedRevision<0)return response(res,400,{error:'需要審核理由及有效操作版本'});
+     if(url.pathname.endsWith('/resume'))return response(res,200,await store.resume(body.expectedRevision,reason));
+     if(typeof body.targetHash!=='string'||!validId(body.targetHash))return response(res,400,{error:'無效歷史版本'});
+     return response(res,200,await store.rollback(body.targetHash,body.expectedRevision,reason));
+    }
+    return response(res,404,{error:'not_found'});
    }
    const decision=url.pathname.match(/^\/api\/v1\/imports\/([a-f0-9]{64})\/(publish|reject)$/);
    if(req.method==='POST'&&decision){
@@ -56,10 +82,10 @@ export function createIntakeServer({token,adminToken,autoPublish=false,now=()=>n
     const mode=req.headers['x-intake-mode']||'automatic';
     if(!['manual','automatic'].includes(mode))return response(res,400,{error:'未知接收方式'});
     const candidate=await readBody(req);
-    const base=(await store.read()).current;
+    const state=await store.read(),base=state.current,baseRevision=currentRevision(state);
     let result;try{result=prepareImport(base,candidate)}catch(e){return response(res,422,{error:e.message})}
-    const id=digest([result.baseHash,result.candidateHash]),file=join(inbox,id+'.json');
-    const receipt={id,mode,receivedAt:now().toISOString(),...result,candidate};
+    const id=digest([result.baseHash,result.candidateHash,baseRevision]),file=join(inbox,id+'.json');
+    const receipt={id,mode,baseRevision,receivedAt:now().toISOString(),...result,candidate};
     const tmp=join(inbox,'.'+randomUUID()+'.tmp');
     try{
      await writeFile(tmp,JSON.stringify(receipt),{flag:'wx',mode:0o600});
