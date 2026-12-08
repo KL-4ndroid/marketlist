@@ -1,0 +1,68 @@
+name: Market maintenance (manual readiness)
+# No schedule is enabled. Configure a trusted operator environment before dispatch.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Apply guarded compaction and seven-day cleanup (false = preview)'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: market-maintenance-dev
+  cancel-in-progress: false
+jobs:
+  maintain:
+    runs-on: ubuntu-24.04
+    environment: market-maintenance-dev
+    timeout-minutes: 15
+    env:
+      PGHOST: ${{ secrets.PGHOST }}
+      PGPORT: ${{ secrets.PGPORT }}
+      PGUSER: ${{ secrets.PGUSER }}
+      PGDATABASE: ${{ secrets.PGDATABASE }}
+      PGPASSWORD: ${{ secrets.PGPASSWORD }}
+      PGSSLROOTCERT: ${{ runner.temp }}/market-db-ca.crt
+      PGSSLMODE: verify-full
+      EXPECTED_DB_PROJECT_REF: ${{ vars.EXPECTED_DB_PROJECT_REF }}
+      DB_CA_CERT: ${{ secrets.PGSSLROOTCERT_CONTENT }}
+      MARKET_MAINTENANCE_APPLY: ${{ vars.MARKET_MAINTENANCE_APPLY }}
+      APPLY_REQUESTED: ${{ inputs.apply }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate isolated target and TLS settings
+        shell: bash
+        run: |
+          set -eu
+          test "${EXPECTED_DB_PROJECT_REF}" = "cfmheaxlhyelkedafmul"
+          test -n "${PGHOST}" && test -n "${PGUSER}" && test -n "${PGDATABASE}"
+          test -n "${PGPORT}" && test -n "${PGPASSWORD}" && test -n "${DB_CA_CERT}"
+          if [[ "$PGHOST" != "db.${EXPECTED_DB_PROJECT_REF}.supabase.co" && "$PGUSER" != *".${EXPECTED_DB_PROJECT_REF}" ]]; then
+            echo "Unexpected target; aborting"; exit 1
+          fi
+          umask 077
+          printf '%s\n' "$DB_CA_CERT" > "$PGSSLROOTCERT"
+          if [[ "$APPLY_REQUESTED" == "true" && "$MARKET_MAINTENANCE_APPLY" != "true" ]]; then
+            echo "Maintenance writes not authorized"; exit 1
+          fi
+      - name: Install database client
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y postgresql-client
+      - name: Run preflight and guarded maintenance
+        shell: bash
+        run: |
+          npm run release:check -- --database
+          if [[ "$APPLY_REQUESTED" == "true" ]]; then
+            npm run data:maintain -- --apply
+          else
+            npm run data:maintain
+          fi
+      - name: Remove temporary certificate
+        if: always()
+        run: rm -f "$PGSSLROOTCERT"
