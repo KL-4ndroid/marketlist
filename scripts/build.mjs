@@ -8,7 +8,7 @@ if(apiPath&&apiPath!=='/api/v1/snapshot')throw Error('MARKET_SNAPSHOT_API must b
 const input=process.env.SITE_URL;
 let origin=null;if(input){const u=new URL(input);if(u.protocol!=='https:'||u.pathname!=='/'||u.search||u.hash||u.username||u.password)throw Error('SITE_URL must be a canonical HTTPS origin');origin=u.origin}
 const titles={markets:'找市集',calendar:'市集行事曆',favorites:'我的收藏',about:'關於平台',feedback:'資訊回報'};
-const routes=['',...Object.keys(titles),...d.events.map(e=>'markets/'+e.id)];
+const routes=['',...Object.keys(titles),...(apiPath?[]:d.events.map(e=>'markets/'+e.id))];
 const json=x=>JSON.stringify(x).replaceAll('<','\\u003c');
 const marketLinks=d.events.map(e=>'<li><a href="/markets/'+encodeURIComponent(e.id)+'">'+esc(e.name)+'</a> · '+esc(e.location.city)+' · '+esc(e.startsOn)+'</li>').join('');
 function eventBody(e){
@@ -17,7 +17,7 @@ function eventBody(e){
  const apply=safeURL(e.application.url);return '<article class="panel"><h1>'+esc(e.name)+'</h1><p>'+esc(e.organizer)+' · '+esc(e.location.city)+' · '+esc(e.location.venue)+'</p><p>攤位費用：'+esc(feeText(e))+'</p><p>來源查核日期：'+esc(e.application.checkedOn)+'；資料快照非即時名額，最新狀態請向主辦方確認。</p><h2>實際營業日期</h2><ul>'+sessions+'</ul><p>分列日期不代表允許單日報名。</p><h2>來源</h2><ul>'+sources+'</ul>'+(apply?'<a class="btn" href="'+esc(apply)+'" rel="noopener noreferrer">查看官方招募資訊</a>':'')+'</article>';
 }
 await rm(out,{recursive:true,force:true});await cp('public',out,{recursive:true});
-await writeFile(out+'/data/markets.json',JSON.stringify(d));
+if(apiPath)await rm(out+'/data/markets.json',{force:true});else await writeFile(out+'/data/markets.json',JSON.stringify(d));
 for(const route of routes){
  if(route&&!/^[a-zA-Z0-9_/-]+$/.test(route))throw Error('Unsafe route');
  const e=d.events.find(x=>'markets/'+x.id===route);
@@ -27,7 +27,7 @@ for(const route of routes){
  const noindex=['favorites','feedback'].includes(route);
  const meta='<meta property="og:site_name" content="MARKET DAYS 市集日和"><meta property="og:locale" content="zh_TW"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(title)+'"><meta name="twitter:description" content="'+esc(desc)+'"><meta property="og:type" content="website"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'">'+(url?'<link rel="canonical" href="'+esc(url)+'"><meta property="og:url" content="'+esc(url)+'">':'')+(noindex?'<meta name="robots" content="noindex,follow">':'');
  let structured='';if(url&&e){structured='<script type="application/ld+json">'+json({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'首頁',item:origin+'/'},{'@type':'ListItem',position:2,name:'找市集',item:origin+'/markets'},{'@type':'ListItem',position:3,name:e.name,item:url}]})+'</script>'}
- const fallback=e?eventBody(e):(!route||route==='markets')?'<h1>'+esc(titles[route]||'全台市集攤商招募')+'</h1><p>資料快照 '+esc(d.asOfDate)+'，非即時招募狀態。</p><ul>'+marketLinks+'</ul>':'<h1>'+esc(titles[route])+'</h1><p>請啟用 JavaScript 使用完整功能。</p>';
+ const fallback=apiPath?'<h1>'+esc(titles[route]||'全台市集攤商招募')+'</h1><p>即時市集資訊須透過公開資料服務取得，請啟用 JavaScript。</p>':e?eventBody(e):(!route||route==='markets')?'<h1>'+esc(titles[route]||'全台市集攤商招募')+'</h1><p>資料快照 '+esc(d.asOfDate)+'，非即時招募狀態。</p><ul>'+marketLinks+'</ul>':'<h1>'+esc(titles[route])+'</h1><p>請啟用 JavaScript 使用完整功能。</p>';
  const html=template.replace(/<title>.*?<\/title>/,()=>'<title>'+esc(title)+'</title>').replace(/<meta name="description" content="[^"]*">/,()=>'<meta name="description" content="'+esc(desc)+'">').replace('</head>',()=>meta+structured+(apiPath?'<meta name="market-snapshot-api" content="'+apiPath+'">':'')+'</head>').replace('<p class="loading" role="status">正在載入市集資料…</p>',()=>fallback+'<noscript><p>篩選及收藏需要 JavaScript。</p></noscript>');
  const dir=out+(route?'/'+route:'');await mkdir(dir,{recursive:true});await writeFile(dir+'/index.html',html);
 }
