@@ -1,8 +1,23 @@
-// One replaceable public-data boundary. No privileged keys or user data.
+// Public snapshot validation shared by network, cache and static build.
+const isRecord=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const isDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00+08:00'))&&todayTW(new Date(v+'T12:00:00+08:00'))===v;
+const strings=v=>Array.isArray(v)&&v.every(x=>typeof x==='string');
+export function validateSnapshot(d){
+ if(!isRecord(d)||d.schemaVersion!=='1.0.0'||!isDay(d.asOfDate)||!Array.isArray(d.events)||!isRecord(d.labels)||!isRecord(d.coverage))throw Error('不支援的資料格式');
+ for(const key of ['regions','categories','statuses','verification','deadlineTypes','feeVisibility'])if(!isRecord(d.labels[key]))throw Error('資料標籤格式錯誤');
+ const ids=new Set(),sessions=new Set();
+ for(const e of d.events){
+  if(!isRecord(e)||typeof e.id!=='string'||!/^[a-zA-Z0-9_-]+$/.test(e.id)||ids.has(e.id)||typeof e.name!=='string'||!strings(e.categories)||!isRecord(e.location)||typeof e.location.city!=='string'||!isDay(e.startsOn)||!isDay(e.endsOn)||!isRecord(e.application)||!isRecord(e.fees)||!Array.isArray(e.fees.options)||!Array.isArray(e.sources)||!Array.isArray(e.sessions))throw Error('市集資料格式錯誤或活動 ID 重複');
+  ids.add(e.id);
+  for(const s of e.sessions){if(!isRecord(s)||typeof s.id!=='string'||sessions.has(s.id)||!isDay(s.date)||!([s.startTime,s.endTime].every(t=>t==null||typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))))throw Error('營業場次格式錯誤或 ID 重複');sessions.add(s.id)}
+  if(e.application.eligibleCategories!=null&&!strings(e.application.eligibleCategories))throw Error('報名資格格式錯誤');
+  if(e.fees.options.some(o=>!isRecord(o)||typeof o.unit!=='string')||e.sources.some(s=>!isRecord(s)))throw Error('費用或來源格式錯誤');
+ }
+ return d;
+}
 export async function loadSnapshot(url='/data/markets.json',fetcher=fetch){
  const r=await fetcher(url,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('資料讀取失敗');
- const d=await r.json();if(d.schemaVersion!=='1.0.0'||!Array.isArray(d.events)||!d.labels||!d.asOfDate)throw new Error('不支援的資料格式');
- if(new Set(d.events.map(e=>e.id)).size!==d.events.length)throw new Error('活動 ID 重複');return d;
+ return validateSnapshot(await r.json());
 }
 export const todayTW=(now=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 export function addDays(date,n){let x=new Date(date+'T12:00:00+08:00');x.setUTCDate(x.getUTCDate()+n);return todayTW(x)}
