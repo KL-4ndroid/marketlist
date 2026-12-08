@@ -2,7 +2,7 @@ import {timingSafeEqual} from 'node:crypto';
 import {prepareImport,validateCandidate,digest} from '../intake/engine.mjs';
 import {autoGate} from '../intake/publication.mjs';
 import {prepareRiskImport,riskGate,RISK_POLICY} from '../intake/risk-policy.mjs';
-import {todayTW} from '../../public/data.js';
+import {todayTW,publicSnapshot} from '../../public/data.js';
 import {retentionPreview} from './retention.mjs';
 import {compareVersions} from '../intake/history.mjs';
 const MAX=4*1024*1024,hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -22,7 +22,7 @@ export function createRemoteRpc({url,secretKey,fetcher=fetch}){
  let u;try{u=new URL(url)}catch{throw Error('database configuration invalid')}
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||typeof secretKey!=='string'||!secretKey.startsWith('sb_secret_'))throw Error('database configuration invalid');
  return async(name,args={})=>{
-  if(!['market_read_bundle','market_receive','market_receipt','market_receipt_list','market_decide','market_cleanup_receipts','market_admin_status','market_admin_version','market_admin_rollback','market_admin_pause'].includes(name))throw Error('unsupported database operation');
+  if(!['market_read_bundle','market_receive','market_receipt','market_receipt_list','market_decide','market_cleanup_receipts','market_admin_status','market_admin_version','market_admin_rollback','market_admin_pause','market_bootstrap'].includes(name))throw Error('unsupported database operation');
   const r=await fetcher(u.origin+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:secretKey,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(15000),redirect:'error',cache:'no-store'});
   if(!r.ok)fail(503,'資料庫操作未確認成功，請查詢接收紀錄後重試');
   const data=await r.json();
@@ -63,8 +63,27 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    }
    if(!admin)return send(res,403,{error:'admin_required'});
    if(path==='/api/v1/admin/status'&&req.method==='GET'){
-    const status=await rpc('market_admin_status');if(!status?.snapshot)fail(409,'尚未初始化正式快照');
-    const {snapshot,...meta}=status;return send(res,200,{...meta,asOfDate:snapshot.asOfDate,retention:retentionPreview(snapshot,now()),autoEnabled:env.INTAKE_AUTO_PUBLISH==='true',autoPolicy:env.INTAKE_AUTO_POLICY===RISK_POLICY?RISK_POLICY:'conservative'});
+    const status=await rpc('market_admin_status'),autoEnabled=env.INTAKE_AUTO_PUBLISH==='true',autoPolicy=env.INTAKE_AUTO_POLICY===RISK_POLICY?RISK_POLICY:'conservative',bootstrapEnabled=env.INTAKE_BOOTSTRAP_ENABLED==='true';
+    if(status===null)return send(res,200,{initialized:false,bootstrapEnabled,autoEnabled,autoPolicy,version:null,epoch:null,asOfDate:null,publishedAt:null,autoPaused:false,controlRevision:'0',counts:{pending:0,stale:0,published:0,rejected:0,expired:0},history:[],versions:[],controlHistory:[],retention:{activeEvents:0,activeSessions:0,retiredMarkets:[],retiredSessions:[]}});
+    if(!status?.snapshot)fail(503,'無法確認初始化狀態');
+    const {snapshot,...meta}=status;return send(res,200,{...meta,initialized:true,bootstrapEnabled:false,asOfDate:snapshot.asOfDate,retention:retentionPreview(snapshot,now()),autoEnabled,autoPolicy});
+   }
+   if(path==='/api/v1/admin/bootstrap'&&req.method==='POST'){
+    if(env.INTAKE_BOOTSTRAP_ENABLED!=='true')fail(403,'首次初始化功能尚未啟用');
+    const input=await body(req),candidate=input?.candidate,at=now();
+    let active;try{validateCandidate(candidate);if(candidate.asOfDate>todayTW(at))throw Error('不可初始化未來日期快照');active=publicSnapshot(candidate,at);if(!active.events.length)throw Error('沒有有效市集')}catch(e){fail(422,e.message)}
+    const confirmation=digest(candidate),existing=await rpc('market_read_bundle');
+    if(existing){
+     if(!existing.current||digest(existing.current)!==confirmation)fail(409,'已存在正式版本，請使用一般接收流程');
+     return send(res,200,{alreadyInitialized:true,version:existing.versionId,applied:false});
+    }
+    const preview={asOfDate:candidate.asOfDate,eventCount:candidate.events.length,activeEvents:active.events.length,activeSessions:active.coverage.sessionDateCount,confirmation,applied:false};
+    if(input.confirmation===undefined)return send(res,200,preview);
+    const reason=typeof input.reason==='string'?input.reason.trim():'';
+    if(input.confirmation!==confirmation||!reason||reason.length>500)fail(400,'需確認候選雜湊與 1–500 字理由');
+    const applied=await rpc('market_bootstrap',{candidate_doc:candidate,candidate_hash:confirmation,reason_text:reason});
+    if(!applied?.version||(!applied.applied&&!applied.alreadyInitialized))fail(503,'初始化結果未確認');
+    return send(res,applied.alreadyInitialized?200:201,{...preview,...applied});
    }
    if(path==='/api/v1/admin/versions/compare'&&req.method==='GET'){
     const from=url.searchParams.get('from'),to=url.searchParams.get('to');
