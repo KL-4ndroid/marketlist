@@ -56,3 +56,7 @@ v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_A
 ## Backend v0.6 交接
 
 見 backend/repository/README.md。SQL 004 及隔離測試、同源讀取路由和 staging CLI 已提交；正式金鑰後補，不啟用正式 backend、不驗證 Vercel。無遠端寫入管理 API，資料庫核准與發布仍由可信操作者處理。短期保留只完成有效工作集與退役預覽，不宣稱七天自動清除。
+
+## Backend v0.7 交接
+
+見 backend/repository/REMOTE_INTAKE.md。遠端接收預設關閉，SQL 005 為開發草案；管理端仍待正式 UI 串接。新增 service_role 必要寫入 grants，務必保持 market_private 不暴露 Data API，正式環境驗證權限及 advisors。只清理七天逾期接收副本，不刪核准歷史。無正式連線、無實際排程，不驗證 Vercel。
