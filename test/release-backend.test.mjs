@@ -16,7 +16,7 @@ test('release config validates staged toggles and never outputs secrets',()=>{
  assert.ok(!JSON.stringify(checkConfig(valid)).includes(valid.SUPABASE_SECRET_KEY));
 });
 test('database preflight distinguishes schema permission checks from initialization',async()=>{
- const d={schemaReady:true,anonymousRawAccess:false,anonymousRPC:false,serviceMaintenanceAccess:false,rlsEnabled:true,initialized:false};
+ const d={schemaReady:true,serviceBootstrapAccess:true,anonymousRawAccess:false,anonymousRPC:false,serviceMaintenanceAccess:false,rlsEnabled:true,initialized:false};
  const r=await checkDatabase(async()=>JSON.stringify(d));assert.equal(r.ok,true);assert.equal(r.initialized,false);
  assert.equal((await checkDatabase(async()=>JSON.stringify({...d,anonymousRPC:true}))).ok,false);
 });
