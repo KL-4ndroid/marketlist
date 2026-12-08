@@ -188,7 +188,7 @@ function snapshotWarning(message){
 }
 function unavailable(){
  rawSnapshot=null;d=null;renderedSignature='';main.setAttribute('aria-busy','false');
- main.innerHTML='<div class="empty"><h2>暫時無法載入最新市集資料</h2><p>為避免顯示已取消或失效的資訊，暫不顯示舊版市集。請稍後重試。</p><button class="btn primary" id="retry">重試</button></div>';
+ main.innerHTML=apiPath?'<div class="empty"><h2>暫時無法載入最新市集資料</h2><p>為避免顯示已取消或失效的資訊，暫不顯示舊版市集。請稍後重試。</p><button class="btn primary" id="retry">重試</button></div>':'<div class="empty"><h2>無法載入資料</h2><p>請檢查連線後重新嘗試。</p><button class="btn primary" id="retry">重試</button></div>';
 }
 function refreshAvailability(){
  if(!rawSnapshot||!canRefresh())return;
