@@ -44,6 +44,9 @@ test('remote intake is opt-in, and receiver cannot review or clean data',async()
   assert.equal((await call('/api/v1/maintenance/receipts',{method:'POST',key:receiver,body:{apply:true}})).status,403);
   assert.equal(calls.length,0);
   assert.equal((await post({...base,events:[]})).status,422);
+  assert.equal(calls.length,0);
+  assert.equal((await call('/api/v1/admin/status?q='+ 'x'.repeat(4100))).status,414);
+  assert.equal(calls.length,0);
   const a=await post(candidate());assert.equal(a.status,201);assert.equal(a.data.mode,'automatic');assert.equal(a.data.state,'pending_review');
   const b=await post(candidate());assert.equal(b.status,200);assert.equal(b.data.id,a.data.id);
   const p=await call('/api/v1/imports/'+a.data.id+'/preview');assert.equal(p.data.events.length,35);
