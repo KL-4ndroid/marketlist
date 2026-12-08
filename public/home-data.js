@@ -1,4 +1,4 @@
-import {todayTW,addDays,sessionState,deadline} from './data.js';
+import {todayTW,addDays,sessionState,deadline,publicSessionDay} from './data.js';
 export const PERIODS=[['weekend','本週末'],['nextweekend','下週末'],['30days','未來 30 天']];
 export function periodRange(period,now=new Date()){
  const today=todayTW(now),dow=new Date(today+'T12:00:00+08:00').getUTCDay(),monday=addDays(today,-((dow+6)%7));
@@ -26,7 +26,7 @@ export function upcomingMarkets(open,period,now=new Date(),excluded=new Set(),li
  const [from,to]=periodRange(period,now),today=todayTW(now);
  const candidates=open.flatMap(({event,sessions})=>{
   if(excluded.has(event.id))return [];
-  const dates=[...new Set(sessions.map(s=>s.date).filter(date=>date>=today&&date>=from&&date<=to))].sort(compareDate);
+  const dates=[...new Set(sessions.map(s=>publicSessionDay(event,s,now)).filter(date=>date>=today&&date>=from&&date<=to))].sort(compareDate);
   return dates.length?[{event,dates}]:[];
  }).sort((a,b)=>compareDate(a.dates[0],b.dates[0])||compareDate(a.event.id,b.event.id));
  return {from,to,items:candidates.slice(0,limit),total:candidates.length};
