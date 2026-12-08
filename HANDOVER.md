@@ -21,3 +21,7 @@
 ## v0.5 交接
 
 找市集改用 public/list-data.js、public/market-list.css 與 app.js 的 marketFilters/listingCard/markets；原本 filterForm 仍供行事曆使用。篩選草稿透過原生 dialog 管理，URL 保留正式條件。現有資料 schema、資料讀取層與後端契約未改。瀏覽器測試及實機畫面待驗收；不驗證 Vercel。
+
+## v0.6 交接
+
+詳情頁使用 public/detail-data.js、public/market-detail.css 與 app.js 的 detail()；維持原始資料、永久路徑、收藏與分享。沒有後端、付款或名額驗證。單元測試及 E2E 新增，完整 CI 和實機待確認；不驗證 Vercel 部署。下一步為行事曆的日期導航、場次／報名期限區分及行程規劃。
