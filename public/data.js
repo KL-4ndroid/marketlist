@@ -95,3 +95,13 @@ export function publicSnapshot(snapshot,now=new Date()){
  for(const e of events){if(!Object.hasOwn(regions,e.location.region))regions[e.location.region]={events:0,sessionDates:0};regions[e.location.region].events++;regions[e.location.region].sessionDates+=e.sessions.length}
  return {...snapshot,events,coverage:{...snapshot.coverage,type:'rolling_public_snapshot',eventCount:events.length,sessionDateCount:events.reduce((n,e)=>n+e.sessions.length,0),regions,notes:'僅顯示尚未結束、未取消且符合招募期限規則的場次。非全台完整清冊，場次拆列不代表允許單日報名；名額以主辦為準。'}};
 }
+
+/* Opt-in same-origin public API, with a separate last verified API cache. */
+export async function loadMarketSnapshot({apiPath='',cachedAPI=null,fetcher=fetch}={}){
+ if(apiPath&&apiPath!=='/api/v1/snapshot')throw Error('不支援的公開 API 路徑');
+ if(apiPath){
+  try{return {snapshot:await loadSnapshot(apiPath,fetcher),source:'api'}}catch{}
+  try{if(cachedAPI)return {snapshot:validateSnapshot(cachedAPI),source:'api-cache'}}catch{}
+ }
+ return {snapshot:await loadSnapshot('/data/markets.json',fetcher),source:apiPath?'static-fallback':'static'};
+}
