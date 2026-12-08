@@ -175,7 +175,7 @@ test('v0.9 filter validation prevents reversed dates',async({page})=>{
  await expect(dialog).not.toBeVisible();expect(page.url()).toContain('to=2027-01-20');
 });
 test('v0.9 malformed cached snapshot produces recoverable error',async({page})=>{
- await page.addInitScript(()=>localStorage.setItem('market-days:last-snapshot',JSON.stringify({schemaVersion:'1.0.0',events:[{}]})));
+ await page.addInitScript(()=>localStorage.setItem('market-days:last-static-snapshot',JSON.stringify({schemaVersion:'1.0.0',events:[{}]})));
  await page.route('**/data/markets.json',r=>r.abort());await page.goto('/markets');
  await expect(page.getByRole('heading',{name:'無法載入資料'})).toBeVisible();
  await page.unroute('**/data/markets.json');await page.getByRole('button',{name:'重試'}).click();await expect(page.locator('.listing-card').first()).toBeVisible();
