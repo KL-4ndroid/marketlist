@@ -49,3 +49,33 @@ test('v0.4 home order, date switch, first-screen controls and eligibility links'
  await expect(page.locator('#home-eligible .chip').first()).toHaveAttribute('href',/eligible=/);
  await expect(page.getByRole('heading',{name:'最新收錄與異動'})).toHaveCount(0);
 });
+
+test('market directory filter draft, cancel, result count and compact list',async({page})=>{
+ await page.setViewportSize({width:390,height:740});await page.goto('/markets');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ const before=page.url();await page.getByRole('button',{name:/篩選條件/}).click();
+ const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();
+ await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ await expect(dialog.getByRole('button',{name:/套用篩選.*場/})).toBeVisible();
+ await dialog.getByRole('button',{name:'關閉篩選'}).click();
+ await expect(dialog).not.toBeVisible();expect(page.url()).toBe(before);
+ await page.getByRole('button',{name:/篩選條件/}).click();
+ await expect(dialog.getByRole('checkbox',{name:'南部',exact:true})).not.toBeChecked();
+ await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ await dialog.getByRole('button',{name:'下週末',exact:true}).click();
+ await dialog.getByRole('button',{name:/套用篩選/}).click();
+ await expect(dialog).not.toBeVisible();expect(page.url()).toContain('region=south');expect(page.url()).toContain('from=2026-12-19');
+ await expect(page.getByLabel('已套用篩選')).toBeVisible();
+ await page.getByRole('link',{name:'列表',exact:true}).click();
+ expect(page.url()).toContain('view=list');expect(page.url()).toContain('region=south');
+ await expect(page.locator('.market-view-switch [aria-current]')).toHaveText('列表');
+});
+test('market directory budget input is required only in custom mode',async({page})=>{
+ await page.goto('/markets');await page.getByRole('button',{name:/篩選條件/}).click();
+ const dialog=page.getByRole('dialog'),budget=dialog.getByRole('spinbutton',{name:'自訂每日預算上限（NT$）'});
+ await expect(budget).toBeDisabled();
+ await dialog.getByLabel('每日最低已公開攤費').selectOption('budget');
+ await expect(budget).toBeEnabled();await expect(budget).toHaveAttribute('required','');
+ await budget.fill('0');await dialog.getByRole('button',{name:/套用篩選/}).click();
+ expect(page.url()).toContain('fee=budget');expect(page.url()).toContain('max=0');
+});
