@@ -42,3 +42,13 @@ POST /api/v1/imports 接收既有 schemaVersion 1.0.0 JSON（4 MiB 上限）。2
 | 排程 API | 自動發布（後續可選） | 具審核規則及原子發布，不直接覆寫 |
 
 目前只實作兩種接收與預覽，不提供正式發布按鈕，也沒有真正的自動更新正式網站。v0.3 實作交易式審核、版本凍結、發布／回復；自動發布預設關閉，啟用前需確認門檻、管理權限及金鑰。下一步將本機 inbox 替換成 Supabase 私有 import_batches 與版本資料，正式管理頁需登入／授權、獨立排程憑證、HTTPS、限流、稽核及持久化，不能把本機服務直接放到網路或 Vercel serverless 檔案系統。之後提供排程可呼叫的正式 HTTPS API；不假設 ChatGPT 排程目前可直接 POST 或保存秘密，屆時依實際整合能力選擇 webhook 或中介服務。前端正式 JSON 不變；不驗證 Vercel 部署。
+
+## v0.3 本機審核與發布（取代上方「尚未實作發布」的本機說明）
+
+仍只綁定 localhost，新增獨立 INTAKE_ADMIN_TOKEN（至少 32 字元，且不得等於 INTAKE_TOKEN）。不設定管理權杖時只允許接收。預設 INTAKE_AUTO_PUBLISH=false；若明確設定 true 並配置管理權杖，只有 automatic 接收模式可進入自動發布。管理頁輸入兩組權杖，填寫審核理由後可核准發布或拒絕。兩組權杖皆不寫入瀏覽器儲存。正式登入／排程身分仍待整合，來源標籤不是可信身分證明。
+
+- POST /api/v1/imports/{id}/publish、/reject：管理權杖，JSON {"reason":"核對紀錄"}（1–500 字）。同一決策可重送；不同決策衝突回 409。已變更基準須重新匯入，待確認衝突須修正原候選，不提供強制覆蓋。
+- GET /api/v1/publication、/snapshot：管理權杖，查詢本機版本、發布紀錄／快照。接收端不能直接審核發布。
+- 自動發布僅允許當日快照、所有候選當日查核、至少一筆重新查核、無新增或實質異動、無待確認衝突、無標籤改變、缺漏不超過現有活動數的 20%。未通過仍保留待審核。手動上傳永遠先待審核。門檻是本階段保守預設，不代表已確認來源真實性。
+- 本機發布以 .intake-inbox/publication-state.json 原子替換保存快照、決策與發布紀錄，單一 Node.js 行程序列化決策；重新啟動讀取本機版本，後續候選以該版為基準。原始 public/data/markets.json 不變。此機制不是多程序鎖、雲端持久化或斷電保證，不適用 Vercel serverless。不要手動改寫 journal。
+- PostgreSQL 002_publication.sql 為獨立待驗證 SQL 草案，受信任資料庫操作端建立完整草稿後，檢查基準、投影完整性、凍結核准版與關聯列，再原子更新 public.market_snapshot 和 publication_history。尚未將本機服務接入 SQL，尚無 SQL 草稿匯入 adapter、正式授權、回復操作或完整欄位級投影驗證。不得直接對正式 Supabase 執行。
