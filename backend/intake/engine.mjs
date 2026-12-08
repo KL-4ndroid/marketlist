@@ -39,6 +39,10 @@ export function prepareImport(previous,candidate){
  const report=reviewSnapshot(previous,candidate),existing=new Map(previous.events.map(e=>[e.id,e])),merged=new Map(existing),held=[],applied=[];
  const oldSessionOwners=new Map(previous.events.flatMap(e=>e.sessions.map(s=>[s.id,e.id])));
  const ambiguous=new Set(report.possibleIdChanges.map(r=>r.candidateId));
+ const identity=e=>[e.name,e.organizer,e.location.city].map(v=>v.normalize('NFKC').replaceAll('臺','台').replace(/\s+/g,'').toLowerCase()).join('|');
+ const candidatesByIdentity=new Map();
+ for(const e of [...previous.events,...candidate.events]){const key=identity(e);if(!candidatesByIdentity.has(key))candidatesByIdentity.set(key,[]);candidatesByIdentity.get(key).push(e)}
+ for(const e of candidate.events)if(!existing.has(e.id)&&candidatesByIdentity.get(identity(e)).some(other=>other.id!==e.id&&other.sessions.some(s=>e.sessions.some(n=>n.date===s.date))))ambiguous.add(e.id);
  for(const e of candidate.events){
   const old=existing.get(e.id),reasons=[];
   if(ambiguous.has(e.id))reasons.push('possible_id_change');
