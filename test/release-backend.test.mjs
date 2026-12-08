@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {checkConfig,checkDatabase} from '../backend/repository/preflight.mjs';
+import {dailyMaintenance} from '../backend/repository/maintain.mjs';
 import {bootstrap} from '../backend/repository/bootstrap.mjs';
 import {schemaBundle,schemaFiles} from '../backend/repository/schema-bundle.mjs';
 const base=JSON.parse(await readFile(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
@@ -35,4 +36,14 @@ test('schema export is ordered and reproducible, with one outer transaction',asy
  assert.equal(b.script.match(/^begin;$/gm).length,1);assert.equal(b.script.match(/^commit;$/gm).length,1);
  assert.match(b.script,/schema already exists/);
  await assert.rejects(schemaBundle(async()=> 'select 1;'));
+});
+
+test('daily maintenance preview never writes and apply requires separate authorization',async()=>{
+ const calls=[],execute=async sql=>{calls.push(sql);if(sql.includes('market_read_bundle'))return JSON.stringify({current:base,versionId:'1',epoch:'1'});if(sql.includes('market_cleanup_receipts(false)'))return JSON.stringify({eligible:2,applied:false});if(sql.includes('history_cleanup_plan'))return JSON.stringify({versionIds:['1'],batchIds:[],epoch:'1',retentionDays:7});throw Error('unexpected write')};
+ const preview=await dailyMaintenance({execute,now:()=>now});
+ assert.equal(preview.completed,true);assert.equal(preview.steps.length,3);assert.equal(calls.length,3);assert.ok(preview.steps.every(s=>!s.applied));
+ await assert.rejects(dailyMaintenance({execute,apply:true,now:()=>now}));
+ assert.equal(calls.length,3);
+ const failed=await dailyMaintenance({execute:async()=>{throw Error('database unavailable')}});
+ assert.equal(failed.completed,false);assert.equal(failed.error,'maintenance_step_failed_or_unconfirmed');
 });
