@@ -25,7 +25,7 @@ test('data failure shows retry and recovers',async({page})=>{
  await page.route('**/data/markets.json',r=>r.abort());await page.goto('/markets');await expect(page.getByRole('heading',{name:'無法載入資料'})).toBeVisible();await page.unroute('**/data/markets.json');await page.getByRole('button',{name:'重試'}).click();await expect(page.locator('.market').first()).toBeVisible();
 });
 test('responsive layouts do not overflow',async({page},info)=>{
- test.setTimeout(120000);for(const width of [320,375,390,430,768,1024,1440]){await page.setViewportSize({width,height:850});for(const url of ['/','/markets?region=south','/markets/patwo-tainan-luck-too-2027','/calendar']){await page.goto(url);await expect(page.locator('main')).toHaveAttribute('aria-busy','false');expect(await page.evaluate(()=>document.documentElement.scrollWidth),url+' '+width).toBeLessThanOrEqual(width);if([390,1440].includes(width))await info.attach('preview-'+width+'-'+url.replace(/[^a-z0-9]/gi,'_'),{body:await page.screenshot({fullPage:true}),contentType:'image/png'})}}
+ test.setTimeout(120000);for(const width of [320,375,390,430,768,1024,1440]){await page.setViewportSize({width,height:850});for(const url of ['/','/markets?region=south','/markets/patwo-tainan-luck-too-2027','/calendar','/favorites','/about','/feedback']){await page.goto(url);await expect(page.locator('main')).toHaveAttribute('aria-busy','false');expect(await page.evaluate(()=>document.documentElement.scrollWidth),url+' '+width).toBeLessThanOrEqual(width);if([390,1440].includes(width))await info.attach('preview-'+width+'-'+url.replace(/[^a-z0-9]/gi,'_'),{body:await page.screenshot({fullPage:true}),contentType:'image/png'})}}
 });
 
 test('v0.4 home order, date switch, first-screen controls and eligibility links',async({page})=>{
@@ -86,7 +86,7 @@ test('v0.6 detail decision order and persistent official action',async({page})=>
  await expect(page.locator('.detail-decision > div')).toHaveCount(4);
  const order=await page.locator('.detail-content > section').evaluateAll(nodes=>nodes.map(x=>x.id));
  expect(order).toEqual(['detail-eligibility','detail-fees','detail-sessions','detail-location','detail-sources']);
- await expect(page.locator('.detail-session')).toHaveCount(2);
+ await expect(page.locator('.detail-session')).toHaveCount(4);
  await expect(page.getByText('15:00–次日 01:00',{exact:true})).toBeVisible();
  await page.locator('.detail-jump').getByRole('link',{name:'資料來源',exact:true}).click();
  await expect(page.locator('.detail-action-panel')).toBeInViewport();
@@ -145,7 +145,7 @@ test('v0.8 private planning persists, filters, and cancellation does not delete 
  await dialog.getByLabel('收藏分類').selectOption('priority');
  await dialog.getByLabel('私人備註（最多 500 字）').fill('確認電力 <script>');
  await dialog.getByRole('button',{name:'儲存紀錄'}).click();
- await page.reload();await expect(card).toContainText('確認電力 <script>');await expect(card.locator('.saved-stage')).toHaveText('已報名');
+ await expect(dialog).not.toBeVisible();await expect(card).toContainText('確認電力 <script>');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([['circle-market-20261211',{stage:'applied',group:'priority',note:'確認電力 <script>'}]]);expect(page.url()).not.toContain('note=');await page.reload();await expect(card).toContainText('確認電力 <script>');await expect(card.locator('.saved-stage')).toHaveText('已報名');
  await page.locator('[data-saved-filter="applied"]').click();await expect(page.locator('.saved-card')).toHaveCount(1);
  await card.getByRole('button',{name:'編輯出攤紀錄'}).click();await dialog.getByLabel('私人備註（最多 500 字）').fill('不應保存');await dialog.getByRole('button',{name:'取消',exact:true}).click();
  await expect(card).toContainText('確認電力 <script>');
@@ -154,4 +154,27 @@ test('v0.8 private planning persists, filters, and cancellation does not delete 
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([]);
  await page.getByRole('button',{name:'清除篩選'}).click();await expect(page.locator('.saved-card')).toContainText('missing-id');
  await expect(page.getByRole('link',{name:/收藏行事曆/})).toHaveAttribute('href','/calendar?calSaved=1&status=all');
+});
+
+test('v0.9 detail returns to originating calendar and retains date',async({page})=>{
+ await page.goto('/calendar?status=all&calDate=2026-12-31&calMode=week');
+ const url=page.url();await page.locator('.cal-entry a[href="/markets/circle-feast-on-wheels-20261231"]').click();
+ await expect(page.getByRole('link',{name:/返回行事曆/})).toHaveAttribute('href','/calendar?status=all&calDate=2026-12-31&calMode=week');
+ await page.getByRole('link',{name:/返回行事曆/}).click();expect(page.url()).toBe(url);
+ await expect(page.locator('[data-date="2026-12-31"]')).toHaveAttribute('aria-pressed','true');
+});
+test('v0.9 filter validation prevents reversed dates',async({page})=>{
+ await page.goto('/markets');await page.getByRole('button',{name:/篩選條件/}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.locator('[name=from]').fill('2027-01-15');await dialog.locator('[name=to]').fill('2027-01-01');
+ await expect(dialog.locator('#draft-error')).toContainText('結束日期不能早於開始日期');
+ await dialog.getByRole('button',{name:/套用篩選/}).click();await expect(dialog).toBeVisible();
+ await dialog.locator('[name=to]').fill('2027-01-20');await dialog.getByRole('button',{name:/套用篩選/}).click();
+ await expect(dialog).not.toBeVisible();expect(page.url()).toContain('to=2027-01-20');
+});
+test('v0.9 malformed cached snapshot produces recoverable error',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('market-days:last-snapshot',JSON.stringify({schemaVersion:'1.0.0',events:[{}]})));
+ await page.route('**/data/markets.json',r=>r.abort());await page.goto('/markets');
+ await expect(page.getByRole('heading',{name:'無法載入資料'})).toBeVisible();
+ await page.unroute('**/data/markets.json');await page.getByRole('button',{name:'重試'}).click();await expect(page.locator('.listing-card').first()).toBeVisible();
 });
