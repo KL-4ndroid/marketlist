@@ -61,6 +61,13 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
     }
     return send(res,receipt.duplicate?200:201,{...receipt,autoGate:gate});
    }
+   // A sender can query only a known automatic receipt by opaque id; never candidate, proposal or admin history.
+   const senderStatus=path.match(/^\/api\/v1\/imports\/([a-f0-9]{64})\/status$/);
+   if(senderStatus&&req.method==='GET'){
+    const r=await rpc('market_receipt',{rid:senderStatus[1],include_payload:false});
+    if(!r||(!admin&&r.mode!=='automatic'))fail(404,'找不到收件');
+    return send(res,200,{id:r.id,state:r.state,mode:r.mode,receivedAt:r.receivedAt,decidedAt:r.decidedAt,purgedAt:r.purgedAt,summary:r.summary});
+   }
    if(!admin)return send(res,403,{error:'admin_required'});
    if(path==='/api/v1/admin/status'&&req.method==='GET'){
     const status=await rpc('market_admin_status'),autoEnabled=env.INTAKE_AUTO_PUBLISH==='true',autoPolicy=env.INTAKE_AUTO_POLICY===RISK_POLICY?RISK_POLICY:'conservative',bootstrapEnabled=env.INTAKE_BOOTSTRAP_ENABLED==='true';
