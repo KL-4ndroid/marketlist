@@ -80,3 +80,12 @@ test('frontend loader accepts legitimate empty API, prioritizes API cache then s
  assert.equal((await loadMarketSnapshot({fetcher:async()=>ok(base)})).source,'static');
  await assert.rejects(loadMarketSnapshot({apiPath:'https://example.invalid/snapshot'}));
 });
+
+test('live mode never replaces an unavailable authoritative snapshot with an older cache or static data',async()=>{
+ const calls=[];const fail=async(p)=>{calls.push(p);return {ok:false}};
+ await assert.rejects(loadMarketSnapshot({apiPath:'/api/v1/snapshot',requireLive:true,cachedAPI:base,fetcher:fail}));
+ assert.deepEqual(calls,['/api/v1/snapshot']);
+ const empty={...base,events:[]};
+ const r=await loadMarketSnapshot({apiPath:'/api/v1/snapshot',requireLive:true,fetcher:async()=>({ok:true,json:async()=>empty})});
+ assert.equal(r.snapshot.events.length,0);assert.equal(r.source,'api');
+});
