@@ -101,3 +101,37 @@ test('ended detail replaces application action with source information',async({p
  await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'官方報名 ↗'})).toHaveCount(0);
  await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'查看主辦公告 ↗'})).toHaveAttribute('href','https://circle-market.com/markets/market-20261211');
 });
+
+test('v0.7 calendar navigation, exact sessions, saved-only and restored URL',async({page})=>{
+ await page.setViewportSize({width:390,height:740});await page.goto('/calendar?status=all&calDate=2026-12-31');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('[data-date="2026-12-31"]')).toHaveAttribute('aria-pressed','true');
+ const row=page.locator('.cal-entry').filter({has:page.locator('a[href="/markets/circle-feast-on-wheels-20261231"]')});
+ await expect(row.getByText('15:00–次日 01:00',{exact:true})).toBeVisible();
+ await row.getByRole('button',{name:/加入收藏/}).click();
+ await expect(page.locator('[data-date="2026-12-31"] .cal-saved-marker')).toBeVisible();
+ await page.getByRole('button',{name:/只看收藏/}).click();
+ await expect(page.locator('#cal-agenda .cal-entry')).toHaveCount(1);
+ await page.getByRole('button',{name:'報名截止',exact:true}).click();
+ await page.locator('[data-date="2026-12-30"]').click();
+ await expect(page.locator('#cal-agenda .cal-entry')).toHaveCount(1);
+ await expect(page.locator('#cal-agenda')).toContainText('23:59 截止');
+ await page.getByRole('button',{name:'週曆',exact:true}).click();
+ await expect(page.locator('.cal-grid button.day')).toHaveCount(7);
+ await page.reload();
+ await expect(page.locator('[data-caltype="deadline"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[data-calmode="week"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[data-cal-saved]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[data-date="2026-12-30"]')).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'下一期'}).click();
+ await expect(page.locator('[data-date="2027-01-06"]')).toHaveAttribute('aria-pressed','true');
+});
+test('v0.7 calendar filter uses draft and keeps mode',async({page})=>{
+ await page.goto('/calendar?calDate=2026-12-08&calMode=week&calType=deadline');
+ await page.getByRole('button',{name:/篩選條件/}).click();
+ const dialog=page.getByRole('dialog');await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ await dialog.getByRole('button',{name:/套用篩選/}).click();
+ await expect(dialog).not.toBeVisible();
+ expect(page.url()).toContain('region=south');expect(page.url()).toContain('calMode=week');expect(page.url()).toContain('calType=deadline');
+ await expect(page.locator('[data-caltype="deadline"]')).toHaveAttribute('aria-pressed','true');
+});
