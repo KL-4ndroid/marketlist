@@ -62,3 +62,7 @@ MARKET_MAINTENANCE_APPLY=true npm run data:maintain -- --apply
 - [ ] 已確認七天保存例外與外部備份政策。
 
 完成以上後才標記 hosted production ready。此版只準備程式、工具與驗收文件，不承諾已部署成功。
+
+## v1.1 自主營運增補
+
+以 [AUTONOMOUS.md](backend/repository/AUTONOMOUS.md) 為新流程。安裝包含 009；dev 已套用增量 Migration 20261208172131，勿重播初始安裝。新增風險分級（保守仍預設）、首次初始化管理介面、接收權杖收件狀態查詢、隔離監控，以及未啟用的 dev 維護手動 dispatch。須完成初始 JSON、Preview 安全設定及實際 HTTP 整合驗收後才能切換。未建立 ChatGPT 排程或自動清理 cron、不驗證 Vercel 部署。
