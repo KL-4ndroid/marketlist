@@ -47,3 +47,7 @@ v0.8 GitHub Frontend checks 成功，Browser acceptance 22/26 通過；兩種引
 ## v1.0 前端定版
 
 v0.9 實際 CI 全通過。核心前端功能定版，加入網站識別、SEO、測試資料隔離與資料審查工具。後續重心：資料採集與審核、歷史與異動、原子發布、後端 snapshot API、再逐步支援分頁及使用者服務。完整真機、無障礙與效能測量仍待驗收；P1/P2 不視為已完成。
+
+## Backend v0.1 — 資料庫基礎
+
+v1.0 實際 CI：37/37 單元、32/32 瀏覽器、41 路徑。新增 backend/sql/001_initial_schema.sql、隔離 PostgreSQL smoke test 與 backend/README.md。尚未套用 Supabase，無正式金鑰，前端持續靜態 JSON。下一步 v0.2 匯入／去重／歷史／審查與原子發布引擎；正式 migration、Supabase advisors 與連線測試待指定專案。
