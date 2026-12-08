@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {calendarModel,calendarStart,calendarRange,shiftCalendar,periodStats,validDay} from '../public/calendar-data.js';
-const snapshot=JSON.parse(readFileSync(new URL('../public/data/markets.json',import.meta.url),'utf8')),now=new Date('2026-12-08T10:00:00+08:00');
+const snapshot=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8')),now=new Date('2026-12-08T10:00:00+08:00');
 test('Taipei date navigation preserves day where possible and handles leap years',()=>{
  assert.equal(validDay('2027-02-30'),false);assert.equal(validDay('2028-02-29'),true);
  assert.equal(shiftCalendar('2027-01-31','month',1),'2027-02-28');
