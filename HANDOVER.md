@@ -25,3 +25,7 @@
 ## v0.6 交接
 
 詳情頁使用 public/detail-data.js、public/market-detail.css 與 app.js 的 detail()；維持原始資料、永久路徑、收藏與分享。沒有後端、付款或名額驗證。單元測試及 E2E 新增，完整 CI 和實機待確認；不驗證 Vercel 部署。下一步為行事曆的日期導航、場次／報名期限區分及行程規劃。
+
+## v0.7 交接
+
+行事曆使用 public/calendar-data.js、public/market-calendar.css 與 app.js 的 calendar()。URL 使用 calDate、calMode、calType、calSaved；日期篩選仍指營業日期。行事曆按實際場次狀態，列表按活動狀態。收藏使用原 LocalStorage；無後端、通知或外部行事曆同步。完整 CI 與手機實機驗收待確認，不驗證 Vercel。下一階段收藏管理。
