@@ -29,3 +29,8 @@
 ## v0.8 收藏管理
 
 個人進度不得視為主辦報名或錄取確認。保留舊收藏 ID，私人資料只存本機、不傳送，不以缺少來源資料自動刪除紀錄。取消收藏有私人紀錄時先確認。維持森系與既有頁面，不驗證 Vercel。
+
+
+## v1.0 核心前端定版
+
+保留 v0.3 森系視覺，不以每日更新覆寫固定 regression fixture。正式 build 使用 public/data/markets.json，fixture build 僅使用 dist-test。候選 JSON 先用 data:review 審查，不因缺漏自動刪除，不自動發布。未來後端需遵守 DATA_UPDATE_WORKFLOW.md、API_SPEC.md 與穩定 ID；不驗證 Vercel。
