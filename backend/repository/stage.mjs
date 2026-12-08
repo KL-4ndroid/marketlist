@@ -6,9 +6,9 @@ import {resolve} from 'node:path';
 import {digest,prepareImport,validateCandidate} from '../intake/engine.mjs';
 import {todayTW} from '../../public/data.js';
 import {retentionPreview} from './retention.mjs';
-const literal=v=>"convert_from(decode('"+Buffer.from(String(v),'utf8').toString('hex')+"','hex'),'UTF8')";
-const json=v=>literal(JSON.stringify(v))+'::jsonb';
-const id=v=>v===null?'null':/^[1-9][0-9]*$/.test(v)?v+'::bigint':(()=>{throw Error('invalid database version')})();
+export const literal=v=>"convert_from(decode('"+Buffer.from(String(v),'utf8').toString('hex')+"','hex'),'UTF8')";
+export const json=v=>literal(JSON.stringify(v))+'::jsonb';
+export const id=v=>v===null?'null':/^[1-9][0-9]*$/.test(v)?v+'::bigint':(()=>{throw Error('invalid database version')})();
 export function runPsql(sql){
  return new Promise((resolve,reject)=>{
   const child=spawn('psql',['-X','-w','-qAt','-v','ON_ERROR_STOP=1'],{stdio:['pipe','pipe','pipe']});
