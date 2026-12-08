@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
   push:
-    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04', 'backend/repository-v06']
+    branches: [main, 'backend/schema-v01', 'backend/publication-v03', 'backend/history-v04', 'backend/repository-v06', 'backend/remote-intake-v07']
     paths: ['backend/**', '.github/workflows/backend.yml', 'test/fixtures/**']
 permissions:
   contents: read
@@ -64,3 +64,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/sql/004_repository.sql
           fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
           psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/repository_smoke.sql
+
+      - name: Validate remote intake and receipt retention
+        run: |
+          psql -v ON_ERROR_STOP=1 -f backend/sql/005_remote_intake.sql
+          fixture=$(node -e 'process.stdout.write(JSON.stringify(require("./test/fixtures/markets-2026-12-07.json")))')
+          psql -v ON_ERROR_STOP=1 -v fixture="$fixture" -f backend/tests/remote_intake_smoke.sql
