@@ -53,7 +53,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
     const id=digest([bundle.versionId,bundle.epoch,result.candidateHash,...(risk?[RISK_POLICY]:[])]);
     const retention=retentionPreview(result.proposed,now());
     const gate=risk?riskGate(bundle.current,{...result,candidate},now()):autoGate(bundle.current,{...result,candidate},now());
-    const noChange=risk&&gate.reasons.length===1&&gate.reasons[0]==='no_safe_change'&&!gate.quarantined.length;
+    const noChange=risk&&gate.reasons.length===1&&gate.reasons[0]==='no_safe_change'&&!gate.quarantined.length&&candidate.events.every(e=>e.application.checkedOn===candidate.asOfDate);
     const summary={counts:result.report.counts,held:result.report.held,quarantined:result.report.quarantined||[],policy:risk?RISK_POLICY:'conservative',outcome:noChange?'no_change':null,autoGate:gate,appliedCount:result.report.applied.length,activeEvents:retention.activeEvents,activeSessions:retention.activeSessions,retiredMarkets:retention.retiredMarkets.length,retiredSessions:retention.retiredSessions.length};
     const receipt=await rpc('market_receive',{rid:id,chash:result.candidateHash,phash:result.proposedHash,bver:bundle.versionId,bepoch:bundle.epoch,mode_name:mode,candidate_doc:candidate,proposal_doc:result.proposed,review_doc:result.report,summary_doc:summary});
     if(noChange&&receipt.state==='pending_review'&&receipt.mode==='automatic'&&mode==='automatic'&&env.INTAKE_AUTO_PUBLISH==='true'){
