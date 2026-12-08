@@ -11,6 +11,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check public/app.js && node --check public/data.js && node --check public/home-data.js && node --check public/list-data.js && node --check public/detail-data.js && node --check scripts/build.mjs
+      - run: node --check public/app.js && node --check public/data.js && node --check public/home-data.js && node --check public/list-data.js && node --check public/detail-data.js && node --check public/calendar-data.js && node --check scripts/build.mjs
       - run: npm test
       - run: npm run build
