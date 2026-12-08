@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {matchingDates,listingFee,filterRows,draftParams} from '../public/list-data.js';
 import {filterEvents,dailyMin} from '../public/data.js';
-const snapshot=JSON.parse(readFileSync(new URL('../public/data/markets.json',import.meta.url),'utf8')),now=new Date('2026-12-08T10:00:00+08:00');
+const snapshot=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8')),now=new Date('2026-12-08T10:00:00+08:00');
 test('listing dates reflect selected actual sessions and never invent intermediate dates',()=>{
  const q=new URLSearchParams('status=open&from=2026-12-12&to=2026-12-13');
  const events=filterEvents(snapshot,q,now);
