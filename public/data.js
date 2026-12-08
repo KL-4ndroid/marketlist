@@ -66,3 +66,29 @@ export function filterEvents(d,p,now=new Date()){
  return true});
  let sort=p.get('sort')||'date';return all.sort((a,b)=>{if(sort==='deadline')return (nextDeadline(a,now)||'9999').localeCompare(nextDeadline(b,now)||'9999');if(sort==='feeAsc'||sort==='feeDesc'){let x=dailyMin(a),y=dailyMin(b);return x===null?y===null?0:1:y===null?-1:(x-y)*(sort==='feeAsc'?1:-1)}if(sort==='checked')return (b.application.checkedOn||'').localeCompare(a.application.checkedOn||'');const next=e=>e.sessions.filter(s=>matchesSession(e,s,p,now)).map(s=>s.date).sort()[0]||e.startsOn;return next(a).localeCompare(next(b))});
 }
+
+/* Rolling public availability. The source snapshot and private audit history are not mutated. */
+export function sessionEnd(e,s){
+ // Unknown closing time: retain through the source's calendar day.
+ return s.endTime?Date.parse(addDays(s.date,s.endDayOffset||0)+'T'+s.endTime+':00+08:00'):Date.parse(addDays(s.date,1)+'T00:00:00+08:00');
+}
+export function isPublicSession(e,s,now=new Date()){
+ if(e.application.status==='cancelled'||s.availability==='cancelled'||sessionEnd(e,s)<=+now)return false;
+ const state=sessionState(e,s,now),at=deadline(e,s);
+ // An explicit valid waitlist is still an opportunity. Never infer expiry from checkedOn.
+ if(state==='waitlist'||state==='open'||state==='upcoming'||!at)return true;
+ if(at.length===10)return todayTW(now)<=addDays(at,7);
+ return +now-Date.parse(at)<=7*86400000;
+}
+export function publicSnapshot(snapshot,now=new Date()){
+ validateSnapshot(snapshot);
+ const events=snapshot.events.flatMap(e=>{
+  const sessions=e.sessions.filter(s=>isPublicSession(e,s,now));
+  if(!sessions.length)return [];
+  const dates=sessions.map(s=>s.date).sort();
+  return [{...e,startsOn:dates[0],endsOn:dates.at(-1),sessions}];
+ });
+ const regions=Object.fromEntries(Object.keys(snapshot.labels.regions).map(k=>[k,{events:0,sessionDates:0}]));
+ for(const e of events){if(!Object.hasOwn(regions,e.location.region))regions[e.location.region]={events:0,sessionDates:0};regions[e.location.region].events++;regions[e.location.region].sessionDates+=e.sessions.length}
+ return {...snapshot,events,coverage:{...snapshot.coverage,type:'rolling_public_snapshot',eventCount:events.length,sessionDateCount:events.reduce((n,e)=>n+e.sessions.length,0),regions,notes:'僅顯示尚未結束、未取消且符合招募期限規則的場次。非全台完整清冊，場次拆列不代表允許單日報名；名額以主辦為準。'}};
+}
