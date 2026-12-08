@@ -8,7 +8,7 @@ test('search, filter, detail and persistent favorite',async({page})=>{
  await page.getByRole('link',{name:'查看詳情'}).click();await expect(page.getByRole('heading',{level:1})).toContainText('西市趴兔');
  await expect(page.getByRole('heading',{name:'營業場次'})).toBeVisible();await expect(page.locator('.session')).toHaveCount(10);
  await expect(page.getByRole('link',{name:'官方報名 ↗'})).toHaveAttribute('href','https://forms.gle/eU9mVP9rWDjdoa1W6');
- await page.goto('/favorites');await expect(page.locator('.market')).toHaveCount(1);await page.reload();await expect(page.locator('.market')).toHaveCount(1);
+ await page.goto('/favorites');await expect(page.locator('.saved-card')).toHaveCount(1);await page.reload();await expect(page.locator('.saved-card')).toHaveCount(1);
 });
 test('actual session date, active filters and calendar',async({page})=>{
  await page.goto('/markets?status=all&from=2027-01-05&to=2027-01-05&q='+encodeURIComponent('西市趴兔'));
@@ -134,4 +134,24 @@ test('v0.7 calendar filter uses draft and keeps mode',async({page})=>{
  await expect(dialog).not.toBeVisible();
  expect(page.url()).toContain('region=south');expect(page.url()).toContain('calMode=week');expect(page.url()).toContain('calType=deadline');
  await expect(page.locator('[data-caltype="deadline"]')).toHaveAttribute('aria-pressed','true');
+});
+
+test('v0.8 private planning persists, filters, and cancellation does not delete notes',async({page})=>{
+ await page.addInitScript(()=>{if(!localStorage.getItem('test:v08')){localStorage.setItem('market-days:favorites',JSON.stringify(['circle-market-20261211','missing-id']));localStorage.setItem('test:v08','1')}});
+ await page.goto('/favorites');await expect(page.locator('.saved-card')).toHaveCount(2);
+ const card=page.locator('.saved-card').filter({has:page.locator('a[href="/markets/circle-market-20261211"]')});
+ await card.getByRole('button',{name:'編輯出攤紀錄'}).click();const dialog=page.getByRole('dialog');
+ await dialog.getByLabel('我的報名進度').selectOption('applied');
+ await dialog.getByLabel('收藏分類').selectOption('priority');
+ await dialog.getByLabel('私人備註（最多 500 字）').fill('確認電力 <script>');
+ await dialog.getByRole('button',{name:'儲存紀錄'}).click();
+ await page.reload();await expect(card).toContainText('確認電力 <script>');await expect(card.locator('.saved-stage')).toHaveText('已報名');
+ await page.locator('[data-saved-filter="applied"]').click();await expect(page.locator('.saved-card')).toHaveCount(1);
+ await card.getByRole('button',{name:'編輯出攤紀錄'}).click();await dialog.getByLabel('私人備註（最多 500 字）').fill('不應保存');await dialog.getByRole('button',{name:'取消',exact:true}).click();
+ await expect(card).toContainText('確認電力 <script>');
+ page.once('dialog',d=>d.dismiss());await card.getByRole('button',{name:/取消收藏/}).click();await expect(card).toBeVisible();
+ page.once('dialog',d=>d.accept());await card.getByRole('button',{name:/取消收藏/}).click();await expect(card).toHaveCount(0);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([]);
+ await page.getByRole('button',{name:'清除篩選'}).click();await expect(page.locator('.saved-card')).toContainText('missing-id');
+ await expect(page.getByRole('link',{name:/收藏行事曆/})).toHaveAttribute('href','/calendar?calSaved=1&status=all');
 });
