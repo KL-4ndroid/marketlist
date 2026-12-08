@@ -5,3 +5,7 @@
 ## 第二輪
 
 前一提交 db03a9f5338ae7c8e322efc02ec4eda5d1293527 的 Frontend checks 成功。新增 e2e/market.spec.mjs、playwright.config.mjs 與 Browser acceptance workflow；CI 使用固定測試時鐘 2026-12-08 以免資料過期造成測試不穩定。測試查詢、收藏、跨日、日曆、資料錯誤恢復與七種寬度，390/1440px 截圖附在報告。新提交結果需實際確認，不代表手機實機驗收。
+
+## v0.2 視覺改版
+
+驗證首頁、市集卡片、導覽圖示、統計列及 320–1440px 排版。保留既有功能測試；實機視覺由使用者檢視。不驗證 Vercel 部署狀態。
