@@ -37,6 +37,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    if(typeof receiver!=='string'||receiver.length<32||typeof adminKey!=='string'||adminKey.length<32||receiver===adminKey)return send(res,503,{error:'remote_intake_configuration_invalid'});
    const admin=equalToken(req,adminKey),received=equalToken(req,receiver);
    if(!admin&&!received)return send(res,401,{error:'unauthorized'});
+   if(typeof req.url!=='string'||req.url.length>4096)return send(res,414,{error:'request_uri_too_long'});
    const url=new URL(req.url,'https://market.invalid');
    let path=url.pathname;
    if(path==='/api/market-intake'||path==='/api/market-intake.js')path='/api/v1'+(url.searchParams.get('_marketRoute')||'');
@@ -70,6 +71,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    }
    const version=path.match(/^\/api\/v1\/admin\/versions\/([1-9][0-9]{0,18})$/);
    if(version&&req.method==='GET'){
+    if(!validVersion(version[1]))fail(400,'無效版本');
     const d=await rpc('market_admin_version',{version_id:version[1]});if(!d)fail(404,'找不到已發布版本');return send(res,200,d);
    }
    if(['/api/v1/admin/rollback','/api/v1/admin/pause'].includes(path)&&req.method==='POST'){
