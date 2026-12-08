@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {todayTW,eventState,sessionState,feeText,dailyMin,filterEvents,safeURL,nextDeadline,validateSnapshot,loadSnapshot} from '../public/data.js';
-const d=JSON.parse(readFileSync(new URL('../public/data/markets.json',import.meta.url),'utf8'));const now=new Date('2026-12-08T01:00:00+08:00');
+const d=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));const now=new Date('2026-12-08T01:00:00+08:00');
 test('snapshot counts, unique IDs',()=>{assert.equal(d.events.length,35);assert.equal(d.events.reduce((n,e)=>n+e.sessions.length,0),98);assert.equal(new Set(d.events.map(e=>e.id)).size,35)});
 test('Taipei date and null vs zero',()=>{assert.equal(todayTW(now),'2026-12-08');assert.equal(dailyMin(d.events[0]),null);assert.equal(feeText(d.events[0]),'登入後查看');let e=d.events.find(e=>e.id==='newactive-yilan-library-2027');assert.equal(dailyMin(e),0)});
 test('nonconsecutive actual sessions',()=>{let p=new URLSearchParams('status=all&from=2027-01-05&to=2027-01-05&q=西市趴兔');assert.equal(filterEvents(d,p,now).length,0)});
