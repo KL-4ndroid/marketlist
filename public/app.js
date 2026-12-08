@@ -212,7 +212,7 @@ async function refreshLive({force=false}={}){
  }finally{refreshing=false}
 }
 document.addEventListener('visibilitychange',()=>{refreshAvailability();void refreshLive({force:true})});
-setInterval(()=>{refreshAvailability();void refreshLive()},60000);
+setInterval(()=>{refreshAvailability();void refreshLive({force:true})},60000);
 addEventListener('pageshow',ev=>{if(!ev.persisted)return;try{const ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY));if(rawSnapshot)render()}catch{}void refreshLive({force:true})});
 async function init(){
  const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}main.setAttribute('aria-busy','true');main.innerHTML='<p class="loading" role="status">正在載入市集資料…</p>';
