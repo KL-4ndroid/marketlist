@@ -143,3 +143,11 @@ test('sender may confirm only its automatic receipt and cannot see manual or raw
   assert.equal((await call('/api/v1/imports/'+a.data.id+'/preview',{key:receiver})).status,403);
  });
 });
+
+test('fresh identical risk-mode input is recorded as a normal no-change without pending review',async()=>{
+ await withServer({INTAKE_AUTO_PUBLISH:'true',INTAKE_AUTO_POLICY:'risk-v1'},async({post,setBundle,calls})=>{
+  const d=candidate();setBundle({current:d,versionId:'2',epoch:'2'});
+  const r=await post(d);assert.equal(r.data.state,'rejected');assert.equal(r.data.summary.outcome,'no_change');
+  assert.equal(calls.find(x=>x.name==='market_decide').args.decision,'reject');
+ });
+});
