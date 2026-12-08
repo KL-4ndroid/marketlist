@@ -14,6 +14,10 @@ async function withServer(extra,fn){
  const rpc=async(name,args={})=>{
   calls.push({name,args});const r=receipts.get(args.rid);
   if(name==='market_read_bundle')return bundle;
+  if(name==='market_admin_status')return {snapshot:bundle.current,version:bundle.versionId,epoch:bundle.epoch,controlRevision:'0',autoPaused:false,counts:{pending:0},history:[],versions:[],controlHistory:[]};
+  if(name==='market_admin_version')return args.version_id==='1'?base:args.version_id==='2'?candidate():null;
+  if(name==='market_admin_pause')return {autoPaused:args.paused_value,controlRevision:'1'};
+  if(name==='market_admin_rollback')return {version:args.target_version,epoch:'3',autoPaused:true};
   if(name==='market_receive'){
    if(r)return {...r,duplicate:true};
    const rec={id:args.rid,state:'pending_review',mode:args.mode_name,baseVersion:args.bver,baseEpoch:args.bepoch,candidateHash:args.chash,proposalHash:args.phash,candidate:args.candidate_doc,proposal:args.proposal_doc,report:args.review_doc,summary:args.summary_doc};
@@ -63,5 +67,24 @@ test('stale base or tampered preview cannot be published',async()=>{
   assert.equal((await call(path,{method:'POST',body:{reason:'test'}})).status,409);
   setBundle({current:base,versionId:'1',epoch:'1'});receipts.get(a.id).proposal.events[0].name='tampered';
   assert.equal((await call(path,{method:'POST',body:{reason:'test'}})).status,422);
+ });
+});
+
+test('admin overview and exact review comparison require administrator; version operations validate inputs',async()=>{
+ await withServer({},async({post,call,calls})=>{
+  assert.equal((await call('/api/v1/admin/status',{key:receiver})).status,403);
+  assert.equal(calls.length,0);
+  const overview=await call('/api/v1/admin/status');assert.equal(overview.status,200);
+  assert.equal(overview.data.retention.activeEvents,35);assert.equal(overview.data.snapshot,undefined);assert.equal(overview.data.autoEnabled,false);
+  const r=await post(candidate(),admin);
+  const review=await call('/api/v1/imports/'+r.data.id+'/review');
+  assert.equal(review.status,200);assert.equal(review.data.diff.counts.rechecked,35);assert.deepEqual(review.data.report.held,[]);
+  assert.equal((await call('/api/v1/admin/versions/compare?from=1&to=2')).data.counts.rechecked,35);
+  assert.equal((await call('/api/v1/admin/versions/compare?from=1&to=9223372036854775808')).status,400);
+  assert.equal((await call('/api/v1/admin/versions/3')).status,404);
+  assert.equal((await call('/api/v1/admin/rollback',{method:'POST',key:receiver,body:{}})).status,403);
+  assert.equal((await call('/api/v1/admin/rollback',{method:'POST',body:{targetVersion:'1',expectedVersion:'2',expectedEpoch:'2',reason:'fixture'}})).data.autoPaused,true);
+  assert.equal((await call('/api/v1/admin/pause',{method:'POST',body:{paused:false,expectedEpoch:'2',expectedControl:'0',reason:'test'}})).status,409);
+  assert.equal((await call('/api/v1/admin/pause',{method:'POST',body:{paused:true,expectedEpoch:'2',expectedControl:'0',reason:'test'}})).data.autoPaused,true);
  });
 });
