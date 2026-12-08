@@ -10,7 +10,7 @@ export function createSender({origin,token,fetcher=fetch,timeoutMs=60000}={}){
  if(typeof token!=='string'||token.length<32||/\s/.test(token))throw Error('Receiver credential missing or invalid');
  async function request(path,method,body){
   let r;try{r=await fetcher(root.origin+path,{method,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},body,signal:AbortSignal.timeout(timeoutMs),redirect:'error',cache:'no-store'})}catch{return {outcome:'unconfirmed',reason:'network_or_timeout'};}
-  if(!r.ok)return {outcome:'failed',httpStatus:r.status};
+  if(!r.ok)return {outcome:r.status>=500?'unconfirmed':'failed',httpStatus:r.status};
   let d;try{d=await r.json()}catch{return {outcome:'unconfirmed',reason:'invalid_response'};}
   if(!validId(d?.id)||!['pending_review','published','rejected','stale','expired'].includes(d.state))return {outcome:'unconfirmed',reason:'invalid_receipt'};
   if(d.mode&&d.mode!=='automatic')return {outcome:'failed',reason:'unexpected_manual_receipt'};
