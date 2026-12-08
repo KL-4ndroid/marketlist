@@ -1,0 +1,3 @@
+# 資料交換格式
+
+原始 schemaVersion 1.0.0 保留於 public/data/markets.json。頂層含 locale、timezone、asOfDate、coverage、labels、events。Event: id/name/organizer/categories/location/startsOn/endsOn/sessions/application/fees/sources。Session: id/date/startTime/endTime/endDayOffset/applicationDeadlineAt/availability/groupId。Application: status/url/method/loginProvider/deadlineType/deadlineDate/deadlineAt/waitlistFrom/eligibleCategories/eligibilityNote/checkedOn/evidence/notes。Fees: visibility/options（label/amountTwd/unit）/depositTwd/depositRefundable/mandatoryExtraFees/notes。null 不代表 0；單日、整檔、每攤費用不混算。日期採 Asia/Taipei；日期型截止不假造時刻。groupId 不表示單日可報。現有資料缺首次收錄、異動歷史、精確座標及結構化設備欄位，未來 API 應新增並版本化。

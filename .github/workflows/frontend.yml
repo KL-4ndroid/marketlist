@@ -1,0 +1,16 @@
+name: Frontend checks
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/frontend-phase1']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/app.js && node --check public/data.js && node --check scripts/build.mjs
+      - run: npm test
+      - run: npm run build

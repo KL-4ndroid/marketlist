@@ -1,0 +1,3088 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "全台市集攤商招募",
+  "locale": "zh-TW",
+  "timezone": "Asia/Taipei",
+  "asOfDate": "2026-12-07",
+  "coverage": {
+    "type": "initial_public_recruitment_snapshot",
+    "eventCount": 35,
+    "sessionDateCount": 98,
+    "regions": {
+      "north": {
+        "events": 22,
+        "sessionDates": 48
+      },
+      "central": {
+        "events": 3,
+        "sessionDates": 21
+      },
+      "south": {
+        "events": 5,
+        "sessionDates": 21
+      },
+      "east": {
+        "events": 4,
+        "sessionDates": 7
+      },
+      "islands": {
+        "events": 1,
+        "sessionDates": 1
+      }
+    },
+    "notes": "公開招募首批資料，非全台完整清冊。同一招募的各營業日分別記錄，拆開列日不代表允許只報單日。活動或攤型名額以主辦實時狀態為準。"
+  },
+  "labels": {
+    "regions": {
+      "north": "北部",
+      "central": "中部",
+      "south": "南部",
+      "east": "東部",
+      "islands": "離島"
+    },
+    "categories": {
+      "craft": "文創・設計・手作",
+      "food": "美食・餐車",
+      "festival": "節慶・主題",
+      "community": "社區・商圈",
+      "local_culture": "地方文化",
+      "lifestyle": "生活選物",
+      "secondhand": "二手・古物",
+      "general": "綜合市集"
+    },
+    "statuses": {
+      "open": "招募中",
+      "waitlist": "候補",
+      "closed": "截止",
+      "unverified": "待確認"
+    },
+    "verification": {
+      "form_accepting_responses": "官方表單入口可填寫",
+      "organizer_status": "主辦公開頁標示招募中",
+      "platform_accepting_applications": "主辦刊登的平台顯示可申請"
+    },
+    "deadlineTypes": {
+      "date_time": "有截止時間",
+      "date": "有截止日期，時刻未公布",
+      "per_session": "每個場次有獨立截止時間",
+      "until_full": "額滿截止",
+      "unpublished": "主辦未公布"
+    },
+    "feeVisibility": {
+      "published": "公開費用",
+      "login_required": "登入後查看",
+      "unpublished": "公開來源未載明"
+    }
+  },
+  "events": [
+    {
+      "id": "circle-market-20261211",
+      "name": "櫻花緻",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "櫻花緻社區周邊",
+        "address": "桃園市中壢區青溪路一段1號"
+      },
+      "startsOn": "2026-12-11",
+      "endsOn": "2026-12-11",
+      "sessions": [
+        {
+          "id": "circle-market-20261211:2026-12-11",
+          "date": "2026-12-11",
+          "startTime": "16:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-market-20261211:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-10",
+        "deadlineAt": "2026-12-10T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般落地攤位(需自備白傘或租借)、餐車。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261211"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20261212",
+      "name": "宜誠一極",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "宜誠一極",
+        "address": "桃園市蘆竹區忠孝西路55號"
+      },
+      "startsOn": "2026-12-12",
+      "endsOn": "2026-12-12",
+      "sessions": [
+        {
+          "id": "circle-market-20261212:2026-12-12",
+          "date": "2026-12-12",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-market-20261212:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-11",
+        "deadlineAt": "2026-12-11T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：落地攤(需自備白傘或租借)、餐車。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261212"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "newactive-yilan-hualong-christmas-2026",
+      "name": "新動市集・2026 耶誕市集（化龍一村）",
+      "organizer": "新動市集",
+      "categories": [
+        "festival",
+        "craft",
+        "food"
+      ],
+      "location": {
+        "region": "east",
+        "city": "宜蘭縣",
+        "venue": "華泰童趣村（宜蘭市化龍一村）",
+        "address": null
+      },
+      "startsOn": "2026-12-12",
+      "endsOn": "2026-12-13",
+      "sessions": [
+        {
+          "id": "newactive-yilan-hualong-christmas-2026:2026-12-12",
+          "date": "2026-12-12",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-yilan-hualong-christmas-2026:g1"
+        },
+        {
+          "id": "newactive-yilan-hualong-christmas-2026:2026-12-13",
+          "date": "2026-12-13",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-yilan-hualong-christmas-2026:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://app.17847market.com.tw/6ad096ef4a6c1d1d622550fa",
+        "method": "platform_listing",
+        "loginProvider": "擺個市集",
+        "deadlineType": "date",
+        "deadlineDate": "2026-12-13",
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "platform_accepting_applications",
+        "notes": null
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "帳棚攤",
+            "amountTwd": 650,
+            "unit": "per_day"
+          },
+          {
+            "label": "餐車攤",
+            "amountTwd": 650,
+            "unit": "per_day"
+          }
+        ],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "選租用電 NT$50／日；各日期仍可申請的攤型以平台為準。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_platform_listing",
+          "url": "https://app.17847market.com.tw/6ad096ef4a6c1d1d622550fa"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20261217",
+      "name": "河美御景",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "河美御景社區",
+        "address": "桃園市平鎮區新富街158–198號"
+      },
+      "startsOn": "2026-12-17",
+      "endsOn": "2026-12-17",
+      "sessions": [
+        {
+          "id": "circle-market-20261217:2026-12-17",
+          "date": "2026-12-17",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-market-20261217:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-16",
+        "deadlineAt": "2026-12-16T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般落地攤位(需自備白傘或租借)。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261217"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-1-20261218",
+      "name": "〖新潤君頤・四社區聯辦・聖誕歡樂市集〗",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "桃園市中壢區青商路51～77號",
+        "address": "桃園市中壢區青商路51～77號"
+      },
+      "startsOn": "2026-12-18",
+      "endsOn": "2026-12-18",
+      "sessions": [
+        {
+          "id": "circle-1-20261218:2026-12-18",
+          "date": "2026-12-18",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-1-20261218:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-17",
+        "deadlineAt": "2026-12-17T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：落地攤、餐車。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/1-20261218"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20261218",
+      "name": "關新里 × 丹麥社區",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "新竹市",
+        "venue": "新竹市東區關新里關新路19巷65號125號",
+        "address": "新竹市東區關新里關新路19巷65號125號"
+      },
+      "startsOn": "2026-12-18",
+      "endsOn": "2026-12-18",
+      "sessions": [
+        {
+          "id": "circle-market-20261218:2026-12-18",
+          "date": "2026-12-18",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-market-20261218:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-17",
+        "deadlineAt": "2026-12-17T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：落地攤、餐車。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261218"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-13-20261031",
+      "name": "中原文創園區13倉",
+      "organizer": "圈圈市集",
+      "categories": [
+        "general",
+        "craft"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "桃園市中壢區忠仁路33號",
+        "address": "桃園市中壢區忠仁路33號"
+      },
+      "startsOn": "2026-12-19",
+      "endsOn": "2026-12-20",
+      "sessions": [
+        {
+          "id": "circle-13-20261031:2026-12-19",
+          "date": "2026-12-19",
+          "startTime": "12:00",
+          "endTime": "18:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2026-12-18T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-13-20261031:g1"
+        },
+        {
+          "id": "circle-13-20261031:2026-12-20",
+          "date": "2026-12-20",
+          "startTime": "12:00",
+          "endTime": "18:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2026-12-19T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-13-20261031:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "per_session",
+        "deadlineDate": "2026-12-19",
+        "deadlineAt": "2026-12-19T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：落地攤、餐車。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/13-20261031"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20261219",
+      "name": "映象太和",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "新北市",
+        "venue": "映象太和社區",
+        "address": "新北市中和區健康路220號"
+      },
+      "startsOn": "2026-12-19",
+      "endsOn": "2026-12-19",
+      "sessions": [
+        {
+          "id": "circle-market-20261219:2026-12-19",
+          "date": "2026-12-19",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-market-20261219:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-18",
+        "deadlineAt": "2026-12-18T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般攤位(需自備白傘或租借)、餐車、遊戲攤位(需自備白傘或租借)。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261219"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-q-20261219",
+      "name": "和發大境",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "活動區域:社區中庭兩側",
+        "address": "桃園市龜山區長慶三街41號~79號"
+      },
+      "startsOn": "2026-12-19",
+      "endsOn": "2026-12-19",
+      "sessions": [
+        {
+          "id": "circle-q-20261219:2026-12-19",
+          "date": "2026-12-19",
+          "startTime": "13:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-q-20261219:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-18",
+        "deadlineAt": "2026-12-18T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般攤位。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/q-20261219"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "newactive-taipei-christmas-2026",
+      "name": "新動市集・南村耶耶YA!",
+      "organizer": "新動市集",
+      "categories": [
+        "festival",
+        "craft",
+        "local_culture"
+      ],
+      "location": {
+        "region": "north",
+        "city": "臺北市",
+        "venue": "臺北市信義公民會館（四四南村）中央廣場",
+        "address": null
+      },
+      "startsOn": "2026-12-19",
+      "endsOn": "2026-12-20",
+      "sessions": [
+        {
+          "id": "newactive-taipei-christmas-2026:2026-12-19",
+          "date": "2026-12-19",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-taipei-christmas-2026:g1"
+        },
+        {
+          "id": "newactive-taipei-christmas-2026:2026-12-20",
+          "date": "2026-12-20",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-taipei-christmas-2026:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://app.17847market.com.tw/6a7a894bc6a23d8229a73a01",
+        "method": "platform_listing",
+        "loginProvider": "擺個市集",
+        "deadlineType": "unpublished",
+        "deadlineDate": null,
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "platform_accepting_applications",
+        "notes": "平台公開列表顯示兩天均有名額；各日截止、品類與費用以活動頁為準。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "平台起價",
+            "amountTwd": 750,
+            "unit": "per_booth"
+          }
+        ],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": null
+      },
+      "sources": [
+        {
+          "kind": "organizer_platform_listing",
+          "url": "https://app.17847market.com.tw/6a7a894bc6a23d8229a73a01"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20261222",
+      "name": "亞昕喜徠登 × 潤隆國家大院 × 宜誠世界級",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "亞昕喜徠登",
+        "address": "桃園市中壢區高鐵站前路366號"
+      },
+      "startsOn": "2026-12-22",
+      "endsOn": "2026-12-22",
+      "sessions": [
+        {
+          "id": "circle-market-20261222:2026-12-22",
+          "date": "2026-12-22",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-market-20261222:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-21",
+        "deadlineAt": "2026-12-21T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般落地攤位(需自備白傘或租借)、遊戲攤位。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261222"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20261223",
+      "name": "日日和 × 城市勳章 × 艾美館",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "桃園市大園區青峰路二段",
+        "address": "桃園市大園區青峰路二段"
+      },
+      "startsOn": "2026-12-23",
+      "endsOn": "2026-12-23",
+      "sessions": [
+        {
+          "id": "circle-market-20261223:2026-12-23",
+          "date": "2026-12-23",
+          "startTime": "16:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-market-20261223:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-22",
+        "deadlineAt": "2026-12-22T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般落地攤位(需自備白傘或租借)、餐車。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261223"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "newactive-yilan-station-christmas-2026",
+      "name": "新動市集・2026 耶誕市集（丟丟噹森林）",
+      "organizer": "新動市集",
+      "categories": [
+        "festival",
+        "craft",
+        "food",
+        "lifestyle"
+      ],
+      "location": {
+        "region": "east",
+        "city": "宜蘭縣",
+        "venue": "宜蘭站前丟丟噹森林廣場",
+        "address": null
+      },
+      "startsOn": "2026-12-25",
+      "endsOn": "2026-12-26",
+      "sessions": [
+        {
+          "id": "newactive-yilan-station-christmas-2026:2026-12-25",
+          "date": "2026-12-25",
+          "startTime": "13:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-yilan-station-christmas-2026:g1"
+        },
+        {
+          "id": "newactive-yilan-station-christmas-2026:2026-12-26",
+          "date": "2026-12-26",
+          "startTime": "13:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-yilan-station-christmas-2026:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://app.17847market.com.tw/6ad08dda4a6c1d1d6224c967",
+        "method": "platform_listing",
+        "loginProvider": "擺個市集",
+        "deadlineType": "date",
+        "deadlineDate": "2026-12-26",
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food",
+          "lifestyle"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "platform_accepting_applications",
+        "notes": null
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "中攤",
+            "amountTwd": 800,
+            "unit": "per_day"
+          }
+        ],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "查核時部分攤型已額滿，平台仍顯示中攤可申請；選租用電 NT$50／日，各日攤型以平台為準。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_platform_listing",
+          "url": "https://app.17847market.com.tw/6ad08dda4a6c1d1d6224c967"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20261226",
+      "name": "光華數位新天地 × 圈圈市集",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival"
+      ],
+      "location": {
+        "region": "north",
+        "city": "臺北市",
+        "venue": "光華數位新天地一樓正門戶外廣場",
+        "address": "臺北市中正區市民大道三段8號"
+      },
+      "startsOn": "2026-12-26",
+      "endsOn": "2026-12-27",
+      "sessions": [
+        {
+          "id": "circle-market-20261226:2026-12-26",
+          "date": "2026-12-26",
+          "startTime": "13:00",
+          "endTime": "19:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2026-12-25T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20261226:g1"
+        },
+        {
+          "id": "circle-market-20261226:2026-12-27",
+          "date": "2026-12-27",
+          "startTime": "13:00",
+          "endTime": "19:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2026-12-26T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20261226:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "per_session",
+        "deadlineDate": "2026-12-26",
+        "deadlineAt": "2026-12-26T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般攤位（含3米帳篷及桌椅）、餐車攤位。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261226"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "home-kinmen-2026-12",
+      "name": "金門總兵集市・12 月場",
+      "organizer": "HO覓社會創新合作組合",
+      "categories": [
+        "local_culture",
+        "community"
+      ],
+      "location": {
+        "region": "islands",
+        "city": "金門縣",
+        "venue": "金城鎮總兵招待所後方空地",
+        "address": null
+      },
+      "startsOn": "2026-12-26",
+      "endsOn": "2026-12-26",
+      "sessions": [
+        {
+          "id": "home-kinmen-2026-12:2026-12-26",
+          "date": "2026-12-26",
+          "startTime": "13:00",
+          "endTime": "18:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "home-kinmen-2026-12:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://docs.google.com/forms/d/e/1FAIpQLScUHAvIo3uoqDUtgiuoTMSlRddydJnabt-Kf3OYSGOy9jX7tA/viewform",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "unpublished",
+        "deadlineDate": null,
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": "日期依主辦常態規則（每月最後一個週六）及當季招募推得；表單可填想參加的日期，錄取以主辦通知為準。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "unpublished",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": null
+      },
+      "sources": [
+        {
+          "kind": "organizer_form",
+          "url": "https://docs.google.com/forms/d/e/1FAIpQLScUHAvIo3uoqDUtgiuoTMSlRddydJnabt-Kf3OYSGOy9jX7tA/viewform"
+        }
+      ]
+    },
+    {
+      "id": "circle-15-20261227",
+      "name": "新埔15社區聯辦",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "community"
+      ],
+      "location": {
+        "region": "north",
+        "city": "新竹縣",
+        "venue": "新竹縣新埔鎮田新路600 號（新埔鎮公所旁 廣亭3停車場）",
+        "address": "新竹縣新埔鎮田新路600 號（新埔鎮公所旁 廣亭3停車場）"
+      },
+      "startsOn": "2026-12-27",
+      "endsOn": "2026-12-27",
+      "sessions": [
+        {
+          "id": "circle-15-20261227:2026-12-27",
+          "date": "2026-12-27",
+          "startTime": "11:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-15-20261227:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-26",
+        "deadlineAt": "2026-12-26T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：2米帳篷區、3米帳篷區、白傘區、餐車區。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/15-20261227"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-feast-on-wheels-20261231",
+      "name": "台北101煙火跨年信義東側廣場商圈｜野食上街美食市集",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "food"
+      ],
+      "location": {
+        "region": "north",
+        "city": "臺北市",
+        "venue": "台北101東側信義廣場",
+        "address": "臺北市信義區松智路與信義路五段交會處"
+      },
+      "startsOn": "2026-12-31",
+      "endsOn": "2027-01-03",
+      "sessions": [
+        {
+          "id": "circle-feast-on-wheels-20261231:2026-12-31",
+          "date": "2026-12-31",
+          "startTime": "15:00",
+          "endTime": "01:00",
+          "endDayOffset": 1,
+          "applicationDeadlineAt": "2026-12-30T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-feast-on-wheels-20261231:g1"
+        },
+        {
+          "id": "circle-feast-on-wheels-20261231:2027-01-01",
+          "date": "2027-01-01",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2026-12-31T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-feast-on-wheels-20261231:g1"
+        },
+        {
+          "id": "circle-feast-on-wheels-20261231:2027-01-02",
+          "date": "2027-01-02",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-01T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-feast-on-wheels-20261231:g1"
+        },
+        {
+          "id": "circle-feast-on-wheels-20261231:2027-01-03",
+          "date": "2027-01-03",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-02T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-feast-on-wheels-20261231:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "per_session",
+        "deadlineDate": "2027-01-02",
+        "deadlineAt": "2027-01-02T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "food"
+        ],
+        "eligibilityNote": "主辦公告攤位類型：餐車。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/feast-on-wheels-20261231"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "patwo-tainan-luck-too-2027",
+      "name": "西市趴兔・眾神保佑 LUCK TOO!",
+      "organizer": "趴兔市集",
+      "categories": [
+        "festival",
+        "craft",
+        "food",
+        "local_culture"
+      ],
+      "location": {
+        "region": "south",
+        "city": "臺南市",
+        "venue": "西門淺草廣場",
+        "address": "臺南市中西區國華街三段26號"
+      },
+      "startsOn": "2026-12-31",
+      "endsOn": "2027-01-24",
+      "sessions": [
+        {
+          "id": "patwo-tainan-luck-too-2027:2026-12-31",
+          "date": "2026-12-31",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g1"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-01",
+          "date": "2027-01-01",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g1"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-02",
+          "date": "2027-01-02",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g1"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-03",
+          "date": "2027-01-03",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g1"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-09",
+          "date": "2027-01-09",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g2"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-10",
+          "date": "2027-01-10",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g2"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-16",
+          "date": "2027-01-16",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g3"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-17",
+          "date": "2027-01-17",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g3"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-23",
+          "date": "2027-01-23",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g4"
+        },
+        {
+          "id": "patwo-tainan-luck-too-2027:2027-01-24",
+          "date": "2027-01-24",
+          "startTime": "14:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "patwo-tainan-luck-too-2027:g4"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://forms.gle/eU9mVP9rWDjdoa1W6",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "unpublished",
+        "deadlineDate": null,
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food",
+          "lifestyle"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": "填表後須依表單指示加入官方 LINE 告知場次及品牌名稱；各日名額以主辦審核為準。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "一樓",
+            "amountTwd": 1100,
+            "unit": "per_day"
+          },
+          {
+            "label": "地下一樓",
+            "amountTwd": 200,
+            "unit": "per_day"
+          }
+        ],
+        "depositTwd": 500,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "兩方案均不含設備。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://linktr.ee/patwo6688"
+        },
+        {
+          "kind": "application",
+          "url": "https://forms.gle/eU9mVP9rWDjdoa1W6"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20270102",
+      "name": "圈圈市集 錦興宮",
+      "organizer": "圈圈市集",
+      "categories": [
+        "general"
+      ],
+      "location": {
+        "region": "north",
+        "city": "桃園市",
+        "venue": "桃園市蘆竹區錦福路31號（錦興宮）",
+        "address": "桃園市蘆竹區錦福路31號（錦興宮）"
+      },
+      "startsOn": "2027-01-02",
+      "endsOn": "2027-01-31",
+      "sessions": [
+        {
+          "id": "circle-market-20270102:2027-01-02",
+          "date": "2027-01-02",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-01T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-03",
+          "date": "2027-01-03",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-02T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-09",
+          "date": "2027-01-09",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-08T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-10",
+          "date": "2027-01-10",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-09T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-16",
+          "date": "2027-01-16",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-15T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-17",
+          "date": "2027-01-17",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-16T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-23",
+          "date": "2027-01-23",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-22T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-24",
+          "date": "2027-01-24",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-23T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-30",
+          "date": "2027-01-30",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-29T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        },
+        {
+          "id": "circle-market-20270102:2027-01-31",
+          "date": "2027-01-31",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-30T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-market-20270102:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "per_session",
+        "deadlineDate": "2027-01-30",
+        "deadlineAt": "2027-01-30T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般落地攤位(需自備白傘或租借)、餐車攤位。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20270102"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "circle-market-20261220",
+      "name": "2027 新春好運市集-竹城日和",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival"
+      ],
+      "location": {
+        "region": "north",
+        "city": "新北市",
+        "venue": "竹城日和社區",
+        "address": "新北市林口區南勢四街122號"
+      },
+      "startsOn": "2027-01-03",
+      "endsOn": "2027-01-03",
+      "sessions": [
+        {
+          "id": "circle-market-20261220:2027-01-03",
+          "date": "2027-01-03",
+          "startTime": "13:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "circle-market-20261220:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "date_time",
+        "deadlineDate": "2027-01-02",
+        "deadlineAt": "2027-01-02T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：一般落地攤位(需自備白傘或租借)。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/market-20261220"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "newactive-taipei-yang-2027",
+      "name": "新動市集・羊來南村福運到",
+      "organizer": "新動市集",
+      "categories": [
+        "festival",
+        "craft",
+        "local_culture"
+      ],
+      "location": {
+        "region": "north",
+        "city": "臺北市",
+        "venue": "臺北市信義公民會館（四四南村）中央廣場",
+        "address": null
+      },
+      "startsOn": "2027-01-09",
+      "endsOn": "2027-01-10",
+      "sessions": [
+        {
+          "id": "newactive-taipei-yang-2027:2027-01-09",
+          "date": "2027-01-09",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-taipei-yang-2027:g1"
+        },
+        {
+          "id": "newactive-taipei-yang-2027:2027-01-10",
+          "date": "2027-01-10",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-taipei-yang-2027:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://app.17847market.com.tw/6afbbc3f3730b66766dbbb56",
+        "method": "platform_listing",
+        "loginProvider": "擺個市集",
+        "deadlineType": "unpublished",
+        "deadlineDate": null,
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "platform_accepting_applications",
+        "notes": "平台公開列表顯示兩天均有名額；各日截止、品類與費用以活動頁為準。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "平台起價",
+            "amountTwd": 800,
+            "unit": "per_booth"
+          }
+        ],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": null
+      },
+      "sources": [
+        {
+          "kind": "organizer_platform_listing",
+          "url": "https://app.17847market.com.tw/6afbbc3f3730b66766dbbb56"
+        }
+      ]
+    },
+    {
+      "id": "circle-tpka-20270113",
+      "name": "台北遠東通訊園區 TPKA 研發大樓",
+      "organizer": "圈圈市集",
+      "categories": [
+        "general"
+      ],
+      "location": {
+        "region": "north",
+        "city": "新北市",
+        "venue": "台北遠東通訊園區 TPKA 研發大樓 新北市板橋區遠東路1號 近捷運亞東醫院站3號出口",
+        "address": "新北市板橋區遠東路1號"
+      },
+      "startsOn": "2027-01-13",
+      "endsOn": "2027-01-14",
+      "sessions": [
+        {
+          "id": "circle-tpka-20270113:2027-01-13",
+          "date": "2027-01-13",
+          "startTime": "10:00",
+          "endTime": "15:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-12T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-tpka-20270113:g1"
+        },
+        {
+          "id": "circle-tpka-20270113:2027-01-14",
+          "date": "2027-01-14",
+          "startTime": "10:00",
+          "endTime": "15:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-13T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-tpka-20270113:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "per_session",
+        "deadlineDate": "2027-01-13",
+        "deadlineAt": "2027-01-13T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：落地攤、餐車。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/tpka-20270113"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "newactive-yilan-yang-2027",
+      "name": "新動市集・羊來森林春滿門",
+      "organizer": "新動市集",
+      "categories": [
+        "festival",
+        "craft",
+        "food",
+        "lifestyle"
+      ],
+      "location": {
+        "region": "east",
+        "city": "宜蘭縣",
+        "venue": "宜蘭站前丟丟噹森林廣場",
+        "address": null
+      },
+      "startsOn": "2027-01-16",
+      "endsOn": "2027-01-17",
+      "sessions": [
+        {
+          "id": "newactive-yilan-yang-2027:2027-01-16",
+          "date": "2027-01-16",
+          "startTime": "10:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-yilan-yang-2027:g1"
+        },
+        {
+          "id": "newactive-yilan-yang-2027:2027-01-17",
+          "date": "2027-01-17",
+          "startTime": "10:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-yilan-yang-2027:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://app.17847market.com.tw/6b0e9d5f3730b66766f3f8f1",
+        "method": "platform_listing",
+        "loginProvider": "擺個市集",
+        "deadlineType": "date",
+        "deadlineDate": "2027-01-17",
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food",
+          "lifestyle"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "platform_accepting_applications",
+        "notes": null
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "小攤",
+            "amountTwd": 700,
+            "unit": "per_day"
+          },
+          {
+            "label": "中攤",
+            "amountTwd": 800,
+            "unit": "per_day"
+          },
+          {
+            "label": "大攤",
+            "amountTwd": 850,
+            "unit": "per_day"
+          }
+        ],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "選租用電 NT$50／日。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_platform_listing",
+          "url": "https://app.17847market.com.tw/6b0e9d5f3730b66766f3f8f1"
+        }
+      ]
+    },
+    {
+      "id": "bubu-taichung-2027-01-23",
+      "name": "哺哺市集・1 月下旬場",
+      "organizer": "哺哺市集",
+      "categories": [
+        "craft",
+        "food",
+        "lifestyle"
+      ],
+      "location": {
+        "region": "central",
+        "city": "臺中市",
+        "venue": "文化部文化資產園區正門口",
+        "address": "臺中市南區復興路三段362號"
+      },
+      "startsOn": "2027-01-23",
+      "endsOn": "2027-01-24",
+      "sessions": [
+        {
+          "id": "bubu-taichung-2027-01-23:2027-01-23",
+          "date": "2027-01-23",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "bubu-taichung-2027-01-23:g1"
+        },
+        {
+          "id": "bubu-taichung-2027-01-23:2027-01-24",
+          "date": "2027-01-24",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "bubu-taichung-2027-01-23:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://forms.gle/GrhuDnHAsrVX584d9",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "until_full",
+        "deadlineDate": null,
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food",
+          "lifestyle"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": "可報單日，多日申請優先；全部攤型合計招募 30 組。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "單日",
+            "amountTwd": 650,
+            "unit": "per_day"
+          },
+          {
+            "label": "兩日",
+            "amountTwd": 1300,
+            "unit": "per_event"
+          }
+        ],
+        "depositTwd": 1000,
+        "depositRefundable": true,
+        "mandatoryExtraFees": null,
+        "notes": "攤費未稅，含桌椅與洋傘。用電另行選租。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://linktr.ee/bubumarket"
+        },
+        {
+          "kind": "application",
+          "url": "https://forms.gle/GrhuDnHAsrVX584d9"
+        }
+      ]
+    },
+    {
+      "id": "circle-ifg-20270123",
+      "name": "迎春好市・新春開運市集",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "craft"
+      ],
+      "location": {
+        "region": "north",
+        "city": "新竹市",
+        "venue": "iFG遠雄廣場新竹店",
+        "address": "新竹市北區大雅路88號"
+      },
+      "startsOn": "2027-01-23",
+      "endsOn": "2027-01-31",
+      "sessions": [
+        {
+          "id": "circle-ifg-20270123:2027-01-23",
+          "date": "2027-01-23",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-22T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270123:g1"
+        },
+        {
+          "id": "circle-ifg-20270123:2027-01-24",
+          "date": "2027-01-24",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-23T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270123:g1"
+        },
+        {
+          "id": "circle-ifg-20270123:2027-01-30",
+          "date": "2027-01-30",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-29T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270123:g1"
+        },
+        {
+          "id": "circle-ifg-20270123:2027-01-31",
+          "date": "2027-01-31",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-01-30T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270123:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "per_session",
+        "deadlineDate": "2027-01-30",
+        "deadlineAt": "2027-01-30T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：2米帳篷攤位、餐車攤位。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/ifg-20270123"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "newactive-yilan-library-2027",
+      "name": "羊年安康・宜蘭市立圖書館新春揮毫市集",
+      "organizer": "宜蘭市公所、宜蘭市民代表會（新動市集刊登）",
+      "categories": [
+        "festival",
+        "local_culture",
+        "craft",
+        "food"
+      ],
+      "location": {
+        "region": "east",
+        "city": "宜蘭縣",
+        "venue": "宜蘭市立圖書館（李科永紀念圖書館）館前廣場及通廊",
+        "address": "宜蘭市陽明路277號"
+      },
+      "startsOn": "2027-01-23",
+      "endsOn": "2027-01-23",
+      "sessions": [
+        {
+          "id": "newactive-yilan-library-2027:2027-01-23",
+          "date": "2027-01-23",
+          "startTime": "09:00",
+          "endTime": "16:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "newactive-yilan-library-2027:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://app.17847market.com.tw/6b127ab43730b66766fca7ea",
+        "method": "platform_listing",
+        "loginProvider": "擺個市集",
+        "deadlineType": "date",
+        "deadlineDate": "2027-01-23",
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food",
+          "lifestyle"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "platform_accepting_applications",
+        "notes": null
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "一般攤／餐車攤",
+            "amountTwd": 0,
+            "unit": "per_day"
+          }
+        ],
+        "depositTwd": 1000,
+        "depositRefundable": true,
+        "mandatoryExtraFees": null,
+        "notes": null
+      },
+      "sources": [
+        {
+          "kind": "organizer_platform_listing",
+          "url": "https://app.17847market.com.tw/6b127ab43730b66766fca7ea"
+        }
+      ]
+    },
+    {
+      "id": "pier2-kaohsiung-2027-lunar-new-year-craft",
+      "name": "駁二小夜埕・春節場（手作組）",
+      "organizer": "駁二藝術特區",
+      "categories": [
+        "festival",
+        "craft",
+        "local_culture"
+      ],
+      "location": {
+        "region": "south",
+        "city": "高雄市",
+        "venue": "駁二藝術特區大勇區駁遊路／大義區紅磚廊道",
+        "address": null
+      },
+      "startsOn": "2027-02-06",
+      "endsOn": "2027-02-10",
+      "sessions": [
+        {
+          "id": "pier2-kaohsiung-2027-lunar-new-year-craft:2027-02-06",
+          "date": "2027-02-06",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "pier2-kaohsiung-2027-lunar-new-year-craft:g1"
+        },
+        {
+          "id": "pier2-kaohsiung-2027-lunar-new-year-craft:2027-02-07",
+          "date": "2027-02-07",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "pier2-kaohsiung-2027-lunar-new-year-craft:g1"
+        },
+        {
+          "id": "pier2-kaohsiung-2027-lunar-new-year-craft:2027-02-08",
+          "date": "2027-02-08",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "pier2-kaohsiung-2027-lunar-new-year-craft:g1"
+        },
+        {
+          "id": "pier2-kaohsiung-2027-lunar-new-year-craft:2027-02-09",
+          "date": "2027-02-09",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "pier2-kaohsiung-2027-lunar-new-year-craft:g1"
+        },
+        {
+          "id": "pier2-kaohsiung-2027-lunar-new-year-craft:2027-02-10",
+          "date": "2027-02-10",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "pier2-kaohsiung-2027-lunar-new-year-craft:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://forms.gle/nb2inAQpMH4f9zbt9",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-09",
+        "deadlineAt": "2026-12-09T23:00:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": null
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "大勇區",
+            "amountTwd": 800,
+            "unit": "per_day"
+          },
+          {
+            "label": "大義區",
+            "amountTwd": 1200,
+            "unit": "per_day"
+          }
+        ],
+        "depositTwd": 1000,
+        "depositRefundable": true,
+        "mandatoryExtraFees": null,
+        "notes": "桌 NT$200、椅 NT$50，可依場次選租。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://pier2.khcc.gov.tw/activity/info/2043/"
+        },
+        {
+          "kind": "application",
+          "url": "https://forms.gle/nb2inAQpMH4f9zbt9"
+        }
+      ]
+    },
+    {
+      "id": "taichung-lantern-2027",
+      "name": "2027 中臺灣燈會・嗨羊市集",
+      "organizer": "臺中市政府／大兵市集（報名表）",
+      "categories": [
+        "festival",
+        "craft",
+        "food",
+        "lifestyle"
+      ],
+      "location": {
+        "region": "central",
+        "city": "臺中市",
+        "venue": "臺中市中央公園",
+        "address": "凱旋路、敦化路二段周邊"
+      },
+      "startsOn": "2027-02-06",
+      "endsOn": "2027-02-21",
+      "sessions": [
+        {
+          "id": "taichung-lantern-2027:2027-02-06",
+          "date": "2027-02-06",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-07",
+          "date": "2027-02-07",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-08",
+          "date": "2027-02-08",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-09",
+          "date": "2027-02-09",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-10",
+          "date": "2027-02-10",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-11",
+          "date": "2027-02-11",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-12",
+          "date": "2027-02-12",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-13",
+          "date": "2027-02-13",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-14",
+          "date": "2027-02-14",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-15",
+          "date": "2027-02-15",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-16",
+          "date": "2027-02-16",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-17",
+          "date": "2027-02-17",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-18",
+          "date": "2027-02-18",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-19",
+          "date": "2027-02-19",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-20",
+          "date": "2027-02-20",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        },
+        {
+          "id": "taichung-lantern-2027:2027-02-21",
+          "date": "2027-02-21",
+          "startTime": "16:00",
+          "endTime": "22:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taichung-lantern-2027:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://forms.gle/5dVCwJ8WB7npKN416",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "date",
+        "deadlineDate": "2026-12-20",
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food",
+          "lifestyle",
+          "secondhand"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": "市府公告截止日期為 12/20；表單也標示額滿即關閉。可選出攤日與實際收費以主辦通知為準。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "unpublished",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": null
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://travel.taichung.gov.tw/zh-tw/event/newsdetail/10457"
+        },
+        {
+          "kind": "application",
+          "url": "https://forms.gle/5dVCwJ8WB7npKN416"
+        }
+      ]
+    },
+    {
+      "id": "bubu-taichung-2027-lunar-new-year",
+      "name": "哺哺市集・新春場",
+      "organizer": "哺哺市集",
+      "categories": [
+        "festival",
+        "craft",
+        "food",
+        "lifestyle"
+      ],
+      "location": {
+        "region": "central",
+        "city": "臺中市",
+        "venue": "文化部文化資產園區正門口",
+        "address": "臺中市南區復興路三段362號"
+      },
+      "startsOn": "2027-02-08",
+      "endsOn": "2027-02-10",
+      "sessions": [
+        {
+          "id": "bubu-taichung-2027-lunar-new-year:2027-02-08",
+          "date": "2027-02-08",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "bubu-taichung-2027-lunar-new-year:g1"
+        },
+        {
+          "id": "bubu-taichung-2027-lunar-new-year:2027-02-09",
+          "date": "2027-02-09",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "bubu-taichung-2027-lunar-new-year:g1"
+        },
+        {
+          "id": "bubu-taichung-2027-lunar-new-year:2027-02-10",
+          "date": "2027-02-10",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "bubu-taichung-2027-lunar-new-year:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://forms.gle/kBVMwZhKingVDFEKA",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "until_full",
+        "deadlineDate": null,
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food",
+          "lifestyle"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": "可報單日，多日申請優先；全部攤型合計招募 30 組。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "單日",
+            "amountTwd": 800,
+            "unit": "per_day"
+          },
+          {
+            "label": "兩日",
+            "amountTwd": 1550,
+            "unit": "two_days"
+          },
+          {
+            "label": "三日",
+            "amountTwd": 2300,
+            "unit": "per_event"
+          }
+        ],
+        "depositTwd": 1000,
+        "depositRefundable": true,
+        "mandatoryExtraFees": null,
+        "notes": "攤費未稅，含桌椅與洋傘。用電另行選租。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://linktr.ee/bubumarket"
+        },
+        {
+          "kind": "application",
+          "url": "https://forms.gle/kBVMwZhKingVDFEKA"
+        }
+      ]
+    },
+    {
+      "id": "circle-ifg-20270208",
+      "name": "三羊開泰・初三福滿開運市集",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival"
+      ],
+      "location": {
+        "region": "north",
+        "city": "新竹市",
+        "venue": "iFG遠雄廣場新竹店",
+        "address": "新竹市北區大雅路88號"
+      },
+      "startsOn": "2027-02-08",
+      "endsOn": "2027-02-10",
+      "sessions": [
+        {
+          "id": "circle-ifg-20270208:2027-02-08",
+          "date": "2027-02-08",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-02-07T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270208:g1"
+        },
+        {
+          "id": "circle-ifg-20270208:2027-02-09",
+          "date": "2027-02-09",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-02-08T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270208:g1"
+        },
+        {
+          "id": "circle-ifg-20270208:2027-02-10",
+          "date": "2027-02-10",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-02-09T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270208:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "per_session",
+        "deadlineDate": "2027-02-09",
+        "deadlineAt": "2027-02-09T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：2米帳篷攤位、餐車攤位。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/ifg-20270208"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "g9-chiayi-2027-good-life",
+      "name": "嘉＋酒市集・咩好生活",
+      "organizer": "財團法人臺灣生活美學基金會（嘉創園區執行）",
+      "categories": [
+        "festival",
+        "craft",
+        "food",
+        "lifestyle"
+      ],
+      "location": {
+        "region": "south",
+        "city": "嘉義市",
+        "venue": "嘉義文化創意產業園區・戶外藝術大道",
+        "address": "嘉義市西區中山路616號"
+      },
+      "startsOn": "2027-02-08",
+      "endsOn": "2027-02-09",
+      "sessions": [
+        {
+          "id": "g9-chiayi-2027-good-life:2027-02-08",
+          "date": "2027-02-08",
+          "startTime": "13:00",
+          "endTime": "18:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "g9-chiayi-2027-good-life:g1"
+        },
+        {
+          "id": "g9-chiayi-2027-good-life:2027-02-09",
+          "date": "2027-02-09",
+          "startTime": "13:00",
+          "endTime": "18:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "g9-chiayi-2027-good-life:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://forms.gle/GX8gqhtdvcXphgw37",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "date",
+        "deadlineDate": "2026-12-13",
+        "deadlineAt": null,
+        "waitlistFrom": "2026-12-14",
+        "eligibleCategories": [
+          "craft",
+          "food",
+          "lifestyle",
+          "secondhand"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": null
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "不含電",
+            "amountTwd": 500,
+            "unit": "per_day"
+          },
+          {
+            "label": "含電",
+            "amountTwd": 700,
+            "unit": "per_day"
+          }
+        ],
+        "depositTwd": 0,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "桌椅自備或現場租借，租金未公布。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://www.g9cip.com/activity/%E2%96%B8%E5%98%89%E9%85%92-%E2%9E%AB-2027-%E5%92%A9%E5%A5%BD%E7%94%9F%E6%B4%BB-2%E6%9C%88%E5%93%81%E7%89%8C%E6%8B%9B%E5%8B%9F%E4%B8%AD/"
+        },
+        {
+          "kind": "application",
+          "url": "https://forms.gle/GX8gqhtdvcXphgw37"
+        }
+      ]
+    },
+    {
+      "id": "pier2-kaohsiung-2027-valentine-craft",
+      "name": "駁二小夜埕・情人節場（手作組）",
+      "organizer": "駁二藝術特區",
+      "categories": [
+        "festival",
+        "craft",
+        "local_culture"
+      ],
+      "location": {
+        "region": "south",
+        "city": "高雄市",
+        "venue": "駁二藝術特區大義區紅磚廊道",
+        "address": null
+      },
+      "startsOn": "2027-02-13",
+      "endsOn": "2027-02-14",
+      "sessions": [
+        {
+          "id": "pier2-kaohsiung-2027-valentine-craft:2027-02-13",
+          "date": "2027-02-13",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "pier2-kaohsiung-2027-valentine-craft:g1"
+        },
+        {
+          "id": "pier2-kaohsiung-2027-valentine-craft:2027-02-14",
+          "date": "2027-02-14",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "pier2-kaohsiung-2027-valentine-craft:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://docs.google.com/forms/d/e/1FAIpQLSfQ83w9hQ7gsQom9wshqgJj0epeY5ungXJXojsoxQg0PQl25w/viewform",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "date_time",
+        "deadlineDate": "2026-12-09",
+        "deadlineAt": "2026-12-09T23:00:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": null
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "大義區",
+            "amountTwd": 1200,
+            "unit": "per_day"
+          }
+        ],
+        "depositTwd": 1000,
+        "depositRefundable": true,
+        "mandatoryExtraFees": null,
+        "notes": "桌 NT$200、椅 NT$50，可依場次選租。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://pier2.khcc.gov.tw/activity/info/2043/"
+        },
+        {
+          "kind": "application",
+          "url": "https://docs.google.com/forms/d/e/1FAIpQLSfQ83w9hQ7gsQom9wshqgJj0epeY5ungXJXojsoxQg0PQl25w/viewform"
+        }
+      ]
+    },
+    {
+      "id": "circle-ifg-20270227",
+      "name": "2027 羊光好日・春遊市集",
+      "organizer": "圈圈市集",
+      "categories": [
+        "festival",
+        "craft"
+      ],
+      "location": {
+        "region": "north",
+        "city": "新竹市",
+        "venue": "iFG遠雄廣場新竹店",
+        "address": "新竹市北區大雅路88號"
+      },
+      "startsOn": "2027-02-27",
+      "endsOn": "2027-03-01",
+      "sessions": [
+        {
+          "id": "circle-ifg-20270227:2027-02-27",
+          "date": "2027-02-27",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-02-26T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270227:g1"
+        },
+        {
+          "id": "circle-ifg-20270227:2027-02-28",
+          "date": "2027-02-28",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-02-27T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270227:g1"
+        },
+        {
+          "id": "circle-ifg-20270227:2027-03-01",
+          "date": "2027-03-01",
+          "startTime": "12:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": "2027-02-28T23:59:00+08:00",
+          "availability": "not_reported",
+          "groupId": "circle-ifg-20270227:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://circle-market.com/join",
+        "method": "organizer_portal",
+        "loginProvider": "LINE",
+        "deadlineType": "per_session",
+        "deadlineDate": "2027-02-28",
+        "deadlineAt": "2027-02-28T23:59:00+08:00",
+        "waitlistFrom": null,
+        "eligibleCategories": [],
+        "eligibilityNote": "主辦公告攤位類型：2米帳篷攤位、餐車攤位。",
+        "checkedOn": "2026-12-07",
+        "evidence": "organizer_status",
+        "notes": "從官方攤商入口登入後，依活動名稱選擇場次。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "login_required",
+        "options": [],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "攤費與設備租金須登入主辦攤商帳號查看。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://circle-market.com/markets/ifg-20270227"
+        },
+        {
+          "kind": "application",
+          "url": "https://circle-market.com/join"
+        }
+      ]
+    },
+    {
+      "id": "sukilane-taipei-spring-2027",
+      "name": "舒喜市集・春日同遊",
+      "organizer": "舒喜巷",
+      "categories": [
+        "craft",
+        "festival",
+        "lifestyle"
+      ],
+      "location": {
+        "region": "north",
+        "city": "臺北市",
+        "venue": "松山文創園區北向製菸工廠",
+        "address": null
+      },
+      "startsOn": "2027-03-26",
+      "endsOn": "2027-03-28",
+      "sessions": [
+        {
+          "id": "sukilane-taipei-spring-2027:2027-03-26",
+          "date": "2027-03-26",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "sukilane-taipei-spring-2027:g1"
+        },
+        {
+          "id": "sukilane-taipei-spring-2027:2027-03-27",
+          "date": "2027-03-27",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "sukilane-taipei-spring-2027:g1"
+        },
+        {
+          "id": "sukilane-taipei-spring-2027:2027-03-28",
+          "date": "2027-03-28",
+          "startTime": null,
+          "endTime": null,
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "sukilane-taipei-spring-2027:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://docs.google.com/forms/d/e/1FAIpQLSd3SZOOhM_jeqgpu989mV59k8VaGbas1w7RDFCYVXG5M7b4sg/viewform",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "unpublished",
+        "deadlineDate": null,
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft"
+        ],
+        "eligibilityNote": null,
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": "早鳥截止為優惠期限；正式報名截止未公布。"
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "published",
+        "options": [
+          {
+            "label": "小攤／廊道・早鳥",
+            "amountTwd": 5400,
+            "unit": "per_event"
+          },
+          {
+            "label": "小攤／廊道・原價",
+            "amountTwd": 6000,
+            "unit": "per_event"
+          },
+          {
+            "label": "大攤・早鳥",
+            "amountTwd": 10800,
+            "unit": "per_event"
+          },
+          {
+            "label": "大攤・原價",
+            "amountTwd": 12000,
+            "unit": "per_event"
+          }
+        ],
+        "depositTwd": null,
+        "depositRefundable": null,
+        "mandatoryExtraFees": null,
+        "notes": "未稅，含桌椅。早鳥期限為 2026-12-20 23:59（台灣時間）。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://www.sukilane.com/2026/12/20273.html"
+        },
+        {
+          "kind": "application",
+          "url": "https://docs.google.com/forms/d/e/1FAIpQLSd3SZOOhM_jeqgpu989mV59k8VaGbas1w7RDFCYVXG5M7b4sg/viewform"
+        }
+      ]
+    },
+    {
+      "id": "taifu-kaohsiung-2027-taiwan-vendors",
+      "name": "2027 台浮緣日 in 高雄（台灣品牌）",
+      "organizer": "台浮緣日團隊",
+      "categories": [
+        "craft",
+        "local_culture",
+        "food"
+      ],
+      "location": {
+        "region": "south",
+        "city": "高雄市",
+        "venue": "駁二藝術特區大義區紅磚廊道暨大義公園",
+        "address": null
+      },
+      "startsOn": "2027-05-15",
+      "endsOn": "2027-05-16",
+      "sessions": [
+        {
+          "id": "taifu-kaohsiung-2027-taiwan-vendors:2027-05-15",
+          "date": "2027-05-15",
+          "startTime": "15:00",
+          "endTime": "21:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taifu-kaohsiung-2027-taiwan-vendors:g1"
+        },
+        {
+          "id": "taifu-kaohsiung-2027-taiwan-vendors:2027-05-16",
+          "date": "2027-05-16",
+          "startTime": "15:00",
+          "endTime": "20:00",
+          "endDayOffset": 0,
+          "applicationDeadlineAt": null,
+          "availability": "not_reported",
+          "groupId": "taifu-kaohsiung-2027-taiwan-vendors:g1"
+        }
+      ],
+      "application": {
+        "status": "open",
+        "url": "https://forms.gle/pN6ThADbVxSaoqX47",
+        "method": "google_form",
+        "loginProvider": null,
+        "deadlineType": "date",
+        "deadlineDate": "2026-12-20",
+        "deadlineAt": null,
+        "waitlistFrom": null,
+        "eligibleCategories": [
+          "craft",
+          "food"
+        ],
+        "eligibilityNote": "此表單限台灣品牌。",
+        "checkedOn": "2026-12-07",
+        "evidence": "form_accepting_responses",
+        "notes": null
+      },
+      "fees": {
+        "currency": "TWD",
+        "visibility": "unpublished",
+        "options": [],
+        "depositTwd": 1000,
+        "depositRefundable": true,
+        "mandatoryExtraFees": null,
+        "notes": "攤費未從公開首頁確認；用電可加租 NT$300／日。"
+      },
+      "sources": [
+        {
+          "kind": "organizer_announcement",
+          "url": "https://taiwan-ukiha.com/zh/info/taiwan-exhibitor-recruitment-2027-tw/"
+        },
+        {
+          "kind": "application",
+          "url": "https://forms.gle/pN6ThADbVxSaoqX47"
+        }
+      ]
+    }
+  ]
+}
