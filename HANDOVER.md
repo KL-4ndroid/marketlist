@@ -49,3 +49,6 @@ public/favorites-data.js、public/market-favorites.css 與 app.js 的 favoritesP
 
 ## Backend v0.3 交接
 v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_ADMIN_TOKEN 獨立設定，INTAKE_AUTO_PUBLISH 預設 false。資料仍只寫本機 inbox，單一行程；正式網站未受影響。backend/sql/002_publication.sql 是隔離 PostgreSQL 草案，尚未套用 Supabase；SQL 草稿匯入 adapter 與回復留待後續。新增 HTTP 及 SQL 測試，結果以實際 CI 為準。不驗證 Vercel。
+
+## Backend v0.4 交接
+本機 history.mjs、publication.mjs 及管理頁提供歷史與回復，版本保留原始查核日期；先備份原 inbox 與基準檔。新 receipt 以操作序號識別。SQL 依 001、002、003 順序於隔離資料庫驗證，正式 adapter 改用五參數發布函式及歷史 epoch；自動暫停為本機已實作，雲端尚待串接。公開網站與 JSON 不變，不驗證 Vercel。
