@@ -1,5 +1,6 @@
 """Validate archive metadata and report a non-destructive Drive retention plan."""
 
+import configparser
 import hashlib
 import json
 import re
@@ -20,6 +21,28 @@ SENSITIVE = re.compile(
 )
 
 
+def validate_config(path):
+    config = configparser.ConfigParser(interpolation=None)
+    try:
+        config.read(path, encoding="utf-8-sig")
+        remote = config["market-backup"]
+        token = json.loads(remote.get("token", "{}"))
+        valid = (
+            config.sections() == ["market-backup"]
+            and remote.get("type") == "drive"
+            and remote.get("scope") == "drive"
+            and remote.get("client_id")
+            and remote.get("client_secret")
+            and token.get("refresh_token")
+            and not remote.get("service_account_file")
+            and not remote.get("service_account_credentials")
+        )
+    except (configparser.Error, KeyError, ValueError, AttributeError):
+        valid = False
+    if not valid:
+        raise SystemExit("Provide a dedicated Google Drive user OAuth remote named market-backup")
+
+
 def file_record(path):
     with path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -28,7 +51,7 @@ def file_record(path):
 
 def prepare_roles(stage):
     roles = stage / "roles-no-passwords.sql"
-    for path in (roles, stage / "rendered.sql"):
+    for path in (roles, stage / "rendered.sql", stage / "cron-reference.json"):
         with path.open(encoding="utf-8") as stream:
             if any(SENSITIVE.search(line) for line in stream):
                 raise SystemExit("Possible credential in the backup payload")
@@ -108,7 +131,9 @@ def retention_plan(entries):
 def main():
     command, path, *args = sys.argv[1:]
     path = Path(path)
-    if command == "roles":
+    if command == "config":
+        validate_config(path)
+    elif command == "roles":
         prepare_roles(path)
     elif command == "restore":
         validate_restore(path, args[0])

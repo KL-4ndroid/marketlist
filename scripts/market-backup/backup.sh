@@ -25,6 +25,7 @@ export PGSSLMODE=verify-full PGSSLROOTCERT=/backup/supabase-ca.crt
 export PGCONNECT_TIMEOUT=15 PGCLIENTENCODING=UTF8 PGAPPNAME=market_days_offsite_backup
 printf '%s\n' "$MARKET_BACKUP_RCLONE_CONFIG" > "$scratch/rclone.conf"
 unset MARKET_BACKUP_RCLONE_CONFIG MARKET_PROD_DB_PASSWORD
+python3 "$scripts/verify.py" config "$scratch/rclone.conf"
 
 phase='PostgreSQL 17 and Supabase CA preparation'
 image=postgres:17
