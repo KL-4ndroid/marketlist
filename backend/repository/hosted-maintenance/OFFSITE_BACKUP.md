@@ -17,3 +17,10 @@ GitHub Actions 在公開儲存庫 `KL-4ndroid/marketlist` 的標準 Ubuntu runne
 - 公開儲存庫達 60 天無活動時，GitHub 可能自動停用排程。維護人員每月在 Drive 或 Actions 查最後成功日期，這個檢查獨立於排程。若已停用，從 Actions 點 **Enable workflow**，手動確認一次並再核對後續自動執行。[GitHub 排程規則](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 - 保留試算採台北曆日、ISO 週及月份，取每段最新已驗證檔，每日 30 份、每週 12 份、每月 12 份並取聯集。試算會排除缺少校驗檔、同名衝突及不符命名的檔案。初始已驗證 ZIP 及初始快照列為固定保留，先觀察報表和 Drive 剩餘容量。試算不刪除任何檔案。
 - 此次維護分支與 `main` 的 Vercel Git 自動部署在 `vercel.json` 內關閉。正式上線依 DEV 驗收門檻手動切換及測試回滾。
+
+## 驗收紀錄 2026-12-09
+
+- GitHub [Browser acceptance](https://github.com/KL-4ndroid/marketlist/actions/runs/48239953418) 的 Chromium 與 WebKit 各 19 項，共 38 項，在標準逾時、雙 worker、零重試下通過。[Backend schema checks](https://github.com/KL-4ndroid/marketlist/actions/runs/48239953423) 與 [Frontend checks](https://github.com/KL-4ndroid/marketlist/actions/runs/48239953496) 亦通過。同一工作分支本機 Node 測試通過 90 項。
+- 使用受保護 Vercel Preview 讀取 DEV，首頁、summary、snapshot、列表、詳情及場次均為 HTTP 200，回傳時間與 DEV 版本 3、epoch 3 比對一致。無權杖管理／收件回 401，未知活動及舊靜態 JSON 回 404。Hosted 受權收件、發布及真實預覽環境 ETag 重驗待驗收。
+- 沿用第一份經復原驗證的 PROD 壓縮檔，確認新驗證 SQL 可在隔離復原庫核對 35 個活動、98 個場次、3 筆遷移、快照摘要及 ACL。保留試算以 370 天樣本核對台北日期邊界、固定保留、重複及未驗證檔。
+- 查核時 12/10 03:05 的 DEV/PROD 壓縮及 03:15 的 DEV 清理尚未到期。PROD 永久清理仍停用。首次 Actions 手動及自動備份待憑證與後續實際紀錄。
