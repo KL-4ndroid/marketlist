@@ -80,3 +80,7 @@ v0.2 CI 全通過。backend/intake/publication.mjs 管理本機發布；INTAKE_A
 ## 自主營運最終整合
 
 API 模式建置不公開舊快照，開啟頁面定時重新取資料，失敗顯示暫不可用，保留收藏。管理介面顯示 36 小時未更新等營運警示；新增 `npm run data:send` 外部傳輸工具與狀態查詢。維護未確認立即停止後續清除。詳見 AUTONOMOUS.md。尚缺當期已驗證 JSON、首次初始化、實際 Data API HTTP 金鑰驗收、正式限流及維護秘密設定。不要重播 Migration 或直接使用 fixture 作為真實資料。ChatGPT 排程稍後另建，不驗證 Vercel 部署。
+
+## 第二階段離站備份交接
+
+GitHub Actions 備份憑證、通知、復原及排程驗證見 backend/repository/hosted-maintenance/OFFSITE_BACKUP.md。切換 Vercel 正式網站前須完成受保護 DEV 驗收。

@@ -1,0 +1,44 @@
+{
+  "timezone": "UTC",
+  "captured": "2026-12-09",
+  "notes": "Reference only; do not replay or enable production purge. Job commands require postgres operator, target verification, explicit authorization and tested restore.",
+  "dev": [
+    {
+      "jobname": "market-days-maintenance-preview",
+      "schedule": "0 19 * * *",
+      "active": true,
+      "username": "postgres",
+      "command": "do $preview$\ndeclare b jsonb; ev jsonb; receipt jsonb; history_plan jsonb; total_events int; total_sessions int; active_events int; active_sessions int;\nbegin\n perform set_config('lock_timeout','5s',true);\n perform set_config('statement_timeout','30s',true);\n b:=public.market_read_bundle();\n if b is null or b->'current' is null then raise exception 'MARKET DAYS missing published snapshot'; end if;\n ev:=market_private.active_event_projection(b->'current',statement_timestamp());\n total_events:=jsonb_array_length(b#>'{current,events}');\n active_events:=jsonb_array_length(ev);\n select count(*) into total_sessions from jsonb_array_elements(b#>'{current,events}') e cross join lateral jsonb_array_elements(e->'sessions') s;\n select count(*) into active_sessions from jsonb_array_elements(ev) e cross join lateral jsonb_array_elements(e->'sessions') s;\n receipt:=public.market_cleanup_receipts(false);\n history_plan:=market_private.history_cleanup_plan();\n if receipt->>'applied' is distinct from 'false' or receipt->>'retentionDays' is distinct from '7' or history_plan->>'retentionDays' is distinct from '7' then raise exception 'MARKET DAYS invalid maintenance preview'; end if;\n raise log 'MARKET DAYS maintenance PREVIEW version=% events=% sessions=% retired_events=% retired_sessions=% receipts_eligible=% history_versions=% history_batches=%',b->>'versionId',active_events,active_sessions,total_events-active_events,total_sessions-active_sessions,receipt->>'eligible',jsonb_array_length(history_plan->'versionIds'),jsonb_array_length(history_plan->'batchIds');\nend $preview$;"
+    },
+    {
+      "jobname": "market-days-dev-retention",
+      "schedule": "15 19 * * *",
+      "active": true,
+      "username": "postgres",
+      "command": "set statement_timeout='30s'; do $maintain$\ndeclare b jsonb; after_bundle jsonb; receipt_preview jsonb; receipt_result jsonb; plan jsonb; result jsonb; n int; v int; a int;\nbegin\n if not pg_try_advisory_xact_lock(1835102828) then raise exception 'MARKET DAYS maintenance already running'; end if;\n perform set_config('lock_timeout','5s',true);\n lock table public.market_snapshot in share row exclusive mode;\n b:=public.market_read_bundle();\n if b is null or b->'current' is null then raise exception 'MARKET DAYS missing published snapshot'; end if;\n receipt_preview:=public.market_cleanup_receipts(false);\n if receipt_preview->>'applied' is distinct from 'false' or receipt_preview->>'retentionDays' is distinct from '7' then raise exception 'invalid receipt preview'; end if;\n n:=(receipt_preview->>'eligible')::int;\n if n is null or n<0 then raise exception 'invalid receipt count'; end if;\n if n>0 then\n  receipt_result:=public.market_cleanup_receipts(true);\n  if receipt_result->>'applied' is distinct from 'true' or (receipt_result->>'eligible')::int is distinct from n then raise exception 'receipt cleanup unconfirmed'; end if;\n end if;\n plan:=market_private.history_cleanup_plan();\n if plan->>'retentionDays' is distinct from '7' or plan->>'epoch' is distinct from b->>'epoch' or jsonb_typeof(plan->'versionIds') is distinct from 'array' or jsonb_typeof(plan->'batchIds') is distinct from 'array' then raise exception 'invalid history plan'; end if;\n if plan->'versionIds' ? (b->>'versionId') then raise exception 'current version in cleanup plan'; end if;\n v:=jsonb_array_length(plan->'versionIds');a:=jsonb_array_length(plan->'batchIds');\n if v>0 or a>0 then\n  result:=market_private.purge_history(plan,'DEV daily seven-day retention');\n  if result->>'applied' is distinct from 'true' then raise exception 'history cleanup unconfirmed'; end if;\n end if;\n after_bundle:=public.market_read_bundle();\n if after_bundle is distinct from b then raise exception 'publication changed during retention'; end if;\n raise log 'MARKET DAYS DEV retention completed receipts=% versions=% batches=%',n,v,a;\nend $maintain$;"
+    },
+    {
+      "jobname": "market-days-dev-compaction",
+      "schedule": "5 19 * * *",
+      "active": true,
+      "username": "postgres",
+      "command": "set statement_timeout='60s'; select market_private.native_compact_active(true);"
+    }
+  ],
+  "prod": [
+    {
+      "jobname": "market-days-maintenance-preview",
+      "schedule": "0 19 * * *",
+      "active": true,
+      "username": "postgres",
+      "command": "do $preview$\ndeclare b jsonb; ev jsonb; receipt jsonb; history_plan jsonb; total_events int; total_sessions int; active_events int; active_sessions int;\nbegin\n perform set_config('lock_timeout','5s',true);\n perform set_config('statement_timeout','30s',true);\n b:=public.market_read_bundle();\n if b is null or b->'current' is null then raise exception 'MARKET DAYS missing published snapshot'; end if;\n ev:=market_private.active_event_projection(b->'current',statement_timestamp());\n total_events:=jsonb_array_length(b#>'{current,events}');\n active_events:=jsonb_array_length(ev);\n select count(*) into total_sessions from jsonb_array_elements(b#>'{current,events}') e cross join lateral jsonb_array_elements(e->'sessions') s;\n select count(*) into active_sessions from jsonb_array_elements(ev) e cross join lateral jsonb_array_elements(e->'sessions') s;\n receipt:=public.market_cleanup_receipts(false);\n history_plan:=market_private.history_cleanup_plan();\n if receipt->>'applied' is distinct from 'false' or receipt->>'retentionDays' is distinct from '7' or history_plan->>'retentionDays' is distinct from '7' then raise exception 'MARKET DAYS invalid maintenance preview'; end if;\n raise log 'MARKET DAYS maintenance PREVIEW version=% events=% sessions=% retired_events=% retired_sessions=% receipts_eligible=% history_versions=% history_batches=%',b->>'versionId',active_events,active_sessions,total_events-active_events,total_sessions-active_sessions,receipt->>'eligible',jsonb_array_length(history_plan->'versionIds'),jsonb_array_length(history_plan->'batchIds');\nend $preview$;"
+    },
+    {
+      "jobname": "market-days-prod-compaction",
+      "schedule": "5 19 * * *",
+      "active": true,
+      "username": "postgres",
+      "command": "set statement_timeout='60s'; select market_private.native_compact_active(true);"
+    }
+  ]
+}
