@@ -71,5 +71,11 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "ops/market-prod-backup": false
+    }
+  }
 }
