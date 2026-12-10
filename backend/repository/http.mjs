@@ -13,8 +13,9 @@ export function createPublicHandler({env=process.env,fetcher=fetch,now=()=>new D
     url.pathname='/api/v1'+route;
    }
    if(env.MARKET_DATA_BACKEND!=='supabase')return jsonError(res,503,'backend_not_enabled');
-   const store=createSupabaseRepository({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
-   if(!await servePublic(req,res,url,store,now()))return jsonError(res,404,'not_found');
+   const allowAnnouncements=env.MARKET_ANNOUNCEMENT_READ==='1';
+   const store=createSupabaseRepository({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher,allowAnnouncements});
+   if(!await servePublic(req,res,url,store,now(),{allowAnnouncements}))return jsonError(res,404,'not_found');
   }catch{if(!res.headersSent)jsonError(res,503,'market_data_unavailable');else res.end()}
  };
 }
