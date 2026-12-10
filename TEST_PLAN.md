@@ -42,3 +42,7 @@ v0.8 基線：Frontend checks 成功，Browser acceptance 22/26（run 4798104353
 ## v1.0 發布驗收
 
 v0.9 基線 CI：Frontend checks 31/31 (47981858681)、Browser acceptance 32/32 (47981858605)，41 路徑。v1.0 固定 2026-12-07 fixture，瀏覽器使用 dist-test 與 port 3100；正式資料另驗證並建置。新增候選差異審查、SEO canonical/sitemap/noindex 安全預設、favicon、靜態路徑及壓縮估算預算（固定快照與初始資源 160 KiB 上限），不將此預算視為真實網路速度或 Core Web Vitals。實際新版 CI、真機及無障礙驗收另記；不驗證 Vercel。
+
+## 公共招募資訊索引 DEV 驗收
+
+2026-12-10，受保護 Preview `marketlist-490qo8qn3-milubanban.vercel.app`（54b08a5）使用新版 risk-v1 和 Node Sender Worker，由主辦公開招募公告建立一則待確認索引。Worker 實際取得 HTTP 201 及 published 收件，API 與 DEV Supabase 的 SHA-256 一致。DEV 版本 10、epoch 10，36 場、102 個場次，較原基準新增 1 場、4 個場次。Chromium 390 px 驗證關鍵字、待確認篩選、有效招募排除、詳情狀態以及公開來源與報名連結。Node 91 項通過，正式部署維持原版。
