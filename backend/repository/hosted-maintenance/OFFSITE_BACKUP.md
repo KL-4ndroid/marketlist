@@ -1,3 +1,5 @@
+> **2026-12-10 migration notice — owner-approved:** The Google Drive/rclone daily workflow is being retired. The initial private Drive archives and restore procedure remain unchanged. Future automated exports will run only inside the dedicated private repository `KL-4ndroid/market-days-backup` using its own GitHub Actions token and private Release assets, with isolated restore and full SHA-256 readback. The new repository must be created as private, with an owner-only repository secret, main-only workflow guards, and a free-usage budget (GitHub Free private repositories do not support environment secrets; restrict collaborator and app write access), and the first manual run verified before enabling its schedule. Never store production dumps or backup credentials in this public repository. The instructions below are retained for historical reference, **not for new setup**. Do not provision OAuth or rclone credentials.
+
 # MARKET DAYS 每日離站備份
 
 GitHub Actions 在公開儲存庫 `KL-4ndroid/marketlist` 的標準 Ubuntu runner 執行。每日台北時間 04:35 對應 UTC `35 20 * * *`，也可以手動執行。GitHub 可能延後排程。
