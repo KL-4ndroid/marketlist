@@ -34,9 +34,9 @@ export function validateDisplaySnapshot(d){
  }
  return d;
 }
-export async function loadSnapshot(url='/data/markets.json',fetcher=fetch){
+export async function loadSnapshot(url='/data/markets.json',fetcher=fetch,{allowAnnouncements=false}={}){
  const r=await fetcher(url,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('資料讀取失敗');
- return validateSnapshot(await r.json());
+ return (allowAnnouncements?validateDisplaySnapshot:validateSnapshot)(await r.json());
 }
 export const todayTW=(now=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 export function addDays(date,n){let x=new Date(date+'T12:00:00+08:00');x.setUTCDate(x.getUTCDate()+n);return todayTW(x)}
@@ -119,11 +119,11 @@ function rollingSnapshot(snapshot,now){
 }
 
 /* Opt-in same-origin public API, with a separate last verified API cache. */
-export async function loadMarketSnapshot({apiPath='',cachedAPI=null,fetcher=fetch,requireLive=false}={}){
+export async function loadMarketSnapshot({apiPath='',cachedAPI=null,fetcher=fetch,requireLive=false,allowAnnouncements=false}={}){
  if(apiPath&&apiPath!=='/api/v1/snapshot')throw Error('不支援的公開 API 路徑');
  if(apiPath){
-  try{return {snapshot:await loadSnapshot(apiPath,fetcher),source:'api'}}catch(e){if(requireLive)throw Error('公開市集資料暫時無法取得',{cause:e})}
-  try{if(cachedAPI)return {snapshot:validateSnapshot(cachedAPI),source:'api-cache'}}catch{}
+  try{return {snapshot:await loadSnapshot(apiPath,fetcher,{allowAnnouncements}),source:'api'}}catch(e){if(requireLive)throw Error('公開市集資料暫時無法取得',{cause:e})}
+  try{if(cachedAPI)return {snapshot:(allowAnnouncements?validateDisplaySnapshot:validateSnapshot)(cachedAPI),source:'api-cache'}}catch{}
  }
  return {snapshot:await loadSnapshot('/data/markets.json',fetcher),source:apiPath?'static-fallback':'static'};
 }
