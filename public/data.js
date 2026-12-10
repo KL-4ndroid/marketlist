@@ -24,7 +24,7 @@ export function addDays(date,n){let x=new Date(date+'T12:00:00+08:00');x.setUTCD
 export const weekday=d=>new Intl.DateTimeFormat('zh-TW',{weekday:'short',timeZone:'Asia/Taipei'}).format(new Date(d+'T12:00:00+08:00'));
 export const money=n=>Number.isFinite(n)?'NT$'+n.toLocaleString('zh-TW'):'主辦未公開';
 export const unit=u=>({per_day:'／日',per_event:'／整檔',per_booth:'／攤',two_days:'／兩日'}[u]||'／'+u);
-export const safeURL=u=>{try{let x=new URL(u);return ['https:','http:'].includes(x.protocol)?x.href:null}catch{return null}};
+export const safeURL=u=>{try{let x=new URL(u);return ['https:','http:'].includes(x.protocol)&&!x.username&&!x.password?x.href:null}catch{return null}};
 export function deadline(e,s){return s?.applicationDeadlineAt||((e.application.deadlineType==='per_session')?null:e.application.deadlineAt||e.application.deadlineDate)||null}
 export function datePassed(d,now=new Date()){return d?d.length===10?d<todayTW(now):new Date(d).getTime()<now.getTime():false}
 export function sessionState(e,s,now=new Date()){
@@ -32,6 +32,7 @@ export function sessionState(e,s,now=new Date()){
  if(s.endTime?new Date(addDays(s.date,s.endDayOffset||0)+'T'+s.endTime+':00+08:00')<now:s.date<t)return 'ended';
  if(['closed','cancelled','full'].includes(a.status))return a.status;
  if(s.availability==='full'||s.availability==='closed'||s.availability==='cancelled')return s.availability;
+ if(a.status==='unverified')return 'unverified';
  if(a.waitlistFrom&&t>=a.waitlistFrom)return 'waitlist';
  if(datePassed(deadline(e,s),now))return 'closed';
  if(a.status==='waitlist')return 'waitlist';

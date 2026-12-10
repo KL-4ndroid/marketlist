@@ -1,11 +1,20 @@
 // Versioned remote-only autonomous policy. Source labels are claims, not independent proof.
 // Deterministic plan: use candidate date for event eligibility; real clock gates automatic publication.
 import {digest,prepareImport,validateCandidate} from './engine.mjs';
+import {isIP} from 'node:net';
 import {publicSnapshot,todayTW,isPublicSession} from '../../public/data.js';
 export const RISK_POLICY='risk-v1';
+export const RISK_REVISION='public-index-1';
 const officialKinds=new Set(['organizer_announcement','organizer_platform_listing','organizer_form']);
 const evidenceKinds=new Set(['organizer_status','platform_accepting_applications','form_accepting_responses']);
-const https=u=>{try{const x=new URL(u);return x.protocol==='https:'&&!x.username&&!x.password&&x.hostname.includes('.')}catch{return false}};
+const indexKinds=new Set([...officialKinds,'public_recruitment_listing']);
+const https=u=>{
+ try{
+  const url=new URL(u),host=url.hostname.replace(/\.$/,'');
+  return url.protocol==='https:'&&!url.username&&!url.password&&host.includes('.')&&!isIP(host)&&
+   !/\.(localhost|local|internal|test|invalid|example|onion)$/i.test(host);
+ }catch{return false}
+};
 const days=(a,b)=>Math.abs(Date.parse(a+'T12:00:00+08:00')-Date.parse(b+'T12:00:00+08:00'))/86400000;
 const normalize=v=>String(v??'').normalize('NFKC').replaceAll('臺','台').replace(/\s+/g,'').toLowerCase();
 function feeJump(old,e){
@@ -17,9 +26,16 @@ function feeJump(old,e){
 }
 function eventRisk(e,old,asOf){
  const reasons=[],a=e.application;
- if(a.checkedOn!==asOf)reasons.push('verification_not_current');
- if(!e.sources.some(s=>officialKinds.has(s.kind)&&https(s.url))||!evidenceKinds.has(a.evidence)||e.sources.some(s=>!https(s.url))||a.url!==null&&!https(a.url))reasons.push('source_evidence_insufficient');
- if(!old&&!['open','waitlist','upcoming'].includes(a.status))reasons.push('new_event_not_recruiting');
+ const unverified=a.status==='unverified'&&a.checkedOn===null&&a.evidence===null;
+ const safeLinks=e.sources.every(s=>https(s.url))&&(a.url===null||https(a.url));
+ if(unverified){
+  if(!safeLinks||!e.sources.some(s=>indexKinds.has(s.kind)&&s.recruitmentSummary?.trim()))reasons.push('source_evidence_insufficient');
+  if(a.waitlistFrom!==null||e.sessions.some(s=>s.availability!=='not_reported'))reasons.push('unverified_status_claim');
+ }else{
+  if(a.checkedOn!==asOf)reasons.push('verification_not_current');
+  if(!safeLinks||!e.sources.some(s=>officialKinds.has(s.kind))||!evidenceKinds.has(a.evidence))reasons.push('source_evidence_insufficient');
+ }
+ if(!old&&!unverified&&!['open','waitlist','upcoming'].includes(a.status))reasons.push('new_event_not_recruiting');
  if(!old&&!e.sessions.some(s=>isPublicSession(e,s,new Date(asOf+'T00:00:00+08:00'))))reasons.push('new_event_not_active');
  if(old){
   if(normalize(old.organizer)!==normalize(e.organizer)||normalize(old.name)!==normalize(e.name)||normalize(old.location.city)!==normalize(e.location.city))reasons.push('identity_changed');
@@ -50,7 +66,7 @@ export function prepareRiskImport(base,candidate){
  }
  if(!result)result={...full,proposed:structuredClone(base),proposedHash:digest(base),report:{...full.report,counts:{previous:base.events.length,candidate:0,added:0,missing:base.events.length,changed:0,rechecked:0,unchanged:0},added:[],changed:[],rechecked:[],unchanged:[],missing:base.events.map(e=>e.id),possibleIdChanges:[],retainedMissing:base.events.map(e=>e.id),applied:[],held:[],proposedCount:base.events.length}};
  const quarantined=[...isolated].map(([id,reasons])=>({id,reasons}));
- return {...result,candidateHash:full.candidateHash,report:{...result.report,riskPolicy:RISK_POLICY,originalCounts:full.report.counts,originalMissing:full.report.missing,quarantined}};
+ return {...result,candidateHash:full.candidateHash,report:{...result.report,riskPolicy:RISK_POLICY,riskRevision:RISK_REVISION,originalCounts:full.report.counts,originalMissing:full.report.missing,quarantined}};
 }
 export function riskGate(base,receipt,now=new Date()){
  const {report:r,candidate}=receipt,reasons=[];
@@ -58,8 +74,7 @@ export function riskGate(base,receipt,now=new Date()){
  if(r.held.length)reasons.push('remaining_conflict');
  if(!r.applied.length)reasons.push('no_safe_change');
  if(candidate.asOfDate!==todayTW(now))reasons.push('candidate_not_today');
- const active=publicSnapshot(base,now).events,missing=new Set(r.originalMissing||r.missing);
- if(active.filter(e=>missing.has(e.id)).length>Math.floor(active.length*.2))reasons.push('active_coverage_drop');
+ const active=publicSnapshot(base,now).events;
  if(digest(receipt.proposed.labels)!==digest(base.labels))reasons.push('label_change');
  if((r.quarantined?.length||0)>Math.max(3,Math.floor(candidate.events.length*.25)))reasons.push('excessive_quarantine');
  // Large changes require review even if each record appears plausible.

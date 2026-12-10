@@ -1,7 +1,7 @@
 import {timingSafeEqual} from 'node:crypto';
 import {prepareImport,validateCandidate,digest} from '../intake/engine.mjs';
 import {autoGate} from '../intake/publication.mjs';
-import {prepareRiskImport,riskGate,RISK_POLICY} from '../intake/risk-policy.mjs';
+import {prepareRiskImport,riskGate,RISK_POLICY,RISK_REVISION} from '../intake/risk-policy.mjs';
 import {todayTW,publicSnapshot} from '../../public/data.js';
 import {retentionPreview} from './retention.mjs';
 import {compareVersions} from '../intake/history.mjs';
@@ -50,7 +50,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
     let result;const bundle=await rpc('market_read_bundle');
     if(!bundle?.current||!bundle.versionId||!bundle.epoch)fail(409,'請先初始化已審核基準快照');
     try{result=risk?prepareRiskImport(bundle.current,candidate):prepareImport(bundle.current,candidate)}catch(e){fail(422,e.message)}
-    const id=digest([bundle.versionId,bundle.epoch,result.candidateHash,...(risk?[RISK_POLICY]:[])]);
+    const id=digest([bundle.versionId,bundle.epoch,result.candidateHash,...(risk?[RISK_POLICY,RISK_REVISION]:[])]);
     const retention=retentionPreview(result.proposed,now());
     const gate=risk?riskGate(bundle.current,{...result,candidate},now()):autoGate(bundle.current,{...result,candidate},now());
     const noChange=risk&&gate.reasons.length===1&&gate.reasons[0]==='no_safe_change'&&!gate.quarantined.length&&candidate.events.every(e=>e.application.checkedOn===candidate.asOfDate);
@@ -137,6 +137,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
      if(r.state!=='pending_review'&&!(action==='reject'&&r.state==='stale'))fail(409,'收件狀態已變更');
      let verified=null;
      if(action==='publish'){
+      if(r.report?.riskPolicy===RISK_POLICY&&r.report.riskRevision!==RISK_REVISION)fail(409,'風險規則已更新，請重新接收');
       const b=await rpc('market_read_bundle');if(b?.versionId!==r.baseVersion||b?.epoch!==r.baseEpoch)fail(409,'基準已變更，請重新接收');
       let p;try{p=r.report?.riskPolicy===RISK_POLICY?prepareRiskImport(b.current,r.candidate):prepareImport(b.current,r.candidate)}catch{fail(422,'候選資料驗證失敗')}
       if(p.report.held.length||!p.report.applied.length||p.candidateHash!==r.candidateHash||p.proposedHash!==r.proposalHash||digest(r.proposal)!==p.proposedHash||p.proposed.asOfDate>todayTW(now()))fail(422,'候選資料有衝突或預覽已變更');

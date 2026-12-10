@@ -18,13 +18,13 @@ export function validateCandidate(d,{allowEmpty=false}={}){
   required(str(e.name)&&str(e.organizer)&&str(e.location.city)&&Object.hasOwn(d.labels.regions,e.location.region)&&e.startsOn<=e.endsOn,p+'：活動基本欄位錯誤');
   required(e.categories.every(k=>Object.hasOwn(d.labels.categories,k))&&Array.isArray(a.eligibleCategories)&&a.eligibleCategories.every(k=>Object.hasOwn(d.labels.categories,k)),p+'：未知商品或活動品類');
   required(['open','waitlist','closed','unverified','cancelled','full','upcoming'].includes(a.status)&&Object.hasOwn(d.labels.deadlineTypes,a.deadlineType),p+'：招募狀態或期限類型錯誤');
-  required(day(a.checkedOn)&&a.checkedOn<=d.asOfDate&&optionalDay(a.deadlineDate)&&optionalDay(a.waitlistFrom)&&optionalInstant(a.deadlineAt),p+'：查核日期或期限格式錯誤');
+  required(optionalDay(a.checkedOn)&&(a.checkedOn===null?a.status==='unverified'&&a.evidence===null:a.checkedOn<=d.asOfDate)&&optionalDay(a.deadlineDate)&&optionalDay(a.waitlistFrom)&&optionalInstant(a.deadlineAt),p+'：查核日期或期限格式錯誤');
   required(a.deadlineType!=='date'||(day(a.deadlineDate)&&a.deadlineAt===null),p+'：日期型期限不得補時刻');
   required(a.deadlineType!=='date_time'||instant(a.deadlineAt),p+'：缺少截止時刻或時區');
   required(a.url===null||!!safeURL(a.url),p+'：報名網址錯誤');
   required(f.currency==='TWD'&&Object.hasOwn(d.labels.feeVisibility,f.visibility)&&money(f.depositTwd)&&(f.depositRefundable===null||typeof f.depositRefundable==='boolean'),p+'：費用欄位錯誤');
   required(f.options.every(o=>str(o.label)&&str(o.unit)&&money(o.amountTwd))&&(f.visibility==='published'||f.options.length===0),p+'：費用方案錯誤');
-  required(e.sources.length>0&&e.sources.every(s=>str(s.kind)&&!!safeURL(s.url)),p+'：缺少有效來源網址');
+  required(e.sources.length>0&&e.sources.every(s=>str(s.kind)&&!!safeURL(s.url)&&(!Object.hasOwn(s,'recruitmentSummary')||(str(s.recruitmentSummary)&&s.recruitmentSummary.length<=500))),p+'：缺少有效來源網址');
   required(e.sessions.length>0,p+'：至少需要一個實際場次');
   for(const s of e.sessions){
    required(str(s.id)&&s.date>=e.startsOn&&s.date<=e.endsOn&&[0,1].includes(s.endDayOffset)&&optionalInstant(s.applicationDeadlineAt)&&str(s.availability),p+'：場次日期或期限錯誤');
@@ -47,9 +47,10 @@ export function prepareImport(previous,candidate){
   const old=existing.get(e.id),reasons=[];
   if(ambiguous.has(e.id))reasons.push('possible_id_change');
   if(e.sessions.some(s=>oldSessionOwners.has(s.id)&&oldSessionOwners.get(s.id)!==e.id))reasons.push('session_owner_conflict');
-  if(old&&e.application.checkedOn<old.application.checkedOn)reasons.push('older_verification');
+  if(old?.application.checkedOn&&e.application.checkedOn===null)reasons.push('verification_downgrade');
+  if(old?.application.checkedOn&&e.application.checkedOn&&e.application.checkedOn<old.application.checkedOn)reasons.push('older_verification');
   if(old&&old.sessions.some(s=>isPublicSession(old,s,new Date(candidate.asOfDate+'T00:00:00+08:00'))&&!e.sessions.some(n=>n.id===s.id)))reasons.push('missing_sessions');
-  if(old&&digest(old)!==digest(e)&&e.application.checkedOn===old.application.checkedOn)reasons.push('same_day_change');
+  if(old&&digest(old)!==digest(e)&&e.application.checkedOn!==null&&e.application.checkedOn===old.application.checkedOn)reasons.push('same_day_change');
   if(reasons.length){held.push({id:e.id,reasons});continue}
   if(!old||digest(old)!==digest(e)){merged.set(e.id,e);applied.push(e.id)}
  }

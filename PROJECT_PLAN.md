@@ -96,3 +96,7 @@ v0.7 三組 CI 通過。新增 /admin/、權杖驗證、有效總覽、手動上
 ## 第二階段每日離站備份
 
 GitHub Actions 使用 Supabase Session pooler 與私人 Google Drive。首輪手動成功後再開啟排程，並以首輪實際 schedule 成功確認。先驗證保留試算。詳見 backend/repository/hosted-maintenance/OFFSITE_BACKUP.md。
+
+## 公共索引營運政策
+
+以公開招募來源提供待確認索引。以 DEV 自動送件、版本及前端顯示驗收，再決定正式部署。

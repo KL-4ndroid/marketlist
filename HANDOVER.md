@@ -84,3 +84,7 @@ API 模式建置不公開舊快照，開啟頁面定時重新取資料，失敗�
 ## 第二階段離站備份交接
 
 GitHub Actions 備份憑證、通知、復原及排程驗證見 backend/repository/hosted-maintenance/OFFSITE_BACKUP.md。切換 Vercel 正式網站前須完成受保護 DEV 驗收。
+
+## 公共索引 DEV 串接
+
+Node Sender Worker 與 API 共用 risk-v1，操作入口見 scripts/sender-worker/README.md。此階段僅驗收 DEV Preview。

@@ -27,9 +27,10 @@ test('one conflicting identity and one unsupported source are quarantined withou
  assert.ok(r.proposed.events.some(e=>e.id===n.id));assert.ok(riskGate(base,{...r,candidate:d},now).eligible);
  assert.deepEqual(prepareRiskImport(base,d),r);
 });
-test('risk gate blocks excessive missing coverage, old candidate dates, label changes and no safe changes',()=>{
+test('risk gate keeps omitted events while blocking old candidate dates, label changes and no safe changes',()=>{
  const d=fresh();d.events=d.events.slice(0,1);const r=prepareRiskImport(base,d);
- assert.ok(riskGate(base,{...r,candidate:d},now).reasons.includes('active_coverage_drop'));
+ assert.equal(r.proposed.events.length,base.events.length);
+ assert.ok(riskGate(base,{...r,candidate:d},now).eligible);
  assert.ok(riskGate(base,{...r,candidate:d},new Date('2026-12-09T10:00:00+08:00')).reasons.includes('candidate_not_today'));
  const l=fresh();l.labels.categories.test_new='測試';const lr=prepareRiskImport(base,l);
  assert.ok(riskGate(base,{...lr,candidate:l},now).reasons.includes('label_change'));
@@ -48,4 +49,27 @@ test('unverified cancellation and large fee changes are isolated',()=>{
  const r=prepareRiskImport(base,d);
  assert.ok(r.report.quarantined.some(q=>q.id===e.id&&q.reasons.includes('cancellation_evidence_insufficient')));
  assert.ok(r.report.quarantined.some(q=>q.id===target.id&&q.reasons.includes('large_fee_change')));
+});
+test('public recruitment can be indexed without claiming verification or erasing omitted activity',()=>{
+ const d=fresh(),n=newEvent(d);
+ Object.assign(n.application,{status:'unverified',checkedOn:null,evidence:null,waitlistFrom:null});
+ n.sessions.forEach(s=>s.availability='not_reported');
+ n.sources=[{kind:'public_recruitment_listing',url:'https://organizer.example.org/vendors/january',recruitmentSummary:'Organizer announcement lists participating dates and invites vendor applications.'}];
+ d.events=[n];
+ const r=prepareRiskImport(base,d);
+ assert.equal(r.proposed.events.length,base.events.length+1);
+ assert.equal(r.proposed.events.at(-1).application.checkedOn,null);
+ assert.equal(r.proposed.events.at(-1).application.status,'unverified');
+ assert.ok(riskGate(base,{...r,candidate:d},now).eligible);
+ for(const untrusted of ['https://localhost.local/vendors','https://127.1/vendors','https://user@example.org/vendors']){
+  n.sources[0].url=untrusted;
+  if(untrusted.includes('@'))assert.throws(()=>prepareRiskImport(base,d));
+  else assert.ok(prepareRiskImport(base,d).report.quarantined[0].reasons.includes('source_evidence_insufficient'));
+ }
+ n.sources[0].url='https://organizer.example.org/vendors/january';
+ n.sessions[0].availability='open';
+ assert.ok(prepareRiskImport(base,d).report.quarantined[0].reasons.includes('unverified_status_claim'));
+ n.sessions[0].availability='not_reported';
+ delete n.sources[0].recruitmentSummary;
+ assert.ok(prepareRiskImport(base,d).report.quarantined[0].reasons.includes('source_evidence_insufficient'));
 });

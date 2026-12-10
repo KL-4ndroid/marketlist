@@ -39,5 +39,5 @@ test('CTA follows derived state and never sends closed event to application URL'
  const bad=detailModel({...e,application:{...e.application,url:'javascript:alert(1)'}},now);
  assert.equal(bad.actionURL,null);
  const stale=detailModel(event('patwo-tainan-luck-too-2027'),new Date('2026-12-16T10:00:00+08:00'));
- assert.equal(stale.actionLabel,'確認官方招募資訊 ↗');
+ assert.equal(stale.actionLabel,'查看報名入口 ↗');
 });

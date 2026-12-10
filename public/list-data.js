@@ -8,9 +8,9 @@ export function listingFee(event){
  const min=dailyMin(event),full=feeText(event);
  return {main:full,daily:min,comparison:min===null?'不納入每日攤費排序比較':'排序依據：'+money(min)+'／日'};
 }
-export function filterRows(params,labels,statusLabels){
+export function filterRows(params,labels,statusLabels,defaultStatus='open'){
  const keys={q:'關鍵字',region:'地區',city:'縣市',category:'活動類型',eligible:'可報名品類',status:'狀態',from:'起日',to:'迄日',fee:'攤費',max:'每日預算',days:'營業日數'};
- return [...params].filter(([k,v])=>keys[k]&&v&&!(k==='status'&&v==='open')&&!(k==='max'&&params.get('fee')!=='budget')).map(([key,value])=>{
+ return [...params].filter(([k,v])=>keys[k]&&v&&!(k==='status'&&v===defaultStatus)&&!(k==='max'&&params.get('fee')!=='budget')).map(([key,value])=>{
  let label=value;
  if(key==='region')label=labels.regions[value]||value;
  if(key==='category'||key==='eligible')label=labels.categories[value]||value;
@@ -21,9 +21,9 @@ export function filterRows(params,labels,statusLabels){
  return {key,value,text:keys[key]+'：'+label};
  });
 }
-export function draftParams(entries,current){
+export function draftParams(entries,current,defaultStatus='open'){
  const next=new URLSearchParams();
- for(const [k,v] of entries)if(String(v).trim()&&!(k==='status'&&v==='open'))next.append(k,String(v).trim());
+ for(const [k,v] of entries)if(String(v).trim()&&!(k==='status'&&v===defaultStatus))next.append(k,String(v).trim());
  if(next.get('fee')!=='budget')next.delete('max');
  for(const k of ['sort','view'])if(current.get(k))next.set(k,current.get(k));
  return next;

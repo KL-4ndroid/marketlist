@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {publicSnapshot,filterEvents,matchesSession,sessionState,eventState,nextDeadline,publicSessionDay,todayTW} from '../../public/data.js';
 import {digest} from '../intake/engine.mjs';
+import {RISK_POLICY,RISK_REVISION} from '../intake/risk-policy.mjs';
 
 const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj||{},k)).map(k=>[k,obj[k]]));
 const scalar=v=>v===null||['string','number','boolean'].includes(typeof v);
@@ -16,7 +17,7 @@ function publicEvent(e){
  sessions:e.sessions.map(s=>fields(s,sessionFields)),
  application:{...fields(e.application,['status','url','method','loginProvider','deadlineType','deadlineDate','deadlineAt','waitlistFrom','eligibilityNote','checkedOn','evidence','notes']),eligibleCategories:strings(e.application.eligibleCategories)},
  fees:{...fields(e.fees,['currency','visibility','depositTwd','depositRefundable','mandatoryExtraFees','notes']),options:e.fees.options.map(o=>fields(o,['label','amountTwd','unit']))},
- sources:e.sources.map(s=>fields(s,['kind','url']))};
+ sources:e.sources.map(s=>fields(s,['kind','url','recruitmentSummary']))};
 }
 export function buildPublicView(state,now=new Date()){
  const d=publicSnapshot(state.current,now);
@@ -70,7 +71,12 @@ export async function servePublic(req,res,url,store,now){
  const state=await store.read(),view=buildPublicView(state,now),{snapshot:d,metadata}=view,p=url.searchParams;
  const ok=body=>send(req,res,200,body,metadata),bad=()=>send(req,res,400,{error:'invalid_query'});
  if(path==='/api/v1/snapshot')ok(d);
- else if(path==='/api/v1/summary')ok({...metadata,coverage:d.coverage});
+ else if(path==='/api/v1/summary'){
+  const env=process.env;
+  const dev=env.VERCEL_ENV==='preview'&&env.SUPABASE_URL?.replace(/\/$/,'')==='https://cfmheaxlhyelkedafmul.supabase.co'&&
+   env.MARKET_REMOTE_INTAKE==='true'&&env.INTAKE_AUTO_PUBLISH==='true'&&env.INTAKE_AUTO_POLICY===RISK_POLICY;
+  ok({...metadata,coverage:d.coverage,...(dev?{senderTarget:'dev-preview',intakeRevision:RISK_REVISION}:{})});
+ }
  else if(path==='/api/v1/updates')ok({...metadata,items:updates(state,view,now)});
  else if(match){
   const e=d.events.find(x=>x.id===match[1]);
