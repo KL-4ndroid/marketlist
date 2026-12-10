@@ -1,38 +1,16 @@
-name: MARKET DAYS production backup
+name: MARKET DAYS production backup (retired)
 
 on:
-  schedule:
-    - cron: '35 20 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: market-days-production-backup
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  backup:
-    if: github.repository == 'KL-4ndroid/marketlist' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.MARKET_BACKUP_SCHEDULE_ENABLED == 'true')
-    environment: market-prod-backup
+  retired:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-      - name: Install rclone
+      - name: Retired backup destination
         run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install --no-install-recommends rclone
-      - name: Export, restore and verify private Drive copy
-        env:
-          MARKET_PROD_DB_PASSWORD: ${{ secrets.MARKET_PROD_DB_PASSWORD }}
-          MARKET_BACKUP_RCLONE_CONFIG: ${{ secrets.MARKET_BACKUP_RCLONE_CONFIG }}
-        run: bash scripts/market-backup/backup.sh
-      - name: Report failure
-        if: failure()
-        run: |
-          echo '::error::MARKET DAYS backup failed. Verify credentials, database health and Drive capacity using the backup runbook.'
-          echo 'Backup failed. Follow the MARKET DAYS backup runbook and rerun after correcting the cause.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'This public-repository backup workflow is retired. Use the dedicated private backup repository only.'
+          echo 'No credentials, database export, or upload were used.' >> "$GITHUB_STEP_SUMMARY"
