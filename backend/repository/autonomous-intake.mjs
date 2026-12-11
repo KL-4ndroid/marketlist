@@ -11,10 +11,12 @@ const version=v=>typeof v==='string'&&/^[1-9][0-9]{0,18}$/.test(v)&&BigInt(v)<=9
 const same=(a,b)=>a&&b&&digest(a)===digest(b);
 const official=new Set(['organizer_announcement','organizer_platform_listing','organizer_form']);
 const supported=new Set(['organizer_status','platform_accepting_applications','form_accepting_responses']);
-export function autonomousTarget(env){
+export function autonomousTarget(env,{write=true}={}){
  const target=env.MARKET_AUTONOMOUS_TARGET,t=Object.hasOwn(targets,target)?targets[target]:null;
- if(env.MARKET_AUTONOMOUS_V10!=='1'||env.MARKET_REMOTE_INTAKE!=='true'||env.INTAKE_AUTO_POLICY!==RISK_POLICY||
-    env.INTAKE_AUTO_PUBLISH!=='true'||!t||env.VERCEL_ENV!==t[0]||env.SUPABASE_URL!==t[1])fail(503,'autonomous_intake_disabled');
+ const active=env.MARKET_AUTONOMOUS_V10==='1'&&env.MARKET_REMOTE_INTAKE==='true'&&env.INTAKE_AUTO_PUBLISH==='true';
+ const commissioning=env.MARKET_AUTONOMOUS_V10==='commission'&&env.INTAKE_AUTO_PUBLISH==='false';
+ if((write?!active:!active&&!commissioning)||env.MARKET_DATA_BACKEND!=='supabase'||env.INTAKE_AUTO_POLICY!==RISK_POLICY||
+    !t||env.VERCEL_ENV!==t[0]||env.SUPABASE_URL!==t[1])fail(503,'autonomous_intake_disabled');
  return target;
 }
 function baseline(bundle){
@@ -24,8 +26,8 @@ function baseline(bundle){
  return {baseVersion:bundle.versionId,baseEpoch:bundle.epoch,baseHash:digest(bundle.current)};
 }
 export async function readAutonomousBase({env,rpc}){
- const target=autonomousTarget(env),bundle=await rpc('market_read_bundle'),binding=baseline(bundle);
- return {contract:AUTONOMOUS_CONTRACT,target,...binding,snapshot:bundle.current};
+ const target=autonomousTarget(env,{write:false}),bundle=await rpc('market_read_bundle'),binding=baseline(bundle);
+ return {contract:AUTONOMOUS_CONTRACT,target,autonomyMode:env.MARKET_AUTONOMOUS_V10==='commission'?'commission':'active',...binding,snapshot:bundle.current};
 }
 function checkProof(envelope,result,now){
  const {candidate,evidence,binding}=envelope;
