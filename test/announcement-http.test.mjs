@@ -55,7 +55,7 @@ async function withServer(fn, options = {}) {
   await once(server, 'listening');
   const root = 'http://127.0.0.1:' + server.address().port;
   const call = async (mode, { path = route, method = 'POST', token = receiver, type = 'application/json', raw = JSON.stringify(candidate) } = {}) => {
-    const headers = {};
+    const headers = { Connection: 'close' };
     if (mode !== undefined) headers[header] = mode;
     if (token !== null) headers.Authorization = 'Bearer ' + token;
     if (type !== null) headers['Content-Type'] = type;

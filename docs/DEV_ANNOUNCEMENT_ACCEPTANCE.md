@@ -22,3 +22,7 @@
 - 經過操作員確認的草稿仍使用 010 諸項檢查。發布交易核對 provenance 與候選／提案雜湊，接著重用 011 核對版本、投影和原子更新，同一交易延續可信原始綁定。退回 v1.0 後舊 epoch 失效。重啟收件與重新綁定須重新確認。
 - 012 僅置於候選資料夾，未進一般 schema bundle。線上保留預審仍為 `review_only`、`receipt=null`、`confirmation=null`。DEV 011、012 套用與公開 v1.1 尚未核准。
 - 核准前需選定維運者、確認資料保留策略及現行私人 DEV 基準，審核原始 hash。先保留 010 鎖，核對已找到的現行 GAS 原始碼及 checkpoint。再按 011、012 的相依性安排隔離寫入／發布及回退演練。GAS 持久 receipt、GAS retry 與狀態輪詢、私人 Drive 原子交接及排程都須有獨立 DEV 實測證據。正式契約與正式站另行核准。
+
+## DEV Sender 實證
+
+既有 Apps Script 專案保留一個 runMarketDays 時間驅動觸發器。新增的手動探針來源保存在 backend/gas/AnnouncementPreviewDev.gs，沿用既有 DEV 身分、Drive 唯讀範圍與受保護 Preview。實跑得到 ANNOUNCEMENT_DEV_GET_VERIFIED，其後實跑預審入口得到 ANNOUNCEMENT_DEV_NO_COMPLETE_HANDOFF。沒有發送 POST，原有排程入口與 checkpoint 未改。最近一次全量測試曾遇 loopback HTTP socket 連線錯誤，停用短命 fixture 的 socket 重用後，兩組 HTTP 13/13 及完整清單 230/230 通過。
