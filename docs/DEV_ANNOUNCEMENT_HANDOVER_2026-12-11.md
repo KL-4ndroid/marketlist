@@ -26,3 +26,11 @@ Vercel alias API 已核對 marketlist-git-feat-market-days-v11-announced-dev-mil
 5. 完成前不動既有排程、不切 PROD、不新增付費資源。Production 另行授權。
 
 本文件不含私人 Drive IDs、OAuth、Bearer、Supabase secret、原始候選 JSON。
+
+## 13:38 後的獨立開發
+
+- 新增 backend/gas/AnnouncementPinnedHandoffDev.gs：獨立 v1.1 讀取器，既有 GAS 函式及排程不變。支援操作者明確 pin（report ID + raw SHA-256）以及唯讀每日發現（私人資料夾、當日 dev-v11 命名、唯一 report、Drive sha256Checksum、完整 listing）；非完整、重複、跨日期、錯誤 hash／父資料夾、錯誤版本或 proposal binding 均拒絕。使用 ScriptLock 避免同時執行，不註冊 trigger，不寫 receipt、不更新基準。仍固定歷史 version/epoch 11/11 的受控預審，基準變更需重新核准。
+- 實際 Google Drive metadata readback：原 DEV 資料夾 shared=false，單一 owner；當日 report 有 SHA-256，與本機原始 bytes 一致。未修改私人檔案。
+- Node 22.16.0：11 項新 reader/discovery 測試及先前 5 項 sender binding 測試，16/16 通過。GitHub blobs 分別 2722ebe2df160d74904fe15b67e0f7d1ceefe8b6、b9b2762595328ea6e7f242ae4eb31bf36d8d8bf7，與本機測試副本一致。另以原始 12/11 三件式交付 bytes、模擬 Drive API metadata 和原預審回應測試每日入口及鎖釋放，通過。不是新雲端 POST 或完整 CI。
+- Browser connector 實際讀到現行 GAS 專案已儲存狀態、四個 GS/manifest 檔案及 13:37:57 成功記錄；無編輯/點擊或 Apps Script API 執行工具。已備妥私人單檔安裝包，沿用成功 Origin，僅新增一個非秘密的 DEV folder 設定，需一次人工貼入與手動執行 verifyMarketDaysDailyHandoffToday。安裝包包含私人資料夾 ID，不提交 GitHub。尚未安裝／雲端驗收，不建立觸發器。
+- 每日發現只用於 review_only；Drive 自身 checksum 不是獨立研究授權。未來持久收件需要獨立授權、權威引擎與原子提交／回復測試。未核准寫入或發布不轉移 receipt 或 checkpoint。
