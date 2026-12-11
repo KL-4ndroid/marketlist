@@ -2,6 +2,8 @@ import { digest } from '../intake/engine.mjs';
 import { prepareRetainedAnnouncementDraft } from '../intake/retained-announcement-draft.mjs';
 import { DEV_RETAINED_BASE } from '../intake/retained-review-policy.mjs';
 
+const validDraftId = v => typeof v === 'string' && /^[1-9][0-9]{0,18}$/.test(v) && BigInt(v) <= 9223372036854775807n;
+
 // Operator candidate only. No credentials, HTTP route or implicit database connection.
 export function planRetainedRelease(bundle, binding, candidate, now = new Date(), approvedOrigin = DEV_RETAINED_BASE) {
  const { versionId, epoch, baseHash, original, retained } = binding;
@@ -47,11 +49,61 @@ export async function stageRetainedRelease({ query, candidate, now = new Date(),
   retention: plan.retention,
   draft: { stageEligible: true, held: plan.held, blockers: [], applied: plan.applied, confirmation: plan.confirmation }
  };
- const { rows: staged } = await query(`
-  select market_private.stage_validated_snapshot(
-   $1::jsonb,$2::jsonb,$3,$4,$5::bigint,$6::bigint,'announcement_dev_preflight',$7::jsonb
-  )::text as "draftId"
- `, [JSON.stringify(candidate), JSON.stringify(plan.proposed), plan.candidateHash, plan.proposalHash,
-       binding.versionId, binding.epoch, JSON.stringify(report)]);
- return { ...plan, draftId: staged[0].draftId, writes: true, publishable: false };
+ const args = [JSON.stringify(candidate), JSON.stringify(plan.proposed), plan.candidateHash, plan.proposalHash,
+       binding.versionId, binding.epoch, JSON.stringify(report)];
+ // Reconcile only an exact, unpurged draft bound to the still-current baseline.
+ // A matching digest alone is insufficient: verify both payloads and review report.
+ const reconcile = async () => {
+  const { rows: matches } = await query(`
+   select d.id::text as "draftId"
+   from market_private.snapshot_versions d
+   join market_private.import_batches b on b.id=d.batch_id
+   join public.market_snapshot p on p.singleton and p.version_id=d.parent_version_id
+   join market_private.publication_history h on h.id=(select max(id) from market_private.publication_history)
+     and h.version_id=p.version_id
+   join market_private.announcement_retention_bindings a on a.version_id=p.version_id and a.publication_epoch=h.id
+   where b.payload=$1::jsonb and d.payload=$2::jsonb
+    and b.content_sha256=$3 and d.content_sha256=$4
+    and p.version_id=$5::bigint and h.id=$6::bigint
+    and b.review_report=$7::jsonb
+    and d.schema_version='1.1.0' and d.review_state='draft'
+    and b.source_label='announcement_dev_preflight' and b.state='validated'
+    and b.purged_at is null and d.purged_at is null
+    and a.content_sha256=$7::jsonb#>>'{draft,confirmation,baseHash}'
+    and a.event_hashes=$7::jsonb#>'{retention,retained}'
+    and a.original_version_id::text=$7::jsonb#>>'{retention,versionId}'
+    and a.original_epoch::text=$7::jsonb#>>'{retention,epoch}'
+    and a.original_sha256=$7::jsonb#>>'{retention,baseHash}'
+  `, args);
+  if (!Array.isArray(matches) || matches.length > 1) throw Error('ambiguous retained draft receipt');
+  if (!matches.length) return null;
+  const id = matches[0]?.draftId;
+  if (!validDraftId(id)) throw Error('invalid retained draft receipt');
+  return id;
+ };
+ const result = (draftId, duplicate) => ({ ...plan, draftId, writes: !duplicate, duplicate, publishable: false, published: false });
+ const existing = await reconcile();
+ if (existing) return result(existing, true);
+ // Do not blindly retry a write after a transport failure. Query authoritative
+ // state once; only report success when the exact draft is confirmed.
+ let draftId;
+ try {
+  const { rows: staged } = await query(`
+   select market_private.stage_validated_snapshot(
+    $1::jsonb,$2::jsonb,$3,$4,$5::bigint,$6::bigint,'announcement_dev_preflight',$7::jsonb
+   )::text as "draftId"
+  `, args);
+  if (!Array.isArray(staged) || staged.length !== 1 || !validDraftId(staged[0]?.draftId)) {
+   throw Error('invalid retained draft receipt');
+  }
+  draftId = staged[0].draftId;
+ } catch (cause) {
+  let recovered;
+  try { recovered = await reconcile(); } catch {
+   throw Error('retained draft outcome unconfirmed; stop and inspect authoritative state');
+  }
+  if (recovered) return result(recovered, true);
+  throw Error('retained draft outcome unconfirmed; stop and inspect authoritative state', { cause });
+ }
+ return result(draftId, false);
 }
