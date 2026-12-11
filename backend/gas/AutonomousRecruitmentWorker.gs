@@ -198,11 +198,75 @@ function mdAutoDeps_(store,cfg){
   status:id=>mdAutoApi_(cfg,'/api/v1/imports/'+id+'/status','get'),
   post:doc=>mdAutoApi_(cfg,'/api/v1/imports','post',doc)};
 }
+// Private, bounded daily heartbeat. Never serialize configuration, raw responses,
+// stack traces, source URLs or tokens. The publication path is unchanged.
+function mdAutoHealthError_(e){
+ const value=String(e?.message||'');
+ return /^AUTO_V10_[A-Z0-9_]{1,100}$/.test(value)?value:'AUTO_V10_UNCLASSIFIED_ERROR';
+}
+function mdAutoHealthDoc_(target,day,started,finished,base,stage,error){
+ const validTarget=Object.prototype.hasOwnProperty.call(MD_AUTO_V10_ORIGINS,target);
+ mdCheck(validTarget&&/^\d{4}-\d{2}-\d{2}$/.test(day),'AUTO_V10_HEALTH_TARGET');
+ return {schema:'market-days-worker-health-v1',target,date:day,startedAt:started,finishedAt:finished,
+  mode:['commission','active'].includes(base?.autonomyMode)?base.autonomyMode:null,
+  baseVersion:mdAutoVersion_(base?.baseVersion)?base.baseVersion:null,
+  baseEpoch:mdAutoVersion_(base?.baseEpoch)?base.baseEpoch:null,
+  baseHash:mdAutoHash_(base?.baseHash)?base.baseHash:null,
+  stage:typeof stage==='string'&&/^AUTO_V10_[A-Z0-9_]{1,100}$/.test(stage)?stage:'AUTO_V10_UNCLASSIFIED_STAGE',
+  error:error?mdAutoHealthError_(error):null};
+}
+function mdAutoSaveHealth_(cfg,doc){
+ // Only this worker-owned daily health file may be replaced. All candidate,
+ // report, evidence and approved base files remain append-only.
+ const name='worker-health-'+cfg.target+'-'+doc.date+'.json';
+ const raw=JSON.stringify(doc),bytes=mdAutoBytes_(raw),sha=mdAutoSha_(bytes);
+ mdCheck(doc.schema==='market-days-worker-health-v1'&&doc.target===cfg.target&&bytes.length<=8192,'AUTO_V10_HEALTH_CONTRACT');
+ const matches=mdAutoList_(cfg,"name = '"+name+"'");
+ mdCheck(matches.length<=1,'AUTO_V10_HEALTH_DUPLICATE');
+ let id;
+ if(matches.length){
+  const m=matches[0];
+  const prior=mdAutoRead_(cfg,m.id,name,m.sha256Checksum,Number(m.size),8192);
+  mdCheck(prior?.schema===doc.schema&&prior.target===doc.target&&prior.date===doc.date,'AUTO_V10_HEALTH_FILE_CONFLICT');
+  // Do not replace a newer result if a clock discrepancy is detected.
+  mdCheck(typeof prior.finishedAt==='string'&&prior.finishedAt<=doc.finishedAt,'AUTO_V10_HEALTH_CLOCK');
+  const r=UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/'+m.id+'?uploadType=media&fields=id',{
+   method:'patch',headers:{Authorization:'Bearer '+cfg.oauth},contentType:'application/json; charset=UTF-8',
+   payload:raw,muteHttpExceptions:true,followRedirects:false});
+  mdCheck(r.getResponseCode()===200,'AUTO_V10_HEALTH_UPDATE_HTTP_'+r.getResponseCode());
+  id=JSON.parse(r.getContentText()).id;
+  mdCheck(id===m.id,'AUTO_V10_HEALTH_ID');
+ }else{
+  const boundary='md_health_'+Utilities.getUuid().replace(/-/g,'');
+  const payload='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,mimeType:'application/json',parents:[cfg.folder]})+
+   '\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+raw+'\r\n--'+boundary+'--\r\n';
+  const r=UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'post',
+   headers:{Authorization:'Bearer '+cfg.oauth},contentType:'multipart/related; boundary='+boundary,payload,
+   muteHttpExceptions:true,followRedirects:false});
+  mdCheck([200,201].includes(r.getResponseCode()),'AUTO_V10_HEALTH_CREATE_HTTP_'+r.getResponseCode());
+  id=JSON.parse(r.getContentText()).id;
+ }
+ mdAutoRead_(cfg,id,name,sha,bytes.length,8192);
+ return id;
+}
+function mdAutoRunObserved_(deps,day,target,save,clock=()=>new Date().toISOString()){
+ const started=clock();let base=null,stage='AUTO_V10_RUN_FAILED',failure=null;
+ try{
+  stage=mdAutoRun_({...deps,refresh:()=>{base=deps.refresh();return base}},day,target);
+  return stage;
+ }catch(e){failure=e;throw e}
+ finally{
+  // Best-effort telemetry must not replace the original error, change a receipt,
+  // or cause the sender to retry a completed publication.
+  try{save(mdAutoHealthDoc_(target,day,started,clock(),base,stage,failure))}
+  catch(e){console.warn(JSON.stringify({stage:'AUTO_V10_HEALTH_WRITE_FAILED',error:mdAutoHealthError_(e)}))}
+ }
+}
 function runMarketDaysAutonomousV10(){
  return mdAutoWithLock_(()=>{
   const store=PropertiesService.getScriptProperties(),cfg=mdAutoConfig_(store);
   mdAutoFolder_(cfg);
-  return mdAutoRun_(mdAutoDeps_(store,cfg),Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd'),cfg.target);
+  return mdAutoRunObserved_(mdAutoDeps_(store,cfg),Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd'),cfg.target,doc=>mdAutoSaveHealth_(cfg,doc));
  });
 }
 function installMarketDaysAutonomousV10(){
