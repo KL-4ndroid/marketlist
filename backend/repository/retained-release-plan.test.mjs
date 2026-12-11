@@ -47,16 +47,16 @@ test('operator preview never writes or looks up a receipt',async()=>{
 });
 test('confirmed new draft is staged once and not published',async()=>{
  const h=harness(),p=await h.preview();h.calls.length=0;
- const d=await h.run(p.confirmation);assert.equal(d.draftId,'15');assert.equal(d.writes,true);assert.equal(d.duplicate,false);assert.equal(d.published,false);assert.deepEqual(h.calls,['base','reconcile','stage']);
+ const d=await h.run(p.confirmation);assert.equal(d.draftId,'15');assert.equal(d.writes,true);assert.equal(d.duplicate,false);assert.equal(d.receiptStatus,'created');assert.equal(d.published,false);assert.deepEqual(h.calls,['base','reconcile','stage']);
 });
 test('matching existing draft returns receipt without a second write',async()=>{
  const h=harness({existing:'15'}),p=await h.preview();h.calls.length=0;
- const d=await h.run(p.confirmation);assert.equal(d.draftId,'15');assert.equal(d.writes,false);assert.equal(d.duplicate,true);assert.deepEqual(h.calls,['base','reconcile']);
+ const d=await h.run(p.confirmation);assert.equal(d.draftId,'15');assert.equal(d.writes,false);assert.equal(d.duplicate,true);assert.equal(d.receiptStatus,'existing');assert.deepEqual(h.calls,['base','reconcile']);
 });
 test('lost or malformed stage response reconciles once without blindly retrying',async()=>{
  for(const write of ['error','malformed']){
   const h=harness({write,recover:'15'}),p=await h.preview();h.calls.length=0;
-  const d=await h.run(p.confirmation);assert.equal(d.draftId,'15');assert.equal(d.writes,false);assert.equal(d.duplicate,true);assert.deepEqual(h.calls,['base','reconcile','stage','reconcile']);
+  const d=await h.run(p.confirmation);assert.equal(d.draftId,'15');assert.equal(d.writes,null);assert.equal(d.duplicate,null);assert.equal(d.receiptStatus,'reconciled_after_attempt');assert.deepEqual(h.calls,['base','reconcile','stage','reconcile']);
  }
 });
 test('uncertain outcome without exact receipt stays unconfirmed',async()=>{
