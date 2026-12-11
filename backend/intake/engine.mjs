@@ -10,6 +10,13 @@ const str=v=>typeof v==='string'&&v.trim().length>0;
 const money=v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<1e10&&Math.abs(v*100-Math.round(v*100))<1e-6);
 const optionalDay=v=>v===null||day(v),optionalInstant=v=>v===null||instant(v);
 export function validateCandidate(d,{allowEmpty=false}={}){
+ return validateCandidateShape(d,allowEmpty,false);
+}
+// Only for explicit historical-baseline migration review, never ordinary intake.
+export function validateRetainedLegacyBaseline(d,{allowEmpty=false}={}){
+ return validateCandidateShape(d,allowEmpty,true);
+}
+function validateCandidateShape(d,allowEmpty,historicalReview){
  validateSnapshot(d);
  required(d.timezone==='Asia/Taipei'&&d.locale==='zh-TW','必須使用台灣時區及繁體中文資料契約');
  required(allowEmpty||d.events.length>0,'空白候選檔不能作為更新');
@@ -18,7 +25,8 @@ export function validateCandidate(d,{allowEmpty=false}={}){
   required(str(e.name)&&str(e.organizer)&&str(e.location.city)&&Object.hasOwn(d.labels.regions,e.location.region)&&e.startsOn<=e.endsOn,p+'：活動基本欄位錯誤');
   required(e.categories.every(k=>Object.hasOwn(d.labels.categories,k))&&Array.isArray(a.eligibleCategories)&&a.eligibleCategories.every(k=>Object.hasOwn(d.labels.categories,k)),p+'：未知商品或活動品類');
   required(['open','waitlist','closed','unverified','cancelled','full','upcoming'].includes(a.status)&&Object.hasOwn(d.labels.deadlineTypes,a.deadlineType),p+'：招募狀態或期限類型錯誤');
-  required(day(a.checkedOn)&&a.checkedOn<=d.asOfDate&&optionalDay(a.deadlineDate)&&optionalDay(a.waitlistFrom)&&optionalInstant(a.deadlineAt),p+'：查核日期或期限格式錯誤');
+  const historicalUnknown=historicalReview&&a.status==='unverified'&&a.checkedOn===null&&a.evidence===null&&a.deadlineType==='unpublished'&&a.deadlineDate===null&&a.deadlineAt===null&&a.waitlistFrom===null&&e.sessions.every(s=>s.applicationDeadlineAt===null&&s.availability==='not_reported');
+  required((historicalUnknown||(day(a.checkedOn)&&a.checkedOn<=d.asOfDate))&&optionalDay(a.deadlineDate)&&optionalDay(a.waitlistFrom)&&optionalInstant(a.deadlineAt),p+'：查核日期或期限格式錯誤');
   required(a.deadlineType!=='date'||(day(a.deadlineDate)&&a.deadlineAt===null),p+'：日期型期限不得補時刻');
   required(a.deadlineType!=='date_time'||instant(a.deadlineAt),p+'：缺少截止時刻或時區');
   required(a.url===null||!!safeURL(a.url),p+'：報名網址錯誤');
