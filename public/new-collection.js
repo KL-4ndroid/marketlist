@@ -20,7 +20,7 @@ export function publicCollectionMetadata(meta,events,now=new Date()){
 }
 export function newBadge(meta,kind,id,now=new Date()){
  const until=collectionUntil(meta,kind,id,now);
- return until===null?'': ' <span class="new-collection-badge" data-new-until="'+until+'" aria-label="'+(kind==='events'?'新收錄市集':'新收錄場次')+'">NEW</span>';
+ return until===null?'': ' <span class="new-collection-badge" data-new-until="'+until+'"><span aria-hidden="true">NEW</span><span class="new-collection-sr">'+(kind==='events'?'新收錄市集':'新收錄場次')+'</span></span>';
 }
 export function newCardAttr(meta,kind,id,now=new Date()){
  const until=collectionUntil(meta,kind,id,now);
@@ -30,4 +30,17 @@ export function expireCollectionMarks(root,now=new Date()){
  const time=+now;
  for(const el of root.querySelectorAll('[data-new-until]'))if(Number(el.dataset.newUntil)<=time)el.remove();
  for(const el of root.querySelectorAll('[data-new-card-until]'))if(Number(el.dataset.newCardUntil)<=time)el.removeAttribute('data-new-card-until');
+}
+
+const escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// A new session on an old event is not a new event. Keep the indicator
+// next to its actual date, visible without opening the card's disclosure.
+export function newSessionSummary(meta,event,sessions=event.sessions,now=new Date()){
+ if(collectionUntil(meta,'events',event.id,now)!==null)return '';
+ return sessions.flatMap(s=>{
+  const until=collectionUntil(meta,'sessions',s.id,now);
+  if(until===null)return [];
+  const date=s.date.replaceAll('-','/'),time=s.startTime?' '+s.startTime:'';
+  return ['<small class="new-session-summary" data-new-until="'+until+'">'+escapeText(date+time)+' '+newBadge(meta,'sessions',s.id,now)+'</small>'];
+ }).join('');
 }
