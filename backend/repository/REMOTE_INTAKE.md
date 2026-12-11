@@ -30,3 +30,11 @@ curl --fail-with-body "$MARKET_ORIGIN/api/v1/imports" \
 
 ## 驗收
 新增隔離 PostgreSQL 005 與 HTTP mock 測試。實際 Supabase Data API、Vercel routing、正式管理者認證及排程傳輸仍待驗收；不驗證 Vercel 部署。
+
+## v1.1 DEV 活動預告交付預審（尚未啟用）
+
+沿用 POST /api/v1/imports 及既有接收權杖；ChatGPT 維持 RESEARCH_ONLY，GAS 才能依獨立授權發送。候選 schemaVersion 必須為 1.1.0，並明確帶 X-Intake-Preview: announcement-v1.1。伺服器僅在 MARKET_ANNOUNCEMENT_PREFLIGHT=1、VERCEL_ENV=preview 且 SUPABASE_URL 精確等於已核准 DEV origin 時接受預審。未啟用或錯誤目標 503；不相容標頭／契約 422；缺基準或已發布基準不合契約 409。任何帶預審標頭的舊版候選不得落入既有自動發布路徑。
+
+HTTP 200 的 mode=preview、outcome=review_only、writes=false、published=false、receipt=null 表示唯讀預審，不能歸檔為已收件／發布或更新核准基準。stageEligible 只表示草稿可進下一步審查；confirmation 綁定 baseVersion、baseEpoch、baseHash、candidateHash、proposalHash。不可使用舊確認重送到變更後的基準。GAS 遇到 409 announcement_baseline_invalid 應停止並保留原候選及檢查點，不反覆重試或補造查核日期。預審無持久化收件，不能假稱具有無人值守交付或持久去重能力。
+
+2026-12-11 實際查核：DEV 已發布版本與私人 Drive 核准基準 canonical SHA-256 一致，42 活動、117 場次，schema 1.0.0；其中 7 筆 unverified 的 application.checkedOn=null，不符合現行 validateCandidate。已用真實基準在本機重現 409，未修改資料。須逐筆依可追溯招募來源修復或進行明確版本化契約遷移，不得以快照日期冒充招募查核日，不得移除既有活動 ID 或自動降級安全規則。新版 GAS 實際送件及部署設定尚未啟用；原正式流程、發布鎖維持不變。
