@@ -1,6 +1,6 @@
 // Versioned remote-only autonomous policy. Source labels are claims, not independent proof.
 // Deterministic plan: use candidate date for event eligibility; real clock gates automatic publication.
-import {digest,prepareImport,validateCandidate} from './engine.mjs';
+import {digest,prepareImport,prepareBoundRetainedImport,validateCandidate,validateRetainedLegacyBaseline} from './engine.mjs';
 import {publicSnapshot,todayTW,isPublicSession} from '../../public/data.js';
 export const RISK_POLICY='risk-v1';
 const officialKinds=new Set(['organizer_announcement','organizer_platform_listing','organizer_form']);
@@ -30,9 +30,12 @@ function eventRisk(e,old,asOf){
  }
  return reasons;
 }
-export function prepareRiskImport(base,candidate){
- validateCandidate(base,{allowEmpty:true});validateCandidate(candidate);
- const full=prepareImport(base,candidate),old=new Map(base.events.map(e=>[e.id,e])),applied=new Set(full.report.applied),isolated=new Map(full.report.held.map(x=>[x.id,[...x.reasons]]));
+export function prepareRiskImport(base,candidate){return prepareRiskImportInternal(base,candidate,false)}
+export function prepareBoundRetainedRiskImport(base,candidate){return prepareRiskImportInternal(base,candidate,true)}
+function prepareRiskImportInternal(base,candidate,retained){
+ (retained?validateRetainedLegacyBaseline:validateCandidate)(base,{allowEmpty:true});validateCandidate(candidate);
+ const prepare=retained?prepareBoundRetainedImport:prepareImport;
+ const full=prepare(base,candidate),old=new Map(base.events.map(e=>[e.id,e])),applied=new Set(full.report.applied),isolated=new Map(full.report.held.map(x=>[x.id,[...x.reasons]]));
  for(const e of candidate.events){
   if(!applied.has(e.id))continue;
   const reasons=eventRisk(e,old.get(e.id),candidate.asOfDate);
@@ -42,7 +45,7 @@ export function prepareRiskImport(base,candidate){
  // Keep the original candidate intact in storage. Selected events alone are merged.
  let result;
  while(filtered.events.length){
-  result=prepareImport(base,filtered);
+  result=prepare(base,filtered);
   if(!result.report.held.length)break;
   for(const h of result.report.held)isolated.set(h.id,h.reasons);
   filtered.events=filtered.events.filter(e=>!isolated.has(e.id));
