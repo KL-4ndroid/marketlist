@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {migrateAnnouncementBase,validateAnnouncementSnapshot,planAnnouncementReview} from './announcement-review.mjs';
+// Synthetic data only; this spy checks the legacy validation boundary, not the full legacy engine.
+const day='2026-12-11';
+const labels={regions:{south:'南部'},categories:{craft:'手作'},statuses:{open:'招募中'},verification:{organizer_status:'招募證據'},deadlineTypes:{unpublished:'未公布'},feeVisibility:{unpublished:'未公布',published:'已公布'}};
+const legacy=(s,opts)=>{assert.equal(s.schemaVersion,'1.0.0');assert.equal(s.labels.statuses.announced,undefined);assert.equal(opts.allowEmpty,true);assert.ok(s.events.every(e=>e.application.status!=='announced'));return s};
+const snapshot=(events=[],asOfDate=day)=>({schemaVersion:'1.0.0',locale:'zh-TW',timezone:'Asia/Taipei',asOfDate,labels:structuredClone(labels),coverage:{},events});
+const base=()=>migrateAnnouncementBase(snapshot(),legacy);
+function announced(id='event-1'){
+ return {id,name:'TEST ONLY',organizer:'TEST ONLY',categories:['craft'],location:{region:'south',city:'台南市',venue:'TEST ONLY'},startsOn:'2027-01-09',endsOn:'2027-01-09',announcement:{kind:'organizer_announcement',verification:'direct',url:'https://example.com/test-only',checkedOn:day,summary:'Test fixture only',marketBasis:'Test fixture only'},application:{status:'announced',url:null,checkedOn:null,evidence:null,deadlineDate:null,deadlineAt:null,waitlistFrom:null,method:null,loginProvider:null,deadlineType:'unpublished',eligibleCategories:[]},fees:{currency:'TWD',visibility:'unpublished',options:[],depositTwd:null,depositRefundable:null,mandatoryExtraFees:null},sources:[{kind:'organizer_announcement',url:'https://example.com/test-only'}],sessions:[{id:id+'-session',date:'2027-01-09',startTime:null,endTime:null,endDayOffset:0,applicationDeadlineAt:null,availability:'not_reported'}]};
+}
+const v11=(events=[],asOfDate=day)=>({...base(),events,asOfDate});
+const plan=(a,b)=>planAnnouncementReview(a,b,legacy);
+const has=(r,reason)=>assert.ok(r.held[0].reasons.includes(reason));
+test('migration preserves original and all legacy records',()=>{const e=announced();e.application.status='open';delete e.announcement;const original=snapshot([e]);const before=structuredClone(original);const migrated=migrateAnnouncementBase(original,legacy);assert.deepEqual(original,before);assert.deepEqual(migrated.events,original.events);assert.equal(migrated.schemaVersion,'1.1.0');assert.equal(migrated.labels.statuses.announced,'活動預告')});
+test('legacy validation is mandatory and errors propagate',()=>{assert.throws(()=>migrateAnnouncementBase(snapshot()),/validator/);assert.throws(()=>migrateAnnouncementBase(snapshot(),()=>{throw Error('legacy rejected')}),/legacy rejected/)});
+test('unversioned announced rejected',()=>{assert.throws(()=>migrateAnnouncementBase(snapshot([announced()]),()=>{}),/unversioned/)});
+test('migration is not silently repeated',()=>{assert.throws(()=>migrateAnnouncementBase(base(),legacy),/1.0.0/)});
+test('new announcement is review only; no writes or mutation',()=>{const a=base(),b=v11([announced()]),before=structuredClone(b);const r=plan(a,b);assert.deepEqual(r.review,[{id:'event-1',kind:'new_announcement'}]);assert.equal(r.publishable,false);assert.equal(r.writes,false);assert.deepEqual(b,before);assert.equal(a.events.length,0)});
+test('unchanged announcement is not an update',()=>{const e=announced();assert.deepEqual(plan(v11([e]),v11([structuredClone(e)])).unchanged,['event-1'])});
+test('missing events retained, never cancellation',()=>{const other=announced('other');other.name='Other';assert.deepEqual(plan(v11([announced()]),v11([other])).retainedMissing,['event-1'])});
+test('candidate cannot change labels',()=>{const b=v11([announced()]);b.labels.categories.food='Food';assert.throws(()=>plan(base(),b),/change labels/)});
+test('unknown schema rejected',()=>{assert.throws(()=>validateAnnouncementSnapshot(snapshot(),legacy),/schema/)});
+test('unknown category rejected',()=>{const e=announced();e.categories=['unknown'];assert.throws(()=>plan(base(),v11([e])),/unknown region/)});
+test('negative published fee rejected',()=>{const e=announced();e.fees.visibility='published';e.fees.options=[{label:'booth',unit:'per_day',amountTwd:-1}];assert.throws(()=>plan(base(),v11([e])),/invalid fee/)});
+test('duplicate event ID rejected',()=>{assert.throws(()=>plan(base(),v11([announced(),announced()])),/duplicate event/)});
+test('duplicate session ID across events rejected',()=>{const a=announced(),b=announced('other');b.sessions[0].id=a.sessions[0].id;assert.throws(()=>plan(base(),v11([a,b])),/duplicate session/)});
+test('candidate predates baseline',()=>{assert.throws(()=>plan(v11([], '2026-12-12'),v11([announced()])),/predates/)});
+test('stale check held',()=>{const e=announced();e.announcement.checkedOn='2026-12-10';has(plan(base(),v11([e])),'verification_not_current')});
+test('ended announcement held',()=>{const e=announced();e.startsOn=e.endsOn=e.sessions[0].date='2026-12-10';has(plan(base(),v11([e])),'event_already_ended')});
+test('same-day changed announcement held',()=>{const a=announced(),b=structuredClone(a);b.announcement.summary='Changed';has(plan(v11([a]),v11([b])),'same_day_change')});
+test('next-day announcement update allowed for review',()=>{const a=announced(),b=structuredClone(a);b.announcement.checkedOn='2026-12-12';const r=plan(v11([a]),v11([b],'2026-12-12'));assert.equal(r.review[0].kind,'announcement_update')});
+test('renamed event identity held',()=>{const a=announced(),b=structuredClone(a);b.name='Changed';has(plan(v11([a]),v11([b])),'identity_changed')});
+test('venue change held',()=>{const a=announced(),b=structuredClone(a);b.location.venue='Changed';has(plan(v11([a]),v11([b])),'venue_changed')});
+test('session ID replacement held',()=>{const a=announced(),b=structuredClone(a);b.sessions[0].id='replacement';has(plan(v11([a]),v11([b])),'missing_or_moved_session')});
+test('session date change held',()=>{const a=announced(),b=structuredClone(a);b.startsOn=b.endsOn=b.sessions[0].date='2027-01-10';has(plan(v11([a]),v11([b])),'session_date_changed')});
+test('same identity and date under new ID held',()=>{has(plan(v11([announced()]),v11([announced('different')])),'possible_id_change')});
+test('session owner conflict held',()=>{const a=announced(),b=announced('different');b.name='Different';b.sessions[0].id=a.sessions[0].id;has(plan(v11([a]),v11([b])),'session_owner_conflict')});
+test('recruitment transition retains ID but cannot bypass old risk policy',()=>{const a=announced(),b=structuredClone(a);b.application.status='open';b.application.checkedOn='2026-12-12';b.application.evidence='organizer_status';b.application.url='https://example.com/join';const r=plan(v11([a]),v11([b],'2026-12-12'));assert.deepEqual(r.held,[{id:a.id,reasons:['recruitment_transition_requires_existing_risk_review']}]);assert.equal(r.publishable,false)});
+test('recruitment downgrade requires review',()=>{const a=announced();a.application.status='open';a.application.checkedOn='2026-12-10';const b=announced();has(plan(v11([a]),v11([b])),'recruitment_downgrade_requires_review')});
+test('legacy-only candidate remains with existing policy',()=>{const e=announced();e.application.status='open';assert.deepEqual(plan(base(),v11([e])).legacyOnly,[e.id])});

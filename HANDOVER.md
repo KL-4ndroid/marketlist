@@ -84,3 +84,8 @@ API 模式建置不公開舊快照，開啟頁面定時重新取資料，失敗�
 ## 第二階段離站備份交接
 
 GitHub Actions 備份憑證、通知、復原及排程驗證見 backend/repository/hosted-maintenance/OFFSITE_BACKUP.md。切換 Vercel 正式網站前須完成受保護 DEV 驗收。
+
+
+## v1.1 活動預告 DEV 接續
+
+候選與驗收證據見 [DEV 集中驗收](docs/DEV_ANNOUNCEMENT_ACCEPTANCE.md)。使用者須另行核准資料契約與發布。現行 GAS 原始碼及私人 DEV 基準需有授權存取，DEV 持久化收件、私人基準交接及正式定時證據仍待完成。

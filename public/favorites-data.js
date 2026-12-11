@@ -1,10 +1,12 @@
 import {eventState,nextDeadline,todayTW,addDays,sessionState} from './data.js';
-export const STAGES=[['interested','有興趣'],['planning','準備報名'],['applied','已報名'],['confirmed','已錄取／確認出攤'],['completed','已完成出攤'],['declined','不參加']];
+export const STAGES=[['interested','有興趣'],['planning','預留日期／準備報名'],['applied','已報名'],['confirmed','已錄取／確認出攤'],['completed','已完成出攤'],['declined','不參加']];
 export const GROUPS=[['','未分類'],['priority','優先考慮'],['compare','比較中'],['later','日後參考']];
 export const STORAGE_KEY='market-days:planning:v1';
 export function normalizePlan(value){
  const v=value&&typeof value==='object'?value:{};
- return {stage:STAGES.some(([k])=>k===v.stage)?v.stage:'interested',group:GROUPS.some(([k])=>k===v.group)?v.group:'',note:typeof v.note==='string'?v.note.slice(0,500):''};
+ // A pre-release reserved value migrates to the existing v1 planning stage.
+ const stage=v.stage==='reserved'?'planning':v.stage;
+ return {stage:STAGES.some(([k])=>k===stage)?stage:'interested',group:GROUPS.some(([k])=>k===v.group)?v.group:'',note:typeof v.note==='string'?v.note.slice(0,500):''};
 }
 export function readPlans(raw){
  const out=new Map();try{const value=JSON.parse(raw||'[]');if(Array.isArray(value))for(const item of value){if(Array.isArray(item)&&typeof item[0]==='string')out.set(item[0],normalizePlan(item[1]))}}catch{}return out;

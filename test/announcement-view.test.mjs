@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {announcementRows,announcementHome,announcementDetail} from '../public/announcement-view.js';
+const now=new Date('2026-12-11T12:00:00+08:00');
+const event=(id,date,status='announced')=>({id,name:'<TEST>',organizer:'TEST',startsOn:date,endsOn:date,location:{city:'台南市',venue:'TEST'},sessions:[{id:id+'-s',date,startTime:null,endTime:null,endDayOffset:0,availability:'not_reported'}],application:{status},fees:{visibility:'unpublished',options:[]},announcement:{url:'https://example.com/test',checkedOn:'2026-12-11',summary:'<script>test</script>',marketBasis:'TEST ONLY'}});
+const helpers={favorite:()=>'<button>收藏</button>',href:e=>'/markets/'+e.id,back:{url:'/markets?status=announced',label:'返回市集列表'}};
+test('home hides empty and nonannouncement records',()=>{assert.equal(announcementHome({events:[]},now,helpers),'');assert.equal(announcementHome({events:[event('old','2026-12-10'),event('open','2027-01-09','open')]},now,helpers),'')});
+test('home orders actual dates and caps at five',()=>{const events=Array.from({length:7},(_,i)=>event('e'+i,'2027-01-0'+(7-i)));assert.deepEqual(announcementRows({events},now).map(r=>r.event.id),['e6','e5','e4','e3','e2'])});
+test('home preserves detail link, status, year and favorite control',()=>{const html=announcementHome({events:[event('e','2027-01-09')]},now,helpers);for(const text of ['未來市集預告','status=announced','/markets/e','2027','活動預告','收藏','&lt;TEST&gt;'])assert.ok(html.includes(text));assert.ok(!html.includes('<TEST>'))});
+test('detail shows announcement evidence and no application CTA',()=>{const html=announcementDetail(event('e','2027-01-09'),helpers);for(const text of ['查看主辦公告','尚未取得招募資訊','時間尚未取得','2026-12-11','https://example.com/test','&lt;script&gt;'])assert.ok(html.includes(text));assert.ok(!html.includes('官方報名'));assert.ok(!html.includes('<script>'))});
+test('missing or unsafe announcement URL has no CTA',()=>{const e=event('e','2027-01-09');e.announcement.url='javascript:alert(1)';const html=announcementDetail(e,helpers);assert.ok(!html.includes('查看主辦公告'));assert.ok(!html.includes('javascript:'));assert.ok(html.includes('目前無可用公告連結'))});

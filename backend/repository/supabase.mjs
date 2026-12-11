@@ -1,7 +1,7 @@
-import {validateSnapshot} from '../../public/data.js';
+import {validateSnapshot,validateDisplaySnapshot} from '../../public/data.js';
 import {digest} from '../intake/engine.mjs';
 // Only instantiated on the server. Never accept URL/key from an HTTP request.
-export function createSupabaseRepository({url,secretKey,fetcher=fetch,timeoutMs=8000}={}){
+export function createSupabaseRepository({url,secretKey,fetcher=fetch,timeoutMs=8000,allowAnnouncements=false}={}){
  let u;try{u=new URL(url)}catch{throw Error('Supabase configuration missing')}
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||typeof secretKey!=='string'||!secretKey.startsWith('sb_secret_'))throw Error('Supabase server configuration invalid');
  return {async read(){
@@ -9,8 +9,9 @@ export function createSupabaseRepository({url,secretKey,fetcher=fetch,timeoutMs=
   if(!response.ok)throw Error('Supabase read unavailable');
   const bundle=await response.json();
   if(!bundle||!['publish','rollback'].includes(bundle.action)||typeof bundle.versionId!=='string'||typeof bundle.epoch!=='string'||!Number.isFinite(Date.parse(bundle.publishedAt))||!Array.isArray(bundle.seenIds)||!bundle.seenIds.every(x=>typeof x==='string'))throw Error('Published database snapshot unavailable');
-  const current=validateSnapshot(bundle.current),hash=digest(current),versions={[hash]:current};
-  let previousHash=null;if(bundle.previous){const p=validateSnapshot(bundle.previous);previousHash=digest(p);versions[previousHash]=p}
+  const validate=allowAnnouncements?validateDisplaySnapshot:validateSnapshot;
+  const current=validate(bundle.current),hash=digest(current),versions={[hash]:current};
+  let previousHash=null;if(bundle.previous){const p=validate(bundle.previous);previousHash=digest(p);versions[previousHash]=p}
   return {current,versions,seenIds:bundle.seenIds,history:[{action:bundle.action,versionHash:hash,previousHash,at:bundle.publishedAt}],databaseVersion:bundle.versionId,databaseEpoch:bundle.epoch};
  }};
 }
