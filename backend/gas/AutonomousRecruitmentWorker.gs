@@ -19,7 +19,7 @@ function mdAutoDigest_(v){
 }
 function mdAutoConfig_(store){
  const target=store.getProperty('MD_AUTO_V10_TARGET');
- mdCheck(store.getProperty('MD_AUTO_V10_ENABLED')==='1'&&Object.hasOwn(MD_AUTO_V10_ORIGINS,target),'AUTO_V10_DISABLED');
+ mdCheck(store.getProperty('MD_AUTO_V10_ENABLED')==='1'&&Object.prototype.hasOwnProperty.call(MD_AUTO_V10_ORIGINS,target),'AUTO_V10_DISABLED');
  const prefix=target==='production'?'MD_AUTO_V10_PROD_':'MD_AUTO_V10_DEV_';
  const token=store.getProperty(prefix+'TOKEN'),folder=store.getProperty(prefix+'FOLDER_ID');
  mdCheck(typeof token==='string'&&token.length>=32&&!/[\r\n]/.test(token)&&mdAutoId_(folder),'AUTO_V10_CONFIG_MISSING');
@@ -143,6 +143,8 @@ function mdAutoRun_(deps,day,target){
   mdCheck(mdAutoMatchesReceipt_(r,p),'AUTO_V10_RECEIPT_BINDING');
   if(r.state==='published'){
    const latest=refresh(); // authenticated current full base, verified site summary and saved Drive checkpoint
+   mdCheck(latest.baseEpoch.length>p.mark.baseEpoch.length||
+    (latest.baseEpoch.length===p.mark.baseEpoch.length&&latest.baseEpoch>p.mark.baseEpoch),'AUTO_V10_PUBLICATION_NOT_VISIBLE');
    clear();
    return output(latest.baseHash===r.summary.proposalHash?'AUTO_V10_PUBLISHED_VERIFIED':'AUTO_V10_PUBLISHED_CURRENT_ADVANCED',
     {receipt:p.id,baseVersion:latest.baseVersion,baseEpoch:latest.baseEpoch});
