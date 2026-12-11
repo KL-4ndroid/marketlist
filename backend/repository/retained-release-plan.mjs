@@ -81,9 +81,12 @@ export async function stageRetainedRelease({ query, candidate, now = new Date(),
   if (!validDraftId(id)) throw Error('invalid retained draft receipt');
   return id;
  };
- const result = (draftId, duplicate) => ({ ...plan, draftId, writes: !duplicate, duplicate, publishable: false, published: false });
+ const result = (draftId, receiptStatus) => ({ ...plan, draftId,
+  writes: receiptStatus === 'created' ? true : receiptStatus === 'existing' ? false : null,
+  duplicate: receiptStatus === 'existing' ? true : receiptStatus === 'created' ? false : null,
+  receiptStatus, publishable: false, published: false });
  const existing = await reconcile();
- if (existing) return result(existing, true);
+ if (existing) return result(existing, 'existing');
  // Do not blindly retry a write after a transport failure. Query authoritative
  // state once; only report success when the exact draft is confirmed.
  let draftId;
@@ -102,8 +105,8 @@ export async function stageRetainedRelease({ query, candidate, now = new Date(),
   try { recovered = await reconcile(); } catch {
    throw Error('retained draft outcome unconfirmed; stop and inspect authoritative state');
   }
-  if (recovered) return result(recovered, true);
+  if (recovered) return result(recovered, 'reconciled_after_attempt');
   throw Error('retained draft outcome unconfirmed; stop and inspect authoritative state', { cause });
  }
- return result(draftId, false);
+ return result(draftId, 'created');
 }
