@@ -5,6 +5,7 @@ on:
       - 'backend/**'
       - 'scripts/verify-retained-release-db.mjs'
       - 'scripts/verify-autonomous-intake-db.mjs'
+      - 'scripts/verify-first-collection-db.mjs'
       - '.github/workflows/retained-release-rehearsal.yml'
 permissions:
   contents: read
@@ -23,3 +24,5 @@ jobs:
         run: node scripts/verify-retained-release-db.mjs "$RUNNER_TEMP/market-days-pglite/node_modules/@electric-sql/pglite/dist/index.js"
       - name: Exercise bound autonomous receipt and next-day base refresh
         run: node scripts/verify-autonomous-intake-db.mjs "$RUNNER_TEMP/market-days-pglite/node_modules/@electric-sql/pglite/dist/index.js"
+      - name: Verify first-collection provenance against isolated database
+        run: node scripts/verify-first-collection-db.mjs "$RUNNER_TEMP/market-days-pglite/node_modules/@electric-sql/pglite/dist/index.js"

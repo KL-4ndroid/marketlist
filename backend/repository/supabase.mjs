@@ -12,6 +12,6 @@ export function createSupabaseRepository({url,secretKey,fetcher=fetch,timeoutMs=
   const validate=allowAnnouncements?validateDisplaySnapshot:validateSnapshot;
   const current=validate(bundle.current),hash=digest(current),versions={[hash]:current};
   let previousHash=null;if(bundle.previous){const p=validate(bundle.previous);previousHash=digest(p);versions[previousHash]=p}
-  return {current,versions,seenIds:bundle.seenIds,history:[{action:bundle.action,versionHash:hash,previousHash,at:bundle.publishedAt}],databaseVersion:bundle.versionId,databaseEpoch:bundle.epoch};
+  return {current,versions,...(bundle.firstCollected===undefined?{}:{firstCollected:bundle.firstCollected}),seenIds:bundle.seenIds,history:[{action:bundle.action,versionHash:hash,previousHash,at:bundle.publishedAt}],databaseVersion:bundle.versionId,databaseEpoch:bundle.epoch};
  }};
 }
