@@ -24,7 +24,7 @@ function harness({mutate=()=>{},outcomePatch={},metaPatch={},bytesPatch=false,pr
  const posts=[],logs=[],reads=[];
  const ctx={mdCheck:(ok,msg)=>{if(!ok)throw Error(msg)},mdAnnouncementBase_:()=>({versionHash:baseHash}),mdDay:()=>day,mdAnnouncementDigest_:digest,
  mdAnnouncementReviewBinding_:()=>{},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]})},ScriptApp:{getOAuthToken:()=> 'fixture'},
- Utilities:{DigestAlgorithm:{SHA_256:'SHA_256'},computeDigest:(alg,b)=>[...createHash('sha256').update(Buffer.from(b)).digest()]},
+ Utilities:{DigestAlgorithm:{SHA_256:'SHA_256'},Charset:{UTF_8:'UTF_8'},computeDigest:(alg,b)=>[...createHash('sha256').update(Buffer.from(b)).digest()]},
  UrlFetchApp:{fetch:(url,opts)=>{assert.equal(opts.followRedirects,false);const id=url.match(/files\/([^?]+)/)[1];reads.push(id);const f=docs.get(id);assert.ok(f);const raw=Buffer.from(JSON.stringify(f.doc));const meta={id,name:f.name,mimeType:'application/json',parents:[folder],trashed:false,size:String(raw.length),...(id===candidateId?metaPatch:{})};const body=url.includes('alt=media')?(bytesPatch&&id===candidateId?Buffer.concat([raw,Buffer.from(' ')]):raw):Buffer.from(JSON.stringify(meta));return {getResponseCode:()=>200,getContentText:()=>body.toString(),getBlob:()=>({getBytes:()=>[...body]})};}},
  mdAnnouncementProbe_:(store,path,payload)=>{posts.push({path,payload});return outcome},console:{info:v=>logs.push(v)}};
  runInNewContext(source,ctx);return {run:()=>ctx.previewMarketDaysAnnouncementVerified(),posts,logs,reads};
@@ -36,3 +36,17 @@ test('rejects aliasing file IDs and wrong name',()=>{for(const mutate of [({repo
 test('rejects Drive parent, MIME and raw-byte mismatch',()=>{for(const args of [{metaPatch:{parents:['other-folder']}},{metaPatch:{mimeType:'text/plain'}},{bytesPatch:true}]){const h=harness(args);assert.throws(h.run,/DRIVE_(METADATA|HASH)/);assert.equal(h.posts.length,0);}});
 test('rejects wrong candidate counts or preflight binding',()=>{for(const mutate of [({report:r})=>r.execution.candidateEventCount=2,({report:r})=>r.execution.preflight.reviewBinding.baseEpoch='12',({report:r})=>r.execution.preflight.reviewBinding.candidateHash='c'.repeat(64)]){const h=harness({mutate});assert.throws(h.run,/HANDOFF_CONTRACT/);assert.equal(h.posts.length,0);}});
 test('claimed write or mismatched proposal never logs a successful review',()=>{for(const outcomePatch of [{writes:true},{receipt:'not-null'},{reviewBinding:{baseVersion:'11',baseEpoch:'11',baseHash,candidateHash:'c'.repeat(64),proposalHash:'d'.repeat(64)}}]){const h=harness({outcomePatch});assert.throws(h.run,/PREVIEW_RESPONSE|PREFLIGHT_MISMATCH/);assert.equal(h.logs.length,0);}});
+
+function discovery({shared=false,files,extra={}}={}){
+ const item={id:reportId,name:'validation-report-'+day+'-dev-v11-fixture-REVIEW-ONLY.json',mimeType:'application/json',sha256Checksum:'d'.repeat(64),parents:[folder],trashed:false,size:'100'};
+ const ctx={mdCheck:(ok,msg)=>{if(!ok)throw Error(msg)},UrlFetchApp:{fetch:(url,opts)=>{
+  assert.equal(opts.followRedirects,false);
+  const data=url.includes('/files/'+folder+'?')?{id:folder,mimeType:'application/vnd.google-apps.folder',trashed:false,shared}:{files:files===undefined?[item]:files.map(p=>({...item,...p})),...extra};
+  return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(data)};
+ }}};
+ runInNewContext(source,ctx);return ()=>ctx.mdAnnouncementSelectDaily_({getProperty:k=>k==='MD_ANNOUNCEMENT_DEV_FOLDER_ID'?folder:null},day,'fixture');
+}
+test('daily discovery binds one report ID and Drive SHA without changing Script Properties',()=>{const p=discovery()();assert.equal(p.getProperty('MD_ANNOUNCEMENT_DEV_REPORT_ID'),reportId);assert.equal(p.getProperty('MD_ANNOUNCEMENT_DEV_REPORT_SHA256'),'d'.repeat(64));});
+test('daily discovery returns no handoff for absent or legacy names',()=>{assert.equal(discovery({files:[]})(),null);assert.equal(discovery({files:[{name:'validation-report-'+day+'-legacy-REVIEW-ONLY.json'}]})(),null);});
+test('daily discovery rejects shared folder, duplicate reports and partial listings',()=>{for(const args of [{shared:true},{files:[{}, {id:'other-report'}]},{extra:{nextPageToken:'next'}},{extra:{incompleteSearch:true}}])assert.throws(discovery(args),/FOLDER_NOT_PRIVATE|AMBIGUOUS_REPORT|DISCOVERY_INCOMPLETE/);});
+test('daily discovery rejects missing checksum and wrong parent',()=>{for(const files of [[{sha256Checksum:null}],[{parents:['other-folder']}],[{mimeType:'text/plain'}]])assert.throws(discovery({files}),/DISCOVERY_METADATA/);});
