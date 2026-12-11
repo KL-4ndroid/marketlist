@@ -1,4 +1,5 @@
 import {timingSafeEqual} from 'node:crypto';
+import {AUTONOMOUS_CONTRACT,readAutonomousBase,runAutonomousIntake} from './autonomous-intake.mjs';
 import {isAnnouncementDelivery,previewAnnouncementDelivery} from './announcement-delivery.mjs';
 import {prepareImport,validateCandidate,digest} from '../intake/engine.mjs';
 import {autoGate} from '../intake/publication.mjs';
@@ -46,6 +47,19 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    const previewHeader=req.headers['x-intake-preview'];
    if(previewHeader!==undefined&&(path!=='/api/v1/imports'||req.method!=='POST'))return send(res,405,{error:'announcement_preview_requires_import_post'});
    const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+   const autonomousHeader=req.headers['x-intake-contract'];
+   if(autonomousHeader!==undefined||path==='/api/v1/imports/base'){
+    if(!received||admin)fail(403,'autonomous_receiver_required');
+    if(autonomousHeader!==AUTONOMOUS_CONTRACT||previewHeader!==undefined)fail(422,'autonomous_contract_required');
+    if(path==='/api/v1/imports/base'&&req.method==='GET')return send(res,200,await readAutonomousBase({env,rpc}));
+    if(path==='/api/v1/imports'&&req.method==='POST'){
+     const result=await runAutonomousIntake({envelope:await body(req),env,rpc,now:now()});
+     return send(res,result.status,result.body);
+    }
+    fail(405,'autonomous_path_refused');
+   }
+   if(env.MARKET_AUTONOMOUS_V10==='1'&&received&&!admin&&previewHeader===undefined&&path==='/api/v1/imports'&&req.method==='POST')
+    fail(422,'autonomous_contract_required');
    if(path==='/api/v1/imports'&&req.method==='POST'){
     const mode=admin?'manual':'automatic',candidate=await body(req);
     if(isAnnouncementDelivery(candidate,previewHeader)){
