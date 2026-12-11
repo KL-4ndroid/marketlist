@@ -1,3 +1,4 @@
+import {publicCollectionMetadata} from '../../public/new-collection.js';
 import {createHash} from 'node:crypto';
 import {publicSnapshot,publicDisplaySnapshot,validateDisplaySnapshot,filterEvents,matchesSession,sessionState,eventState,nextDeadline,publicSessionDay,todayTW} from '../../public/data.js';
 import {digest} from '../intake/engine.mjs';
@@ -25,6 +26,8 @@ export function buildPublicView(state,now=new Date(),{allowAnnouncements=false}=
  labels:Object.fromEntries(labelGroups.map(k=>[k,Object.fromEntries(Object.entries(d.labels[k]).filter(([,v])=>typeof v==='string'))])),
  coverage:{...fields(d.coverage,['type','eventCount','sessionDateCount','notes']),regions:Object.fromEntries(Object.entries(d.coverage.regions).map(([k,v])=>[k,fields(v,['events','sessionDates'])]))},
  events:d.events.map(publicEvent)};
+ // Optional display-only extension, never copied from a candidate snapshot.
+ if(state.firstCollected!==undefined)snapshot.firstCollected=publicCollectionMetadata(state.firstCollected,snapshot.events,now);
  if(allowAnnouncements)validateDisplaySnapshot(snapshot);
  const hash=digest(state.current);
  const publication=[...state.history].reverse().find(h=>h.action!=='resume');
