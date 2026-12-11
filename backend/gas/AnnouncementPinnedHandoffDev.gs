@@ -61,20 +61,80 @@ function mdAnnouncementReadDrive_(oauth, folder, id, sha, name, size) {
   return {doc: JSON.parse(resp.getContentText('UTF-8')), bytes, name: meta.name};
 }
 
-function previewMarketDaysAnnouncementVerified() {
-  const store = PropertiesService.getScriptProperties();
-  const summary = mdAnnouncementBase_(store);
-  const oauth = ScriptApp.getOAuthToken();
-  const h = mdAnnouncementLoadPinned_(store, mdDay(new Date()), summary,
-    (...args) => mdAnnouncementReadDrive_(oauth, ...args), mdAnnouncementDigest_);
-  const outcome = mdAnnouncementProbe_(store, '/api/v1/imports', h.candidate.bytes);
+function mdPinnedAnnouncementDigest_(value) {
+  const stable = v => Array.isArray(v) ? v.map(stable) : v && typeof v === 'object' ?
+    Object.fromEntries(Object.keys(v).sort().map(k => [k, stable(v[k])])) : v;
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(stable(value)),
+    Utilities.Charset.UTF_8).map(b => (b & 255).toString(16).padStart(2,'0')).join('');
+}
+
+function mdAnnouncementRunPinned_(store, summary, oauth, day, send) {
+  const h = mdAnnouncementLoadPinned_(store, day, summary,
+    (...args) => mdAnnouncementReadDrive_(oauth, ...args), mdPinnedAnnouncementDigest_);
+  const outcome = send(h.candidate.bytes);
   mdCheck(outcome?.mode === 'preview' && outcome.outcome === 'review_only' &&
     outcome.writes === false && outcome.published === false && outcome.stageEligible === false &&
     outcome.receipt === null && outcome.confirmation === null, 'ANNOUNCEMENT_DEV_PREVIEW_RESPONSE');
-  mdAnnouncementReviewBinding_(outcome, summary, h.candidate.doc);
   mdCheck(['baseVersion','baseEpoch','baseHash','candidateHash','proposalHash'].every(k =>
-    outcome.reviewBinding[k] === h.binding[k]), 'ANNOUNCEMENT_DEV_PREFLIGHT_MISMATCH');
+    outcome.reviewBinding?.[k] === h.binding[k]), 'ANNOUNCEMENT_DEV_PREFLIGHT_MISMATCH');
   console.info(JSON.stringify({stage:'ANNOUNCEMENT_DEV_REVIEW_ONLY', reviewReady:outcome.reviewReady,
     blockers:outcome.blockers, counts:outcome.counts, receipt:null, writes:false, published:false}));
   return 'ANNOUNCEMENT_DEV_REVIEW_ONLY';
+}
+
+function previewMarketDaysAnnouncementVerified() {
+  const store = PropertiesService.getScriptProperties();
+  const summary = mdAnnouncementBase_(store);
+  return mdAnnouncementRunPinned_(store, summary, ScriptApp.getOAuthToken(), mdDay(new Date()),
+    bytes => mdAnnouncementProbe_(store, '/api/v1/imports', bytes));
+}
+
+// The daily reader is read-only and is not registered as a trigger. A trusted private
+// folder may supply input, but a COMPLETE report is never authority to write or publish.
+function mdAnnouncementSelectDaily_(store, day, oauth) {
+  const folder = store.getProperty('MD_ANNOUNCEMENT_DEV_FOLDER_ID');
+  mdCheck(typeof folder === 'string' && /^[A-Za-z0-9_-]{10,200}$/.test(folder) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(day), 'ANNOUNCEMENT_DEV_FOLDER_REQUIRED');
+  const get = (path, query) => {
+    const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/' + path + '?' + query, {
+      headers: {Authorization: 'Bearer ' + oauth}, muteHttpExceptions: true, followRedirects: false
+    });
+    mdCheck(r.getResponseCode() === 200, 'ANNOUNCEMENT_DEV_DISCOVERY_HTTP_' + r.getResponseCode());
+    return JSON.parse(r.getContentText());
+  };
+  const meta = get('files/' + folder, 'fields=id,mimeType,trashed,shared');
+  mdCheck(meta.id === folder && meta.mimeType === 'application/vnd.google-apps.folder' &&
+    meta.trashed === false && meta.shared === false, 'ANNOUNCEMENT_DEV_FOLDER_NOT_PRIVATE');
+  const prefix = 'validation-report-' + day + '-dev-v11-';
+  const q = "'" + folder + "' in parents and trashed = false and name contains '" + prefix + "'";
+  const page = get('files', 'pageSize=100&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,sha256Checksum,parents,trashed,size)&q=' + encodeURIComponent(q));
+  mdCheck(!page.nextPageToken && page.incompleteSearch !== true && Array.isArray(page.files),
+    'ANNOUNCEMENT_DEV_DISCOVERY_INCOMPLETE');
+  const matches = page.files.filter(f => f.name?.startsWith(prefix) && f.name.endsWith('-REVIEW-ONLY.json'));
+  if (matches.length === 0) return null;
+  mdCheck(matches.length === 1, 'ANNOUNCEMENT_DEV_AMBIGUOUS_REPORT');
+  const r = matches[0];
+  mdCheck(typeof r.id === 'string' && /^[A-Za-z0-9_-]{10,200}$/.test(r.id) &&
+    r.mimeType === 'application/json' && r.trashed === false && Array.isArray(r.parents) &&
+    r.parents.length === 1 && r.parents[0] === folder && typeof r.sha256Checksum === 'string' &&
+    /^[a-f0-9]{64}$/.test(r.sha256Checksum) && Number.isSafeInteger(Number(r.size)) &&
+    Number(r.size) > 0 && Number(r.size) <= 4 * 1024 * 1024, 'ANNOUNCEMENT_DEV_DISCOVERY_METADATA');
+  return {getProperty: k => ({MD_ANNOUNCEMENT_DEV_REPORT_ID:r.id,
+    MD_ANNOUNCEMENT_DEV_REPORT_SHA256:r.sha256Checksum})[k] ?? store.getProperty(k)};
+}
+
+function previewMarketDaysAnnouncementDailyDev() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return 'ANNOUNCEMENT_DEV_BUSY';
+  try {
+    const store = PropertiesService.getScriptProperties(), day = mdDay(new Date()), oauth = ScriptApp.getOAuthToken();
+    const summary = mdAnnouncementBase_(store);
+    const selected = mdAnnouncementSelectDaily_(store, day, oauth);
+    if (!selected) {
+      console.info('ANNOUNCEMENT_DEV_NO_COMPLETE_HANDOFF');
+      return 'ANNOUNCEMENT_DEV_NO_COMPLETE_HANDOFF';
+    }
+    return mdAnnouncementRunPinned_(selected, summary, oauth, day,
+      bytes => mdAnnouncementProbe_(store, '/api/v1/imports', bytes));
+  } finally { lock.releaseLock(); }
 }
