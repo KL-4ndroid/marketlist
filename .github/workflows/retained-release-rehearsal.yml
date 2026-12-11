@@ -1,0 +1,22 @@
+name: Retained release rehearsal
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'scripts/verify-retained-release-db.mjs'
+      - '.github/workflows/retained-release-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned disposable database engine
+        run: npm install --prefix "$RUNNER_TEMP/market-days-pglite" --no-save --package-lock=false --ignore-scripts @electric-sql/pglite@0.4.6
+      - name: Exercise retained draft, response recovery, publication and rollback
+        run: node scripts/verify-retained-release-db.mjs "$RUNNER_TEMP/market-days-pglite/node_modules/@electric-sql/pglite/dist/index.js"
