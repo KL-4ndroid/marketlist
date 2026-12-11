@@ -48,3 +48,11 @@ HTTP 200 的 mode=preview、outcome=review_only、writes=false、published=false
 回應固定 mode=preview、outcome=review_only、stageEligible=false、writes=false、published=false、receipt=null、confirmation=null；reviewBinding 僅供核對版本與雜湊，不能用於既有草稿／發布確認。reviewReady 只說明審查預覽未發現其他阻擋，仍帶 retained_contract_requires_operator_approval。不得用作 GAS 成功收件、更新基準或解除發布鎖的訊號。
 
 本輪 Node.js 22 實際執行 retained-review-policy.test.mjs 11/11 通過，使用受控模擬引擎輸出；另用私人真實基準驗證 42 活動／117 場次／7 歷史活動／19 歷史場次原樣保留。沒有將私人 JSON 提交至 GitHub。真實引擎接合及六項新增整合測試已提交，但本機完整專案取回受 DNS 限制，尚未執行整合測試或雲端 HTTP 驗收。未修改資料庫、正式流程、GAS 或環境設定。
+
+#### 2026-12-11 後續驗收與 Codex 交接狀態
+
+GitHub clone 仍受本機 DNS 限制，但已逐檔取回接合所需原始碼並核對 Git blob hash，使用 Node.js v22.16.0 重新執行 retained-review-policy.test.mjs 與 retained-announcement-draft.test.mjs，17/17 全數通過（含原本未執行的六項真實引擎接合測試）。新增 scripts/verify-retained-baseline.mjs 可對私人核准基準重現原始事件內容雜湊不變、42 活動／117 場次、7 歷史活動／19 場次，以及真實 delivery 模組搭配模擬唯讀 RPC 的無異動預審、嚴格模式 409、舊序號 409、PROD 503、歷史空值候選 422。此腳本固定使用歷史重現日期，禁止用它當新研究或正式候選。
+
+最新已驗證的動態 Preview 對應 d59eaee3b14ade8d8ab8bb64bf6a88213a3ce1e8，GET /api/v1/summary HTTP 200，schema 1.0.0，42/117，versionHash 與 DEV Supabase 版本 11、epoch 11 一致；release_enabled=false、v1.1 歷史版本 0。此證據不表示新版收件已啟用，不表示已進行實際 HTTP POST 或瀏覽器驗收。
+
+仍待 Codex：完整 npm test/build 及瀏覽器回歸；正式版本化歷史保留、具可信授權與基準／雜湊核對的 DB 發布、回退及後續收件；GAS 原始碼／專案授權確認、DEV 唯讀 HTTP 實際交付、持久化收件、重複與不確定結果續接、完整基準交接及定時無人值守驗收。不得把 preview/review_only 當成功收件，不得放寬正式發布鎖，PROD 另行授權。
