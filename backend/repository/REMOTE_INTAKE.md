@@ -38,3 +38,13 @@ curl --fail-with-body "$MARKET_ORIGIN/api/v1/imports" \
 HTTP 200 的 mode=preview、outcome=review_only、writes=false、published=false、receipt=null 表示唯讀預審，不能歸檔為已收件／發布或更新核准基準。stageEligible 只表示草稿可進下一步審查；confirmation 綁定 baseVersion、baseEpoch、baseHash、candidateHash、proposalHash。不可使用舊確認重送到變更後的基準。GAS 遇到 409 announcement_baseline_invalid 應停止並保留原候選及檢查點，不反覆重試或補造查核日期。預審無持久化收件，不能假稱具有無人值守交付或持久去重能力。
 
 2026-12-11 實際查核：DEV 已發布版本與私人 Drive 核准基準 canonical SHA-256 一致，42 活動、117 場次，schema 1.0.0；其中 7 筆 unverified 的 application.checkedOn=null，不符合現行 validateCandidate。已用真實基準在本機重現 409，未修改資料。須逐筆依可追溯招募來源修復或進行明確版本化契約遷移，不得以快照日期冒充招募查核日，不得移除既有活動 ID 或自動降級安全規則。新版 GAS 實際送件及部署設定尚未啟用；原正式流程、發布鎖維持不變。
+
+### 歷史未知值的獨立唯讀預審（DEV，尚未啟用／核准）
+
+沿用同一 POST /api/v1/imports，僅 X-Intake-Preview: announcement-v1.1-retained-review 明確進入歷史保留預審；原 announcement-v1.1 模式仍嚴格拒絕不相容基準。既有 Preview/DEV origin/接收授權及預審環境閘門維持不變。伺服器固定核對已核准歷史基準 versionId=11、epoch=11、action=publish、完整 canonical SHA-256 與七筆逐筆雜湊（retained-review-policy.mjs），不接受候選提供的例外名單。任何不同基準或回復均回傳 409 retained_baseline_binding_mismatch，不自動更新名單。
+
+完整新候選先走現行嚴格驗證；歷史 ID 更新（即使已取得證據）、跨 ID 場次歸屬衝突或相同正規化活動名稱／主辦／縣市均保留待操作員審查。原風險引擎處理非歷史未知的子集，再重新合併原樣保留的七筆，核對原 ID、套用內容、場次 ID 唯一及完整基準涵蓋率，保留原引擎的所有阻擋理由。子集風險門檻可能比全量更保守；此模式不代表已批准新資料契約。
+
+回應固定 mode=preview、outcome=review_only、stageEligible=false、writes=false、published=false、receipt=null、confirmation=null；reviewBinding 僅供核對版本與雜湊，不能用於既有草稿／發布確認。reviewReady 只說明審查預覽未發現其他阻擋，仍帶 retained_contract_requires_operator_approval。不得用作 GAS 成功收件、更新基準或解除發布鎖的訊號。
+
+本輪 Node.js 22 實際執行 retained-review-policy.test.mjs 11/11 通過，使用受控模擬引擎輸出；另用私人真實基準驗證 42 活動／117 場次／7 歷史活動／19 歷史場次原樣保留。沒有將私人 JSON 提交至 GitHub。真實引擎接合及六項新增整合測試已提交，但本機完整專案取回受 DNS 限制，尚未執行整合測試或雲端 HTTP 驗收。未修改資料庫、正式流程、GAS 或環境設定。
