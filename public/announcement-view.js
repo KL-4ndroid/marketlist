@@ -1,4 +1,4 @@
-import {newBadge,newCardAttr} from './new-collection.js';
+import {newBadge,newCardAttr,newSessionSummary} from './new-collection.js';
 import {sessionState,publicSessionDay,feeText,safeURL} from './data.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function announcementRows(snapshot,now=new Date(),limit=5){
@@ -9,7 +9,7 @@ export function announcementRows(snapshot,now=new Date(),limit=5){
 }
 export function announcementHome(snapshot,now,{favorite,href}){
  const rows=announcementRows(snapshot,now);if(!rows.length)return '';
- return `<section class="section" id="home-announced"><div class="section-head"><h2>未來市集預告</h2><a href="/markets?status=announced">查看全部 →</a></div><p class="muted">尚未取得招募資訊，可先收藏並安排日期。</p><div class="home-recent-list">${rows.map(({event:e,dates})=>`<article class="home-recent-row"${newCardAttr(snapshot.firstCollected,'events',e.id,now)}><a class="home-recent-link" href="${esc(href(e))}"><div class="home-date-ticket"><strong>${esc(dates[0].slice(5).replace('-','/'))}</strong><small>${esc(dates[0].slice(0,4))}</small></div><div class="home-recent-info"><h3>${esc(e.name)}${newBadge(snapshot.firstCollected,'events',e.id,now)}</h3><p>${esc(e.location.city)}・${esc(e.location.venue)}</p><small>活動預告 · ${dates.length} 個活動日</small></div><span aria-hidden="true" class="home-chevron">›</span></a>${favorite(e)}</article>`).join('')}</div></section>`;
+ return `<section class="section" id="home-announced"><div class="section-head"><h2>未來市集預告</h2><a href="/markets?status=announced">查看全部 →</a></div><p class="muted">尚未取得招募資訊，可先收藏並安排日期。</p><div class="home-recent-list">${rows.map(({event:e,dates})=>`<article class="home-recent-row"${newCardAttr(snapshot.firstCollected,'events',e.id,now)}><a class="home-recent-link" href="${esc(href(e))}"><div class="home-date-ticket"><strong>${esc(dates[0].slice(5).replace('-','/'))}</strong><small>${esc(dates[0].slice(0,4))}</small></div><div class="home-recent-info"><h3>${esc(e.name)}${newBadge(snapshot.firstCollected,'events',e.id,now)}</h3><p>${esc(e.location.city)}・${esc(e.location.venue)}</p><small>活動預告 · ${dates.length} 個活動日</small>${newSessionSummary(snapshot.firstCollected,e,e.sessions.filter(s=>dates.includes(publicSessionDay(e,s,now))),now)}</div><span aria-hidden="true" class="home-chevron">›</span></a>${favorite(e)}</article>`).join('')}</div></section>`;
 }
 export function announcementDetail(e,{back,favorite,firstCollected}){
  const a=e.announcement,link=safeURL(a?.url),sessions=[...e.sessions].sort((x,y)=>x.date.localeCompare(y.date)||(x.startTime||'').localeCompare(y.startTime||''));
