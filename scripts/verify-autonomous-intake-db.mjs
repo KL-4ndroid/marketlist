@@ -9,7 +9,7 @@ import {readAutonomousBase,runAutonomousIntake,AUTONOMOUS_CONTRACT} from '../bac
 if(!process.argv[2])throw Error('Pass the path to a local PGlite installation');
 const {PGlite}=await import(pathToFileURL(resolve(process.argv[2])));
 const pg=new PGlite();
-const env={MARKET_AUTONOMOUS_V10:'1',MARKET_AUTONOMOUS_TARGET:'dev-preview',MARKET_REMOTE_INTAKE:'true',VERCEL_ENV:'preview',SUPABASE_URL:'https://cfmheaxlhyelkedafmul.supabase.co',INTAKE_AUTO_POLICY:'risk-v1',INTAKE_AUTO_PUBLISH:'true'};
+const env={MARKET_DATA_BACKEND:'supabase',MARKET_AUTONOMOUS_V10:'1',MARKET_AUTONOMOUS_TARGET:'dev-preview',MARKET_REMOTE_INTAKE:'true',VERCEL_ENV:'preview',SUPABASE_URL:'https://cfmheaxlhyelkedafmul.supabase.co',INTAKE_AUTO_POLICY:'risk-v1',INTAKE_AUTO_PUBLISH:'true'};
 const base=JSON.parse(readFileSync(new URL('../test/fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const sql=name=>readFileSync(new URL('../backend/sql/'+name,import.meta.url),'utf8');
 let receives=0,decisions=0,loseDecision=false;
