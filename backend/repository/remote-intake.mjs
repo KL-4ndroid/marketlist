@@ -43,10 +43,11 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    const url=new URL(req.url,'https://market.invalid');
    let path=url.pathname;
    if(path==='/api/market-intake'||path==='/api/market-intake.js')path='/api/v1'+(url.searchParams.get('_marketRoute')||'');
+   const previewHeader=req.headers['x-intake-preview'];
+   if(previewHeader!==undefined&&(path!=='/api/v1/imports'||req.method!=='POST'))return send(res,405,{error:'announcement_preview_requires_import_post'});
    const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
    if(path==='/api/v1/imports'&&req.method==='POST'){
     const mode=admin?'manual':'automatic',candidate=await body(req);
-    const previewHeader=req.headers['x-intake-preview'];
     if(isAnnouncementDelivery(candidate,previewHeader)){
      const preview=await previewAnnouncementDelivery({candidate,previewHeader,env,rpc,now:now()});
      return send(res,200,preview);

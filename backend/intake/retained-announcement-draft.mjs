@@ -5,10 +5,19 @@ import {prepareAnnouncementDraft} from './announcement-draft.mjs';
 import {DEV_RETAINED_BASE,retainedReviewInputs,finishRetainedReview} from './retained-review-policy.mjs';
 import {todayTW,isPublicSession} from '../../public/data.js';
 
-// Internal operator preview only. The HTTP caller cannot supply or replace the pinned manifest.
+// Internal operator preview only. HTTP callers always use the pinned manifest.
 export function verifyRetainedBaseline(bundle,approved=DEV_RETAINED_BASE){
  if(bundle?.action!=='publish'||bundle.versionId!==approved.versionId||bundle.epoch!==approved.epoch)throw Error('retained review: baseline version or epoch mismatch');
- const p=previewBaselineMigration(bundle.current,approved.baseHash);
+ let p;
+ if(approved.schemaVersion==='1.1.0'){
+  if(digest(bundle.current)!==approved.baseHash)throw Error('baseline hash mismatch');
+  validateAnnouncementSnapshot(bundle.current,validateRetainedLegacyBaseline);
+  const retained=bundle.current.events.filter(e=>e.application.status!=='announced'&&e.application.checkedOn===null)
+   .map(e=>({id:e.id,eventHash:digest(e),sessionCount:e.sessions.length}));
+  p={retained};
+ }else{
+  p=previewBaselineMigration(bundle.current,approved.baseHash);
+ }
  const manifest=Object.fromEntries(p.retained.map(e=>[e.id,e.eventHash]));
  if(digest(manifest)!==digest(approved.retained))throw Error('retained review: historical manifest mismatch');
  return p;

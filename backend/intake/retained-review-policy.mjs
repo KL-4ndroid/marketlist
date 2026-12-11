@@ -22,11 +22,11 @@ function coverage(snapshot,events){
 }
 export function retainedReviewInputs(bundle,candidate,approved=DEV_RETAINED_BASE){
  const base=bundle?.current;
- require(base?.schemaVersion==='1.0.0'&&bundle.action==='publish'&&bundle.versionId===approved.versionId&&bundle.epoch===approved.epoch&&digest(base)===approved.baseHash,'baseline version, epoch or hash mismatch');
+ require(base?.schemaVersion===(approved.schemaVersion??'1.0.0')&&bundle.action==='publish'&&bundle.versionId===approved.versionId&&bundle.epoch===approved.epoch&&digest(base)===approved.baseHash,'baseline version, epoch or hash mismatch');
  const retained=base.events.filter(e=>Object.hasOwn(approved.retained,e.id));
  require(retained.length===Object.keys(approved.retained).length,'retained ID set mismatch');
  for(const e of retained)require(e.application.status==='unverified'&&e.application.checkedOn===null&&e.application.evidence===null&&digest(e)===approved.retained[e.id],'retained record changed');
- require(base.events.every(e=>e.application.checkedOn!==null||Object.hasOwn(approved.retained,e.id)),'unexpected historical unknown');
+ require(base.events.every(e=>e.application.status==='announced'||e.application.checkedOn!==null||Object.hasOwn(approved.retained,e.id)),'unexpected historical unknown');
  require(candidate?.schemaVersion==='1.1.0'&&Array.isArray(candidate.events)&&candidate.events.length>0&&candidate.asOfDate>=base.asOfDate,'invalid candidate envelope');
  const labels=structuredClone(base.labels);labels.statuses.announced='活動預告';
  require(digest(candidate.labels)===digest(labels),'candidate labels changed');

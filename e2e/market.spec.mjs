@@ -143,7 +143,7 @@ test('v0.8 private planning persists, filters, and cancellation does not delete 
  await page.goto('/favorites');await expect(page.locator('.saved-card')).toHaveCount(2);
  const card=page.locator('.saved-card').filter({has:page.locator('a[href="/markets/circle-market-20261211"]')});
  await card.getByRole('button',{name:'編輯出攤紀錄'}).click();const dialog=page.getByRole('dialog');
- await dialog.getByLabel('我的報名進度').selectOption('applied');
+ await dialog.getByLabel('我的出攤進度').selectOption('applied');
  await dialog.getByLabel('收藏分類').selectOption('priority');
  await dialog.getByLabel('私人備註（最多 500 字）').fill('確認電力 <script>');
  await dialog.getByRole('button',{name:'儲存紀錄'}).click();
@@ -155,7 +155,7 @@ test('v0.8 private planning persists, filters, and cancellation does not delete 
  page.once('dialog',d=>d.accept());await card.getByRole('button',{name:/取消收藏/}).click();await expect(card).toHaveCount(0);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([]);
  await page.getByRole('button',{name:'清除篩選'}).click();await expect(page.locator('.saved-card')).toContainText('missing-id');
- await expect(page.getByRole('link',{name:/收藏行事曆/})).toHaveAttribute('href','/calendar?calSaved=1&status=all');
+ await expect(page.getByRole('link',{name:/收藏行事曆/})).toHaveAttribute('href','/calendar?calSaved=1&status=all&calAnnounced=1');
 });
 
 test('v0.9 detail returns to originating calendar and retains date',async({page})=>{
