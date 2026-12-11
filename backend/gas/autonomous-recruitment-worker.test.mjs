@@ -18,7 +18,7 @@ function harness({prior=null,report={status:'complete',envelope:doc},initial=bas
  let current=initial,r=null;
  const context={mdCheck:(ok,msg)=>{if(!ok)throw Error(msg)},Utilities:{DigestAlgorithm:{SHA_256:'SHA_256'},newBlob:s=>({getBytes:()=>[...Buffer.from(s)]}),computeDigest:(alg,b)=>[...createHash('sha256').update(Buffer.from(b)).digest()]},console:{info:s=>logs.push(s)}};
  runInNewContext(source,context);
- const deps={store,refresh:()=>{calls.push('refresh');if(refreshFail&&r?.state==='published')throw Error('Drive save failed');return current},
+ const deps={store,refresh:()=>{calls.push('refresh');if(refreshFail&&r?.state==='published')throw Error('Drive save failed');return {...current,autonomyMode:current.autonomyMode??'active'}},
  discover:()=>{calls.push('discover');return report},status:()=>{calls.push('status');return statusResponse??r},
  post:()=>{
   calls.push('post');assert.ok(props.has(key),'checkpoint must precede request');
@@ -50,3 +50,5 @@ test('trigger installation is idempotent and refuses multiple triggers; lock rel
   assert.equal(creates,count===0?1:0);assert.equal(releases,1);assert.equal(refreshes,1);
  }
 });
+
+test('commission mode refreshes but never discovers or POSTs',()=>{const h=harness({initial:{...base,autonomyMode:'commission'}});assert.equal(h.run(),'AUTO_V10_COMMISSION_READY');assert.deepEqual(h.calls,['refresh']);assert.ok(!h.props.has(key))});
