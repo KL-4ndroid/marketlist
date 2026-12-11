@@ -19,13 +19,22 @@ export function shiftCalendar(date,mode,step){
  const t=new Date(date.slice(0,7)+'-01T12:00:00+08:00');t.setUTCMonth(t.getUTCMonth()+step);
  const first=todayTW(t),r=calendarRange(first);return addDays(first,Math.min(Number(date.slice(-2)),r.dates.length)-1);
 }
+// Preserve explicit status filters. 'all' includes announcements unless the user hides them.
+export function showAnnouncements(params){
+ const status=params.get('status')||'open';
+ return status==='announced'||(['open','all'].includes(status)&&(params.has('calAnnounced')?params.get('calAnnounced')==='1':status==='all'));
+}
 export function calendarModel(snapshot,params,{type='event',favorites=new Set(),savedOnly=false,now=new Date()}={}){
  // The existing list applies event-level status. Calendar applies status at the session level.
  const eventParams=new URLSearchParams(params);eventParams.set('status','all');
  const events=filterEvents(snapshot,eventParams,now).filter(e=>!savedOnly||favorites.has(e.id));
  const index=new Map(),undated=new Set();let matchedEvents=0;
+ const announcementParams=new URLSearchParams(params);announcementParams.set('status','announced');
+ const includeAnnouncements=showAnnouncements(params);
  for(const event of events){
-  const sessions=event.sessions.filter(s=>matchesSession(event,s,params,now));
+  const announced=event.application.status==='announced';
+  if(announced&&!includeAnnouncements)continue;
+  const sessions=event.sessions.filter(s=>matchesSession(event,s,announced?announcementParams:params,now));
   if(!sessions.length)continue;
   matchedEvents++;
   for(const s of sessions){
@@ -46,6 +55,7 @@ export function calendarModel(snapshot,params,{type='event',favorites=new Set(),
  }
  return {index,undatedCount:undated.size,matchedEvents};
 }
+export const announcementCount=rows=>rows.filter(r=>r.event.application.status==='announced').length;
 export function periodStats(model,range,favorites){
  const rows=range.dates.flatMap(date=>model.index.get(date)||[]);
  return {days:range.dates.filter(date=>model.index.has(date)).length,events:new Set(rows.map(r=>r.event.id)).size,saved:new Set(rows.filter(r=>favorites.has(r.event.id)).map(r=>r.event.id)).size};
