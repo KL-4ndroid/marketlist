@@ -4,13 +4,14 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {createRemoteIntakeHandler} from '../backend/repository/remote-intake.mjs';
+import {digest} from '../backend/intake/engine.mjs';
 const base=JSON.parse(await readFile(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const receiver='test-receive-token-12345678901234567890',admin='test-administrator-token-12345678901234567890';
 const env={MARKET_DATA_BACKEND:'supabase',MARKET_REMOTE_INTAKE:'true',INTAKE_TOKEN:receiver,INTAKE_ADMIN_TOKEN:admin};
 const now=()=>new Date('2026-12-08T10:00:00+08:00');
 const candidate=()=>{const d=structuredClone(base);d.asOfDate='2026-12-08';for(const e of d.events)e.application.checkedOn=d.asOfDate;return d};
 async function withServer(extra,fn){
- let bundle=extra.TEST_EMPTY?null:{current:base,versionId:'1',epoch:'1'},receipts=new Map(),calls=[],failOnce=extra.TEST_FAIL_ONCE;
+ let bundle=extra.TEST_EMPTY?null:{current:base,versionId:'1',epoch:'1',action:'publish'},receipts=new Map(),calls=[],failOnce=extra.TEST_FAIL_ONCE;
  const rpc=async(name,args={})=>{
   calls.push({name,args});const r=receipts.get(args.rid);
   if(name==='market_read_bundle')return bundle;
@@ -26,14 +27,14 @@ async function withServer(extra,fn){
   if(name==='market_receipt_list')return [...receipts.values()].map(({candidate,proposal,report,...x})=>x);
   if(name==='market_receipt')return r?(args.include_payload?r:(({candidate,proposal,report,...x})=>x)(r)):null;
   if(name==='market_bootstrap'){bundle={current:args.candidate_doc,versionId:'1',epoch:'1'};return {applied:true,version:'1'}}
-  if(name==='market_decide'){if(failOnce){failOnce=false;throw Error('network interrupted')}r.state=args.decision==='publish'?'published':'rejected';return {id:r.id,state:r.state};}
+  if(name==='market_decide'){if(failOnce){failOnce=false;throw Error('network interrupted')}r.state=args.decision==='publish'?'published':'rejected';return r.summary?.autonomousContract?{id:r.id,state:r.state,mode:r.mode,baseVersion:r.baseVersion,baseEpoch:r.baseEpoch,candidateHash:r.candidateHash,proposalHash:r.proposalHash,summary:r.summary}:{id:r.id,state:r.state};}
   if(name==='market_cleanup_receipts')return {eligible:1,applied:args.apply_changes};
   throw Error('unexpected RPC');
  };
  const handler=createRemoteIntakeHandler({env:{...env,...extra},rpc,now});
  const server=createServer(handler);server.listen(0,'127.0.0.1');await once(server,'listening');
  const root='http://127.0.0.1:'+server.address().port;
- const call=async(path,{key=admin,method='GET',body}={})=>{const r=await fetch(root+path,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:await r.json()}};
+ const call=async(path,{key=admin,method='GET',body,headers={}}={})=>{const r=await fetch(root+path,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:await r.json()}};
  const post=(data,key=receiver)=>call('/api/v1/imports',{key,method:'POST',body:data});
  try{await fn({call,post,calls,receipts,setBundle:b=>bundle=b})}finally{server.closeAllConnections();await new Promise(r=>server.close(r))}
 }
@@ -149,5 +150,86 @@ test('fresh identical risk-mode input is recorded as a normal no-change without 
   const d=candidate();setBundle({current:d,versionId:'2',epoch:'2'});
   const r=await post(d);assert.equal(r.data.state,'rejected');assert.equal(r.data.summary.outcome,'no_change');
   assert.equal(calls.find(x=>x.name==='market_decide').args.decision,'reject');
+ });
+});
+
+const autonomyEnv={MARKET_AUTONOMOUS_V10:'1',MARKET_AUTONOMOUS_TARGET:'dev-preview',VERCEL_ENV:'preview',SUPABASE_URL:'https://cfmheaxlhyelkedafmul.supabase.co',INTAKE_AUTO_POLICY:'risk-v1',INTAKE_AUTO_PUBLISH:'true'};
+const autonomyHeader={'X-Intake-Contract':'risk-v1-bound-1'};
+const envelope=(d=candidate())=>({contract:'risk-v1-bound-1',binding:{baseVersion:'1',baseEpoch:'1',baseHash:digest(base)},candidate:d,evidence:{
+ schema:'market-days-source-proof-v1',date:d.asOfDate,runId:'fixture-test',baseHash:digest(base),candidateHash:digest(d),
+ observations:d.events.map(e=>({id:e.id,directVerified:true,checkedAt:'2026-12-08T09:00:00+08:00',status:e.application.status,evidence:e.application.evidence,url:e.sources.find(s=>['organizer_announcement','organizer_platform_listing','organizer_form'].includes(s.kind))?.url,facts:'TEST ONLY fixture proof'}))
+}});
+const autonomousPost=(call,body)=>call('/api/v1/imports',{key:receiver,method:'POST',headers:autonomyHeader,body});
+test('bound autonomy is opt-in, receiver-only, target-bound; old sender cannot bypass enabled contract',async()=>{
+ await withServer({},async({call,calls})=>{assert.equal((await autonomousPost(call,envelope())).status,503);assert.equal(calls.length,0)});
+ await withServer({...autonomyEnv,MARKET_AUTONOMOUS_TARGET:'production'},async({call,calls})=>{assert.equal((await autonomousPost(call,envelope())).status,503);assert.equal(calls.length,0)});
+ await withServer(autonomyEnv,async({call,post,calls})=>{
+  assert.equal((await call('/api/v1/imports/base',{headers:autonomyHeader})).status,403);
+  assert.equal((await post(candidate())).status,422);
+  assert.equal(calls.length,0);
+  const r=await call('/api/v1/imports/base',{key:receiver,headers:autonomyHeader});
+  assert.equal(r.status,200);assert.equal(r.data.baseHash,digest(base));assert.deepEqual(r.data.snapshot,base);assert.equal(r.data.target,'dev-preview');
+ });
+});
+test('bound autonomy publishes only fully evidenced same-day risk-approved updates, returns existing receipt on replay',async()=>{
+ await withServer(autonomyEnv,async({call,calls,setBundle,receipts})=>{
+  const doc=envelope();const first=await autonomousPost(call,doc);
+  assert.equal(first.status,201,JSON.stringify(first.data));assert.equal(first.data.published,true);
+  assert.equal(first.data.summary.binding.candidateHash,digest(doc.candidate));
+  const stored=receipts.get(first.data.id);
+  setBundle({current:stored.proposal,versionId:'2',epoch:'2',action:'publish'});
+  const replay=await autonomousPost(call,doc);
+  assert.equal(replay.status,200);assert.equal(replay.data.duplicate,true);assert.equal(replay.data.id,first.data.id);
+  assert.equal(calls.filter(c=>c.name==='market_receive').length,1);assert.equal(calls.filter(c=>c.name==='market_decide').length,1);
+  doc.evidence.observations[0].facts='Changed proof';
+  assert.equal((await autonomousPost(call,doc)).status,409);
+  assert.equal(calls.filter(c=>c.name==='market_receive').length,1);
+ });
+});
+test('bound autonomy blocks changed base, missing evidence, wrong-day evidence, and quarantine before receipt creation',async()=>{
+ await withServer(autonomyEnv,async({call,calls,setBundle})=>{
+  let doc=envelope();doc.evidence.observations=[];
+  assert.equal((await autonomousPost(call,doc)).status,422);
+  doc=envelope();doc.evidence.observations[0].checkedAt='2026-12-07T09:00:00+08:00';
+  assert.equal((await autonomousPost(call,doc)).status,422);
+  const changed=candidate();changed.events[0].name='TEST ONLY changed identity';
+  const held=await autonomousPost(call,envelope(changed));
+  assert.equal(held.status,200,JSON.stringify(held.data));assert.equal(held.data.state,'blocked');
+  setBundle({current:base,versionId:'1',epoch:'2',action:'publish'});
+  assert.equal((await autonomousPost(call,envelope())).status,409);
+  assert.equal(calls.filter(c=>c.name==='market_receive'||c.name==='market_decide').length,0);
+ });
+});
+test('bound autonomy recovers an uncertain publication via exact prior receipt; no second receive',async()=>{
+ await withServer({...autonomyEnv,TEST_FAIL_ONCE:true},async({call,calls})=>{
+  const doc=envelope();const first=await autonomousPost(call,doc);
+  assert.equal(first.status,200,JSON.stringify(first.data));assert.equal(first.data.publicationUnconfirmed,true);
+  const second=await autonomousPost(call,doc);
+  assert.equal(second.status,200,JSON.stringify(second.data));assert.equal(second.data.published,true);assert.equal(second.data.id,first.data.id);
+  assert.equal(calls.filter(c=>c.name==='market_receive').length,1);
+  assert.equal(calls.filter(c=>c.name==='market_decide').length,2);
+ });
+});
+test('bound autonomy no-change is read-only and rollback disables publication',async()=>{
+ await withServer(autonomyEnv,async({call,calls,setBundle})=>{
+  const d=candidate();const doc=envelope(d);doc.binding.baseHash=digest(d);doc.evidence.baseHash=digest(d);
+  setBundle({current:d,versionId:'1',epoch:'1',action:'publish'});
+  const r=await autonomousPost(call,doc);
+  assert.equal(r.status,200,JSON.stringify(r.data));assert.equal(r.data.state,'no_change');assert.equal(r.data.writes,false);
+  setBundle({current:d,versionId:'1',epoch:'1',action:'rollback'});
+  assert.equal((await autonomousPost(call,doc)).status,409);
+  assert.equal(calls.filter(c=>c.name==='market_receive'||c.name==='market_decide').length,0);
+ });
+});
+
+test('commissioning exposes only receiver-authenticated full baseline with publication and normal intake disabled',async()=>{
+ await withServer({...autonomyEnv,MARKET_AUTONOMOUS_V10:'commission',MARKET_REMOTE_INTAKE:'false',INTAKE_AUTO_PUBLISH:'false'},async({call,calls})=>{
+  const baseResponse=await call('/api/v1/imports/base',{key:receiver,headers:autonomyHeader});
+  assert.equal(baseResponse.status,200);assert.equal(baseResponse.data.autonomyMode,'commission');
+  assert.equal(baseResponse.data.baseHash,digest(base));assert.equal((await autonomousPost(call,envelope())).status,503);
+  assert.equal((await call('/api/v1/admin/status')).status,503);
+  assert.equal((await call('/api/v1/imports/base',{headers:autonomyHeader})).status,403);
+  assert.equal((await call('/api/v1/imports/base',{key:receiver})).status,503);
+  assert.deepEqual(calls.map(c=>c.name),['market_read_bundle']);
  });
 });

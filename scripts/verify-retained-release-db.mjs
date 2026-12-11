@@ -77,8 +77,42 @@ try {
  assert.deepEqual(privileges.rows[0], { table_read: false, publish: false, bind: false });
  console.log('PASS trusted private binding, role denial, stale approval, candidate validation and full coverage');
 
- const staged = await stageRetainedRelease({ ...args, confirmation: preview.confirmation });
+ // Exercise transport loss against the real isolated database, not only a mock.
+ const beforeDrafts = (await query("select count(*)::text as n from market_private.snapshot_versions where schema_version='1.1.0'")).rows[0].n;
+ const beforeWriteFailure = async (text, values) => {
+  if (text.includes('select market_private.stage_validated_snapshot(')) throw Error('TEST ONLY disconnected before execution');
+  return query(text, values);
+ };
+ await assert.rejects(stageRetainedRelease({ ...args, query: beforeWriteFailure, confirmation: preview.confirmation }), /outcome unconfirmed/);
+ assert.equal((await query("select count(*)::text as n from market_private.snapshot_versions where schema_version='1.1.0'")).rows[0].n,beforeDrafts);
+ let stageCalls = 0;
+ const afterCommitFailure = async (text, values) => {
+  if (text.includes('select market_private.stage_validated_snapshot(')) {
+   stageCalls++;
+   await query(text, values); // committed by the isolated PGlite connection
+   throw Error('TEST ONLY response lost after commit');
+  }
+  return query(text, values);
+ };
+ const staged = await stageRetainedRelease({ ...args, query: afterCommitFailure, confirmation: preview.confirmation });
  assert.ok(staged.draftId);
+ assert.equal(stageCalls,1);
+ assert.equal(staged.receiptStatus,'reconciled_after_attempt');
+ assert.equal(staged.writes,null);
+ assert.equal(staged.duplicate,null);
+ assert.equal(staged.published,false);
+ const replay = await stageRetainedRelease({ ...args, confirmation: preview.confirmation });
+ assert.equal(replay.draftId,staged.draftId);
+ assert.equal(replay.receiptStatus,'existing');
+ assert.equal(replay.writes,false);
+ assert.equal(replay.duplicate,true);
+ assert.equal((await query("select count(*)::text as n from market_private.snapshot_versions where schema_version='1.1.0'")).rows[0].n,
+  (BigInt(beforeDrafts)+1n).toString());
+ const stillBase=(await query('select public.market_read_bundle() as bundle')).rows[0].bundle;
+ assert.equal(stillBase.versionId,origin.versionId);
+ assert.equal(stillBase.epoch,origin.epoch);
+ assert.equal(digest(stillBase.current),origin.baseHash);
+ console.log('PASS isolated database pre-write failure, committed response loss, exact duplicate receipt and unchanged public pointer');
  await assert.rejects(publish({ ...staged, confirmation: { ...staged.confirmation, candidateHash: '0'.repeat(64) } }), /unconfirmed announcement draft/);
  const publishResult = await publish(staged);
  const first = publishResult.rows[0].version;
