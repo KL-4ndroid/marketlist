@@ -221,3 +221,15 @@ test('bound autonomy no-change is read-only and rollback disables publication',a
   assert.equal(calls.filter(c=>c.name==='market_receive'||c.name==='market_decide').length,0);
  });
 });
+
+test('commissioning exposes only receiver-authenticated full baseline with publication and normal intake disabled',async()=>{
+ await withServer({...autonomyEnv,MARKET_AUTONOMOUS_V10:'commission',MARKET_REMOTE_INTAKE:'false',INTAKE_AUTO_PUBLISH:'false'},async({call,calls})=>{
+  const baseResponse=await call('/api/v1/imports/base',{key:receiver,headers:autonomyHeader});
+  assert.equal(baseResponse.status,200);assert.equal(baseResponse.data.autonomyMode,'commission');
+  assert.equal(baseResponse.data.baseHash,digest(base));assert.equal((await autonomousPost(call,envelope())).status,503);
+  assert.equal((await call('/api/v1/admin/status')).status,503);
+  assert.equal((await call('/api/v1/imports/base',{headers:autonomyHeader})).status,403);
+  assert.equal((await call('/api/v1/imports/base',{key:receiver})).status,503);
+  assert.deepEqual(calls.map(c=>c.name),['market_read_bundle']);
+ });
+});
