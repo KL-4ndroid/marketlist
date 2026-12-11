@@ -44,6 +44,25 @@ function verifyAnnouncementDevPreview() {
   return result.stage;
 }
 
+// Match the intake engine's canonical digest, not the Drive file's raw-byte hash.
+function mdAnnouncementDigest_(value) {
+  const stable = v => Array.isArray(v) ? v.map(stable) :
+    v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, stable(v[k])])) : v;
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(stable(value)),
+    Utilities.Charset.UTF_8).map(b => (b & 255).toString(16).padStart(2, '0')).join('');
+}
+
+function mdAnnouncementReviewBinding_(outcome, summary, candidate) {
+  const b = outcome?.reviewBinding;
+  const hash = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
+  const id = v => typeof v === 'string' && /^[1-9][0-9]{0,18}$/.test(v) &&
+    (v.length < 19 || v <= '9223372036854775807');
+  mdCheck(b && id(b.baseVersion) && id(b.baseEpoch) && hash(b.baseHash) &&
+    b.baseHash === summary.versionHash && hash(b.candidateHash) &&
+    b.candidateHash === mdAnnouncementDigest_(candidate) && hash(b.proposalHash),
+    'ANNOUNCEMENT_DEV_REVIEW_BINDING_MISMATCH');
+}
+
 function previewMarketDaysAnnouncement() {
   const store = PropertiesService.getScriptProperties();
   const summary = mdAnnouncementBase_(store);
@@ -61,6 +80,7 @@ function previewMarketDaysAnnouncement() {
   mdCheck(outcome?.mode === 'preview' && outcome.outcome === 'review_only' &&
     outcome.writes === false && outcome.published === false && outcome.stageEligible === false &&
     outcome.receipt === null && outcome.confirmation === null, 'ANNOUNCEMENT_DEV_PREVIEW_RESPONSE');
+  mdAnnouncementReviewBinding_(outcome, summary, candidate);
   console.info(JSON.stringify({stage: 'ANNOUNCEMENT_DEV_REVIEW_ONLY', reviewReady: outcome.reviewReady,
     blockers: outcome.blockers, counts: outcome.counts, receipt: null}));
   return 'ANNOUNCEMENT_DEV_REVIEW_ONLY';
