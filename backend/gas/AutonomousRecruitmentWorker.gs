@@ -1,6 +1,8 @@
 // Opt-in v1.0 autonomous recruitment worker. Install only after DEV acceptance.
 // Uses existing mdIdentity/mdCheck; secrets belong in Script Properties, never in source.
 const MD_AUTO_V10_CONTRACT='risk-v1-bound-1';
+const MD_AUTO_V10_RETAINED_CONTRACT='risk-v1-bound-2';
+const MD_AUTO_V10_RETAINED_DEV_ORIGIN='https://marketlist-git-fix-autonomous-operations-stab-1210a1-milubanban.vercel.app';
 const MD_AUTO_V10_ORIGINS=Object.freeze({
  'dev-preview':'https://marketlist-git-qa-market-days-v11-sender-binding-milubanban.vercel.app',
  'production':'https://marketlist-git-main-milubanban.vercel.app'
@@ -25,7 +27,10 @@ function mdAutoConfig_(store){
  mdCheck(typeof token==='string'&&token.length>=32&&!/[\r\n]/.test(token)&&mdAutoId_(folder),'AUTO_V10_CONFIG_MISSING');
  const identity=mdIdentity();
  mdCheck(identity.iss===store.getProperty('MD_GOOGLE_ISS')&&identity.aud===store.getProperty('MD_GOOGLE_AUD')&&identity.sub===store.getProperty('MD_GOOGLE_SUB'),'AUTO_V10_IDENTITY_MISMATCH');
- return {target,origin:MD_AUTO_V10_ORIGINS[target],token,folder,oidc:identity.token,oauth:ScriptApp.getOAuthToken()};
+ const requested=store.getProperty('MD_AUTO_V10_DEV_CONTRACT');
+ mdCheck(!requested||target==='dev-preview'&&[MD_AUTO_V10_CONTRACT,MD_AUTO_V10_RETAINED_CONTRACT].includes(requested),'AUTO_V10_CONTRACT_CONFIG');
+ const contract=requested||MD_AUTO_V10_CONTRACT;
+ return {target,contract,origin:contract===MD_AUTO_V10_RETAINED_CONTRACT?MD_AUTO_V10_RETAINED_DEV_ORIGIN:MD_AUTO_V10_ORIGINS[target],token,folder,oidc:identity.token,oauth:ScriptApp.getOAuthToken()};
 }
 function mdAutoApi_(cfg,path,method,doc){
  const statusPath=/^\/api\/v1\/imports\/[a-f0-9]{64}\/status$/.test(path);
@@ -33,7 +38,7 @@ function mdAutoApi_(cfg,path,method,doc){
  mdCheck((method==='get'&&(statusPath||base||path==='/api/v1/summary'))||(method==='post'&&post&&doc),'AUTO_V10_API_PATH');
  const headers={Accept:'application/json','Cache-Control':'no-cache','x-vercel-trusted-oidc-idp-token':cfg.oidc};
  if(path!=='/api/v1/summary')headers.Authorization='Bearer '+cfg.token;
- if(base||post)headers['X-Intake-Contract']=MD_AUTO_V10_CONTRACT;
+ if(base||post)headers['X-Intake-Contract']=cfg.contract||MD_AUTO_V10_CONTRACT;
  const payload=doc==null?null:JSON.stringify(doc);
  mdCheck(payload===null||mdAutoBytes_(payload).length<=MD_AUTO_V10_LIMIT,'AUTO_V10_PAYLOAD_TOO_LARGE');
  const r=UrlFetchApp.fetch(cfg.origin+path,{method,headers,muteHttpExceptions:true,followRedirects:false,
@@ -70,7 +75,7 @@ function mdAutoRead_(cfg,id,name,sha,size,max=MD_AUTO_V10_LIMIT){
 }
 function mdAutoReadBase_(cfg){
  const d=mdAutoApi_(cfg,'/api/v1/imports/base','get');
- mdCheck(d?.contract===MD_AUTO_V10_CONTRACT&&d.target===cfg.target&&['commission','active'].includes(d.autonomyMode)&&mdAutoVersion_(d.baseVersion)&&mdAutoVersion_(d.baseEpoch)&&
+ mdCheck(d?.contract===(cfg.contract||MD_AUTO_V10_CONTRACT)&&d.target===cfg.target&&['commission','active'].includes(d.autonomyMode)&&mdAutoVersion_(d.baseVersion)&&mdAutoVersion_(d.baseEpoch)&&
   mdAutoHash_(d.baseHash)&&d.snapshot?.schemaVersion==='1.0.0'&&mdAutoDigest_(d.snapshot)===d.baseHash,'AUTO_V10_BASE_BINDING');
  const s=mdAutoApi_(cfg,'/api/v1/summary','get');
  mdCheck(s?.schemaVersion==='1.0.0'&&s.versionHash===d.baseHash,'AUTO_V10_SITE_BASE_MISMATCH');
@@ -111,7 +116,7 @@ function mdAutoDiscover_(cfg,day){
  const f=matches[0],r=mdAutoRead_(cfg,f.id,f.name,f.sha256Checksum,Number(f.size),128*1024);
  mdCheck(r?.date===day&&typeof r.runId==='string'&&/^auto-v10-[A-Za-z0-9_-]{1,55}$/.test(r.runId)&&
   f.name==='validation-report-'+day+'-'+r.runId+'-REVIEW-ONLY.json'&&r.mode==='RESEARCH_ONLY'&&
-  r.policyRevision===MD_AUTO_V10_CONTRACT&&r.target===cfg.target&&r.execution?.status==='NOT_SENT','AUTO_V10_REPORT_CONTRACT');
+  r.policyRevision===(cfg.contract||MD_AUTO_V10_CONTRACT)&&r.target===cfg.target&&r.execution?.status==='NOT_SENT','AUTO_V10_REPORT_CONTRACT');
  if(['BLOCKED','UNCONFIRMED'].includes(r.handoff?.status))return {status:'blocked'};
  const binding={baseVersion:r.baseVersion,baseEpoch:r.baseEpoch,baseHash:r.baseHash};
  mdCheck(mdAutoVersion_(binding.baseVersion)&&mdAutoVersion_(binding.baseEpoch)&&mdAutoHash_(binding.baseHash),'AUTO_V10_REPORT_BASE');
@@ -123,25 +128,25 @@ function mdAutoDiscover_(cfg,day){
  mdCheck(candidate?.schemaVersion==='1.0.0'&&candidate.asOfDate===day&&Array.isArray(candidate.events)&&candidate.events.length>0&&
   evidence?.schema==='market-days-source-proof-v1'&&evidence.date===day&&evidence.runId===r.runId&&
   evidence.baseHash===binding.baseHash&&evidence.candidateHash===mdAutoDigest_(candidate)&&Array.isArray(evidence.observations),'AUTO_V10_CANDIDATE_BINDING');
- return {status:'complete',envelope:{contract:MD_AUTO_V10_CONTRACT,binding,candidate,evidence}};
+ return {status:'complete',envelope:{contract:cfg.contract||MD_AUTO_V10_CONTRACT,binding,candidate,evidence}};
 }
-function mdAutoMark_(target,doc){
+function mdAutoMark_(target,doc,contract=MD_AUTO_V10_CONTRACT){
  const mark={target,...doc.binding,candidateHash:mdAutoDigest_(doc.candidate),evidenceHash:mdAutoDigest_(doc.evidence)};
- const id=mdAutoDigest_([MD_AUTO_V10_CONTRACT,target,mark.baseVersion,mark.baseEpoch,mark.baseHash,mark.candidateHash]);
- return {mark,id};
+ const id=mdAutoDigest_([contract,target,mark.baseVersion,mark.baseEpoch,mark.baseHash,mark.candidateHash]);
+ return {mark,id,...(contract===MD_AUTO_V10_RETAINED_CONTRACT?{contract}:{})};
 }
-function mdAutoMatchesReceipt_(r,p){
- return r?.id===p.id&&r.mode==='automatic'&&r.summary?.autonomousContract===MD_AUTO_V10_CONTRACT&&
+function mdAutoMatchesReceipt_(r,p,contract=MD_AUTO_V10_CONTRACT){
+ return r?.id===p.id&&r.mode==='automatic'&&r.summary?.autonomousContract===contract&&
   mdAutoDigest_(r.summary.binding)===mdAutoDigest_(p.mark)&&mdAutoHash_(r.summary.proposalHash);
 }
 function mdAutoSameBase_(mark,b){return ['baseVersion','baseEpoch','baseHash'].every(k=>mark[k]===b[k])}
 function mdAutoRun_(deps,day,target){
- const {store,refresh,discover,status,post}=deps;
+ const {store,refresh,discover,status,post,contract=MD_AUTO_V10_CONTRACT}=deps;
  const output=(stage,extra={})=>{console.info(JSON.stringify({stage,...extra}));return stage};
  const pendingText=store.getProperty(MD_AUTO_V10_PENDING),pending=pendingText?JSON.parse(pendingText):null;
  const clear=()=>store.deleteProperty(MD_AUTO_V10_PENDING);
  const finish=(r,p)=>{
-  mdCheck(mdAutoMatchesReceipt_(r,p),'AUTO_V10_RECEIPT_BINDING');
+  mdCheck(mdAutoMatchesReceipt_(r,p,contract),'AUTO_V10_RECEIPT_BINDING');
   if(r.state==='published'){
    const latest=refresh(); // authenticated current full base, verified site summary and saved Drive checkpoint
    mdCheck(latest.baseEpoch.length>p.mark.baseEpoch.length||
@@ -155,7 +160,7 @@ function mdAutoRun_(deps,day,target){
   return null;
  };
  if(pending){
-  mdCheck(pending.mark?.target===target&&mdAutoHash_(pending.id)&&/^\d{4}-\d{2}-\d{2}$/.test(pending.day),'AUTO_V10_PENDING_BINDING');
+  mdCheck((pending.contract||MD_AUTO_V10_CONTRACT)===contract&&pending.mark?.target===target&&mdAutoHash_(pending.id)&&/^\d{4}-\d{2}-\d{2}$/.test(pending.day),'AUTO_V10_PENDING_BINDING');
   const prior=status(pending.id);
   if(prior){const done=finish(prior,pending);if(done)return done}
   if(pending.day!==day)return output('AUTO_V10_PRIOR_OUTCOME_REQUIRES_REVIEW',{receipt:pending.id});
@@ -168,7 +173,9 @@ function mdAutoRun_(deps,day,target){
   if(h?.status==='no_change')mdCheck(mdAutoSameBase_(h.binding,base),'AUTO_V10_STALE_REPORT');
   return output(h?.status==='no_change'?'AUTO_V10_RESEARCH_NO_CHANGE':h?.status==='blocked'?'AUTO_V10_RESEARCH_BLOCKED':'AUTO_V10_NO_HANDOFF');
  }
- const doc=h.envelope,p={...mdAutoMark_(target,doc),day};
+ const doc=h.envelope;
+ mdCheck(doc.contract===contract,'AUTO_V10_HANDOFF_CONTRACT');
+ const p={...mdAutoMark_(target,doc,contract),day};
  if(pending)mdCheck(mdAutoDigest_(pending)===mdAutoDigest_(p),'AUTO_V10_PENDING_HANDOFF_CHANGED');
  const existing=status(p.id);
  if(existing){const done=finish(existing,p);if(done)return done}
@@ -178,11 +185,11 @@ function mdAutoRun_(deps,day,target){
  const out=post(doc);
  if(out?.id===null){
   mdCheck(!existing&&out.mode==='automatic'&&out.published===false&&out.writes===false&&
-   ['no_change','blocked'].includes(out.state)&&out.summary?.autonomousContract===MD_AUTO_V10_CONTRACT&&
+   ['no_change','blocked'].includes(out.state)&&out.summary?.autonomousContract===contract&&
    mdAutoDigest_(out.summary.binding)===mdAutoDigest_(p.mark),'AUTO_V10_NO_RECEIPT_RESPONSE');
   clear();return output(out.state==='no_change'?'AUTO_V10_NO_CHANGE':'AUTO_V10_RISK_BLOCKED');
  }
- mdCheck(mdAutoMatchesReceipt_(out,p),'AUTO_V10_POST_BINDING');
+ mdCheck(mdAutoMatchesReceipt_(out,p,contract),'AUTO_V10_POST_BINDING');
  const verified=status(p.id);
  if(!verified)return output('AUTO_V10_OUTCOME_UNCONFIRMED',{receipt:p.id});
  const done=finish(verified,p);
@@ -194,7 +201,7 @@ function mdAutoWithLock_(fn){
 }
 function mdAutoDeps_(store,cfg){
  const refresh=()=>{const base=mdAutoReadBase_(cfg);mdAutoSaveBase_(cfg,base);return base};
- return {store,refresh,discover:day=>mdAutoDiscover_(cfg,day),
+ return {store,refresh,contract:cfg.contract||MD_AUTO_V10_CONTRACT,discover:day=>mdAutoDiscover_(cfg,day),
   status:id=>mdAutoApi_(cfg,'/api/v1/imports/'+id+'/status','get'),
   post:doc=>mdAutoApi_(cfg,'/api/v1/imports','post',doc)};
 }
