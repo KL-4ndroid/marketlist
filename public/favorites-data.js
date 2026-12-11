@@ -1,10 +1,12 @@
 import {eventState,nextDeadline,todayTW,addDays,sessionState} from './data.js';
-export const STAGES=[['interested','有興趣'],['reserved','預留日期'],['planning','準備報名'],['applied','已報名'],['confirmed','已錄取／確認出攤'],['completed','已完成出攤'],['declined','不參加']];
+export const STAGES=[['interested','有興趣'],['planning','預留日期／準備報名'],['applied','已報名'],['confirmed','已錄取／確認出攤'],['completed','已完成出攤'],['declined','不參加']];
 export const GROUPS=[['','未分類'],['priority','優先考慮'],['compare','比較中'],['later','日後參考']];
 export const STORAGE_KEY='market-days:planning:v1';
 export function normalizePlan(value){
  const v=value&&typeof value==='object'?value:{};
- return {stage:STAGES.some(([k])=>k===v.stage)?v.stage:'interested',group:GROUPS.some(([k])=>k===v.group)?v.group:'',note:typeof v.note==='string'?v.note.slice(0,500):''};
+ // A pre-release reserved value migrates to the existing v1 planning stage.
+ const stage=v.stage==='reserved'?'planning':v.stage;
+ return {stage:STAGES.some(([k])=>k===stage)?stage:'interested',group:GROUPS.some(([k])=>k===v.group)?v.group:'',note:typeof v.note==='string'?v.note.slice(0,500):''};
 }
 export function readPlans(raw){
  const out=new Map();try{const value=JSON.parse(raw||'[]');if(Array.isArray(value))for(const item of value){if(Array.isArray(item)&&typeof item[0]==='string')out.set(item[0],normalizePlan(item[1]))}}catch{}return out;
@@ -15,7 +17,7 @@ export function savedModel(snapshot,favorites,plans,now=new Date()){
  const byId=new Map(snapshot.events.map(e=>[e.id,e])),today=todayTW(now),last=addDays(today,3);
  return [...favorites].map(id=>{
   const event=byId.get(id)||null,plan=normalizePlan(plans.get(id)),state=event?eventState(event,now):'missing',deadline=event?nextDeadline(event,now):null;
-  const urgent=!!deadline&&deadline.slice(0,10)>=today&&deadline.slice(0,10)<=last&&['interested','reserved','planning'].includes(plan.stage);
+  const urgent=!!deadline&&deadline.slice(0,10)>=today&&deadline.slice(0,10)<=last&&['interested','planning'].includes(plan.stage);
   const nextDate=event?.sessions.filter(s=>sessionState(event,s,now)!=='ended').map(s=>s.date).sort()[0]||null;
   return {id,event,plan,state,deadline,urgent,nextDate};
  });
