@@ -70,7 +70,7 @@ function mdAutoRead_(cfg,id,name,sha,size,max=MD_AUTO_V10_LIMIT){
 }
 function mdAutoReadBase_(cfg){
  const d=mdAutoApi_(cfg,'/api/v1/imports/base','get');
- mdCheck(d?.contract===MD_AUTO_V10_CONTRACT&&d.target===cfg.target&&mdAutoVersion_(d.baseVersion)&&mdAutoVersion_(d.baseEpoch)&&
+ mdCheck(d?.contract===MD_AUTO_V10_CONTRACT&&d.target===cfg.target&&['commission','active'].includes(d.autonomyMode)&&mdAutoVersion_(d.baseVersion)&&mdAutoVersion_(d.baseEpoch)&&
   mdAutoHash_(d.baseHash)&&d.snapshot?.schemaVersion==='1.0.0'&&mdAutoDigest_(d.snapshot)===d.baseHash,'AUTO_V10_BASE_BINDING');
  const s=mdAutoApi_(cfg,'/api/v1/summary','get');
  mdCheck(s?.schemaVersion==='1.0.0'&&s.versionHash===d.baseHash,'AUTO_V10_SITE_BASE_MISMATCH');
@@ -79,14 +79,15 @@ function mdAutoReadBase_(cfg){
 function mdAutoSaveBase_(cfg,base){
  // Append-only checkpoint, no replacement of existing approved bases or research.
  const name='market-days-approved-base-'+cfg.target+'-'+base.baseVersion+'-'+base.baseEpoch+'-'+base.baseHash+'.json';
- const raw=JSON.stringify(base),bytes=mdAutoBytes_(raw),sha=mdAutoSha_(bytes);
+ const {autonomyMode,...checkpoint}=base;
+ const raw=JSON.stringify(checkpoint),bytes=mdAutoBytes_(raw),sha=mdAutoSha_(bytes);
  mdCheck(bytes.length>0&&bytes.length<=MD_AUTO_V10_LIMIT,'AUTO_V10_BASE_SIZE');
  const matches=mdAutoList_(cfg,"name = '"+name+"'");
  mdCheck(matches.length<=1,'AUTO_V10_BASE_DUPLICATE');
  let id;
  if(matches.length){
   const m=matches[0],saved=mdAutoRead_(cfg,m.id,name,m.sha256Checksum,Number(m.size));
-  mdCheck(mdAutoDigest_(saved)===mdAutoDigest_(base),'AUTO_V10_BASE_CHECKPOINT_CONFLICT');
+  mdCheck(mdAutoDigest_(saved)===mdAutoDigest_(checkpoint),'AUTO_V10_BASE_CHECKPOINT_CONFLICT');
   return m.id;
  }
  const boundary='md_'+Utilities.getUuid().replace(/-/g,'');
@@ -98,7 +99,7 @@ function mdAutoSaveBase_(cfg,base){
  mdCheck([200,201].includes(r.getResponseCode()),'AUTO_V10_BASE_SAVE_HTTP_'+r.getResponseCode());
  id=JSON.parse(r.getContentText()).id;
  const saved=mdAutoRead_(cfg,id,name,sha,bytes.length);
- mdCheck(mdAutoDigest_(saved)===mdAutoDigest_(base),'AUTO_V10_BASE_SAVE_UNCONFIRMED');
+ mdCheck(mdAutoDigest_(saved)===mdAutoDigest_(checkpoint),'AUTO_V10_BASE_SAVE_UNCONFIRMED');
  return id;
 }
 function mdAutoDiscover_(cfg,day){
@@ -159,7 +160,9 @@ function mdAutoRun_(deps,day,target){
   if(prior){const done=finish(prior,pending);if(done)return done}
   if(pending.day!==day)return output('AUTO_V10_PRIOR_OUTCOME_REQUIRES_REVIEW',{receipt:pending.id});
  }
- const base=refresh(),h=discover(day);
+ const base=refresh();
+ if(base.autonomyMode!=='active')return output('AUTO_V10_COMMISSION_READY');
+ const h=discover(day);
  if(!h||h.status==='blocked'||h.status==='no_change'){
   if(pending)return output('AUTO_V10_PENDING_HANDOFF_UNAVAILABLE',{receipt:pending.id});
   if(h?.status==='no_change')mdCheck(mdAutoSameBase_(h.binding,base),'AUTO_V10_STALE_REPORT');
