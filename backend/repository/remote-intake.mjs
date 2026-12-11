@@ -35,16 +35,19 @@ export function createRemoteRpc({url,secretKey,fetcher=fetch}){
 export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:injected,now=()=>new Date()}={}){
  return async(req,res)=>{
   try{
-   if(env.MARKET_DATA_BACKEND!=='supabase'||env.MARKET_REMOTE_INTAKE!=='true')return send(res,503,{error:'remote_intake_disabled'});
-   const receiver=env.INTAKE_TOKEN,adminKey=env.INTAKE_ADMIN_TOKEN;
-   if(typeof receiver!=='string'||receiver.length<32||typeof adminKey!=='string'||adminKey.length<32||receiver===adminKey)return send(res,503,{error:'remote_intake_configuration_invalid'});
-   const admin=equalToken(req,adminKey),received=equalToken(req,receiver);
-   if(!admin&&!received)return send(res,401,{error:'unauthorized'});
    if(typeof req.url!=='string'||req.url.length>4096)return send(res,414,{error:'request_uri_too_long'});
    const url=new URL(req.url,'https://market.invalid');
    let path=url.pathname;
    if(path==='/api/market-intake'||path==='/api/market-intake.js')path='/api/v1'+(url.searchParams.get('_marketRoute')||'');
    const previewHeader=req.headers['x-intake-preview'];
+   const commissionRead=env.MARKET_AUTONOMOUS_V10==='commission'&&env.INTAKE_AUTO_PUBLISH==='false'&&
+    path==='/api/v1/imports/base'&&req.method==='GET'&&req.headers['x-intake-contract']===AUTONOMOUS_CONTRACT&&previewHeader===undefined;
+   if(env.MARKET_DATA_BACKEND!=='supabase'||(env.MARKET_REMOTE_INTAKE!=='true'&&!commissionRead))return send(res,503,{error:'remote_intake_disabled'});
+   const receiver=env.INTAKE_TOKEN,adminKey=env.INTAKE_ADMIN_TOKEN;
+   if(typeof receiver!=='string'||receiver.length<32||typeof adminKey!=='string'||adminKey.length<32||receiver===adminKey)return send(res,503,{error:'remote_intake_configuration_invalid'});
+   const admin=equalToken(req,adminKey),received=equalToken(req,receiver);
+   if(!admin&&!received)return send(res,401,{error:'unauthorized'});
+
    if(previewHeader!==undefined&&(path!=='/api/v1/imports'||req.method!=='POST'))return send(res,405,{error:'announcement_preview_requires_import_post'});
    const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
    const autonomousHeader=req.headers['x-intake-contract'];
