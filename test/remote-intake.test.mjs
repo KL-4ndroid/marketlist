@@ -309,7 +309,7 @@ function indexFixture(){
  const b=legacyBase(),d=structuredClone(b);d.asOfDate='2026-12-08';
  const n=structuredClone(b.events[0]);n.id='indexed-fixture';n.name='TEST ONLY indexed market';
  n.sessions=n.sessions.map((s,i)=>({...s,id:n.id+'-'+i}));
- n.sources=[{kind:'public_recruitment_listing',url:'https://market-index.example.com/fixture',recruitmentSummary:'TEST ONLY public listing states market recruitment, dates and venue'}];
+ n.sources=[{kind:'public_recruitment_listing',url:'https://17847market.com.tw/fixture',recruitmentSummary:'TEST ONLY public listing states market recruitment, dates and venue'}];
  n.application.url=n.sources[0].url;d.events.push(n);return {b,d,n};
 }
 function indexDoc(b,d,n){

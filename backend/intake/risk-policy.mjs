@@ -22,7 +22,7 @@ export function basicPublicLink(u){
   const x=new URL(u),h=x.hostname.toLowerCase();
   // Syntactic defense only. No server fetch, private IP access, or malware guarantee.
   if(x.protocol!=='https:'||x.username||x.password||x.port||!h.includes('.')||h.endsWith('.')||
-    /^(?:\d|\[)/.test(h)||h.split('.').some(p=>p.startsWith('xn--'))||
+    /^(?:\d{1,3}\.){3}\d{1,3}$/.test(h)||h.startsWith('[')||h.split('.').some(p=>p.startsWith('xn--'))||
     /\.(?:localhost|local|internal|lan|test|invalid|example|onion|home|arpa)$/.test(h)||
     /^(?:localhost|127\.|169\.254\.|10\.|192\.168\.)/.test(h)||
     ['bit.ly','tinyurl.com','t.co','goo.gl','is.gd','cutt.ly','rebrand.ly'].includes(h))return false;
