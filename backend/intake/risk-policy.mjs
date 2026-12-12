@@ -1,6 +1,6 @@
 // Versioned remote-only autonomous policy. Source labels are claims, not independent proof.
 // Deterministic plan: use candidate date for event eligibility; real clock gates automatic publication.
-import {digest,prepareImport,prepareBoundRetainedImport,validateCandidate,validateRetainedLegacyBaseline} from './engine.mjs';
+import {digest,prepareImport,prepareBoundRetainedImport,prepareIndexedImport,validateCandidate,validateRetainedLegacyBaseline,validateIndexedCandidate} from './engine.mjs';
 import {publicSnapshot,todayTW,isPublicSession} from '../../public/data.js';
 export const RISK_POLICY='risk-v1';
 const officialKinds=new Set(['organizer_announcement','organizer_platform_listing','organizer_form']);
@@ -15,11 +15,35 @@ function feeJump(old,e){
  const a=old.fees.depositTwd,b=e.fees.depositTwd;
  return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)>500&&Math.max(a,b)>2*Math.max(1,Math.min(a,b));
 }
-function eventRisk(e,old,asOf){
+const indexKinds=new Set([...officialKinds,'public_recruitment_listing']);
+export function basicPublicLink(u){
+ try{
+  if(typeof u!=='string'||u.length>2048||/[\x00-\x20\x7f\\]/.test(u))return false;
+  const x=new URL(u),h=x.hostname.toLowerCase();
+  // Syntactic defense only. No server fetch, private IP access, or malware guarantee.
+  if(x.protocol!=='https:'||x.username||x.password||x.port||!h.includes('.')||h.endsWith('.')||
+    /^(?:\d|\[)/.test(h)||h.split('.').some(p=>p.startsWith('xn--'))||
+    /\.(?:localhost|local|internal|lan|test|invalid|example|onion|home|arpa)$/.test(h)||
+    /^(?:localhost|127\.|169\.254\.|10\.|192\.168\.)/.test(h)||
+    ['bit.ly','tinyurl.com','t.co','goo.gl','is.gd','cutt.ly','rebrand.ly'].includes(h))return false;
+  const path=decodeURIComponent(x.pathname);
+  if(/\.(?:exe|msi|apk|bat|cmd|scr|ps1|dmg|js|vbs|jar|zip|rar)(?:$|\/)/i.test(path)||/[\x00-\x1f\x7f\\]/.test(path))return false;
+  return true;
+ }catch{return false}
+}
+export const indexedSource=e=>e.sources.find(s=>indexKinds.has(s.kind)&&basicPublicLink(s.url)&&typeof s.recruitmentSummary==='string'&&s.recruitmentSummary.trim().length>=12&&s.recruitmentSummary.length<=4000);
+function eventRisk(e,old,asOf,indexed=false){
  const reasons=[],a=e.application;
- if(a.checkedOn!==asOf)reasons.push('verification_not_current');
- if(!e.sources.some(s=>officialKinds.has(s.kind)&&https(s.url))||!evidenceKinds.has(a.evidence)||e.sources.some(s=>!https(s.url))||a.url!==null&&!https(a.url))reasons.push('source_evidence_insufficient');
- if(!old&&!['open','waitlist','upcoming'].includes(a.status))reasons.push('new_event_not_recruiting');
+ const indirect=indexed&&!old&&a.status==='unverified'&&a.checkedOn===null&&a.evidence===null;
+ if(indexed&&(!e.sources.every(s=>basicPublicLink(s.url))||a.url!==null&&!basicPublicLink(a.url)))reasons.push('unsafe_public_link');
+ if(indirect){
+  if(!indexedSource(e)||!a.url||typeof e.location.venue!=='string'||!e.location.venue.trim()||
+     !e.sources.some(s=>s.url===a.url))reasons.push('index_evidence_insufficient');
+ }else{
+  if(a.checkedOn!==asOf)reasons.push('verification_not_current');
+  if(!e.sources.some(s=>officialKinds.has(s.kind)&&https(s.url))||!evidenceKinds.has(a.evidence)||e.sources.some(s=>!https(s.url))||a.url!==null&&!https(a.url))reasons.push('source_evidence_insufficient');
+  if(!old&&!['open','waitlist','upcoming'].includes(a.status))reasons.push('new_event_not_recruiting');
+ }
  if(!old&&!e.sessions.some(s=>isPublicSession(e,s,new Date(asOf+'T00:00:00+08:00'))))reasons.push('new_event_not_active');
  if(old){
   if(normalize(old.organizer)!==normalize(e.organizer)||normalize(old.name)!==normalize(e.name)||normalize(old.location.city)!==normalize(e.location.city))reasons.push('identity_changed');
@@ -32,13 +56,15 @@ function eventRisk(e,old,asOf){
 }
 export function prepareRiskImport(base,candidate){return prepareRiskImportInternal(base,candidate,false)}
 export function prepareBoundRetainedRiskImport(base,candidate){return prepareRiskImportInternal(base,candidate,true)}
-function prepareRiskImportInternal(base,candidate,retained){
- (retained?validateRetainedLegacyBaseline:validateCandidate)(base,{allowEmpty:true});validateCandidate(candidate);
- const prepare=retained?prepareBoundRetainedImport:prepareImport;
+export function prepareIndexedRiskImport(base,candidate){return prepareRiskImportInternal(base,candidate,true,true)}
+function prepareRiskImportInternal(base,candidate,retained,indexed=false){
+ (retained?validateRetainedLegacyBaseline:validateCandidate)(base,{allowEmpty:true});
+ (indexed?validateIndexedCandidate:validateCandidate)(candidate);
+ const prepare=indexed?prepareIndexedImport:retained?prepareBoundRetainedImport:prepareImport;
  const full=prepare(base,candidate),old=new Map(base.events.map(e=>[e.id,e])),applied=new Set(full.report.applied),isolated=new Map(full.report.held.map(x=>[x.id,[...x.reasons]]));
  for(const e of candidate.events){
   if(!applied.has(e.id))continue;
-  const reasons=eventRisk(e,old.get(e.id),candidate.asOfDate);
+  const reasons=eventRisk(e,old.get(e.id),candidate.asOfDate,indexed);
   if(reasons.length)isolated.set(e.id,reasons);
  }
  const filtered={...candidate,events:candidate.events.filter(e=>!isolated.has(e.id))};

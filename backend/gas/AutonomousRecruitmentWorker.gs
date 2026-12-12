@@ -2,6 +2,7 @@
 // Uses existing mdIdentity/mdCheck; secrets belong in Script Properties, never in source.
 const MD_AUTO_V10_CONTRACT='risk-v1-bound-1';
 const MD_AUTO_V10_RETAINED_CONTRACT='risk-v1-bound-2';
+const MD_AUTO_V10_INDEXED_CONTRACT='risk-v1-bound-3';
 const MD_AUTO_V10_RETAINED_DEV_ORIGIN='https://marketlist-git-fix-autonomous-operations-stab-1210a1-milubanban.vercel.app';
 const MD_AUTO_V10_ORIGINS=Object.freeze({
  'dev-preview':'https://marketlist-git-qa-market-days-v11-sender-binding-milubanban.vercel.app',
@@ -28,9 +29,9 @@ function mdAutoConfig_(store){
  const identity=mdIdentity();
  mdCheck(identity.iss===store.getProperty('MD_GOOGLE_ISS')&&identity.aud===store.getProperty('MD_GOOGLE_AUD')&&identity.sub===store.getProperty('MD_GOOGLE_SUB'),'AUTO_V10_IDENTITY_MISMATCH');
  const requested=store.getProperty('MD_AUTO_V10_DEV_CONTRACT');
- mdCheck(!requested||target==='dev-preview'&&[MD_AUTO_V10_CONTRACT,MD_AUTO_V10_RETAINED_CONTRACT].includes(requested),'AUTO_V10_CONTRACT_CONFIG');
+ mdCheck(!requested||target==='dev-preview'&&[MD_AUTO_V10_CONTRACT,MD_AUTO_V10_RETAINED_CONTRACT,MD_AUTO_V10_INDEXED_CONTRACT].includes(requested),'AUTO_V10_CONTRACT_CONFIG');
  const contract=requested||MD_AUTO_V10_CONTRACT;
- return {target,contract,origin:contract===MD_AUTO_V10_RETAINED_CONTRACT?MD_AUTO_V10_RETAINED_DEV_ORIGIN:MD_AUTO_V10_ORIGINS[target],token,folder,oidc:identity.token,oauth:ScriptApp.getOAuthToken()};
+ return {target,contract,origin:[MD_AUTO_V10_RETAINED_CONTRACT,MD_AUTO_V10_INDEXED_CONTRACT].includes(contract)?MD_AUTO_V10_RETAINED_DEV_ORIGIN:MD_AUTO_V10_ORIGINS[target],token,folder,oidc:identity.token,oauth:ScriptApp.getOAuthToken()};
 }
 function mdAutoApi_(cfg,path,method,doc){
  const statusPath=/^\/api\/v1\/imports\/[a-f0-9]{64}\/status$/.test(path);
@@ -83,7 +84,8 @@ function mdAutoReadBase_(cfg){
 }
 function mdAutoSaveBase_(cfg,base){
  // Append-only checkpoint, no replacement of existing approved bases or research.
- const name='market-days-approved-base-'+cfg.target+'-'+base.baseVersion+'-'+base.baseEpoch+'-'+base.baseHash+'.json';
+ const prefix=cfg.contract===MD_AUTO_V10_INDEXED_CONTRACT?'market-days-approved-base-'+cfg.target+'-bound-3-':'market-days-approved-base-'+cfg.target+'-';
+ const name=prefix+base.baseVersion+'-'+base.baseEpoch+'-'+base.baseHash+'.json';
  const {autonomyMode,...checkpoint}=base;
  const raw=JSON.stringify(checkpoint),bytes=mdAutoBytes_(raw),sha=mdAutoSha_(bytes);
  mdCheck(bytes.length>0&&bytes.length<=MD_AUTO_V10_LIMIT,'AUTO_V10_BASE_SIZE');
@@ -133,7 +135,7 @@ function mdAutoDiscover_(cfg,day){
 function mdAutoMark_(target,doc,contract=MD_AUTO_V10_CONTRACT){
  const mark={target,...doc.binding,candidateHash:mdAutoDigest_(doc.candidate),evidenceHash:mdAutoDigest_(doc.evidence)};
  const id=mdAutoDigest_([contract,target,mark.baseVersion,mark.baseEpoch,mark.baseHash,mark.candidateHash]);
- return {mark,id,...(contract===MD_AUTO_V10_RETAINED_CONTRACT?{contract}:{})};
+ return {mark,id,...(contract!==MD_AUTO_V10_CONTRACT?{contract}:{})};
 }
 function mdAutoMatchesReceipt_(r,p,contract=MD_AUTO_V10_CONTRACT){
  return r?.id===p.id&&r.mode==='automatic'&&r.summary?.autonomousContract===contract&&

@@ -1,14 +1,15 @@
 // Bound v1.0 autonomous recruitment intake. Opt-in, separate from v1.1 review.
 // Reuses existing receipt and publication RPCs; no new grants or database tables.
-import {digest,validateCandidate,validateRetainedLegacyBaseline,validateBoundRetainedProposal} from '../intake/engine.mjs';
-import {prepareRiskImport,prepareBoundRetainedRiskImport,riskGate,RISK_POLICY} from '../intake/risk-policy.mjs';
+import {digest,validateCandidate,validateRetainedLegacyBaseline,validateBoundRetainedProposal,validateIndexedCandidate,validateIndexedProposal} from '../intake/engine.mjs';
+import {prepareRiskImport,prepareBoundRetainedRiskImport,prepareIndexedRiskImport,indexedSource,basicPublicLink,riskGate,RISK_POLICY} from '../intake/risk-policy.mjs';
 import {todayTW} from '../../public/data.js';
 export const AUTONOMOUS_CONTRACT='risk-v1-bound-1';
 export const RETAINED_AUTONOMOUS_CONTRACT='risk-v1-bound-2';
+export const INDEXED_AUTONOMOUS_CONTRACT='risk-v1-bound-3';
 const targets={'dev-preview':['preview','https://cfmheaxlhyelkedafmul.supabase.co'],'production':['production','https://fvdufmvoaiypgaxnuixz.supabase.co']};
 export function autonomousContract(env){
  if(env.MARKET_AUTONOMOUS_CONTRACT===undefined||env.MARKET_AUTONOMOUS_CONTRACT===AUTONOMOUS_CONTRACT)return AUTONOMOUS_CONTRACT;
- if(env.MARKET_AUTONOMOUS_CONTRACT===RETAINED_AUTONOMOUS_CONTRACT&&env.MARKET_AUTONOMOUS_TARGET==='dev-preview'&&env.VERCEL_ENV==='preview'&&env.SUPABASE_URL===targets['dev-preview'][1])return RETAINED_AUTONOMOUS_CONTRACT;
+ if([RETAINED_AUTONOMOUS_CONTRACT,INDEXED_AUTONOMOUS_CONTRACT].includes(env.MARKET_AUTONOMOUS_CONTRACT)&&env.MARKET_AUTONOMOUS_TARGET==='dev-preview'&&env.VERCEL_ENV==='preview'&&env.SUPABASE_URL===targets['dev-preview'][1])return env.MARKET_AUTONOMOUS_CONTRACT;
  return null;
 }
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
@@ -28,7 +29,7 @@ export function autonomousTarget(env,{write=true}={}){
 function baseline(bundle,contract){
  if(!bundle?.current||!version(bundle.versionId)||!version(bundle.epoch)||bundle.action!=='publish'||
     bundle.current.schemaVersion!=='1.0.0')fail(409,'autonomous_baseline_unavailable');
- try{(contract===RETAINED_AUTONOMOUS_CONTRACT?validateRetainedLegacyBaseline:validateCandidate)(bundle.current,{allowEmpty:true})}catch{fail(409,'autonomous_baseline_invalid')}
+ try{(contract===INDEXED_AUTONOMOUS_CONTRACT?validateIndexedCandidate:contract===RETAINED_AUTONOMOUS_CONTRACT?validateRetainedLegacyBaseline:validateCandidate)(bundle.current,{allowEmpty:true})}catch{fail(409,'autonomous_baseline_invalid')}
  return {baseVersion:bundle.versionId,baseEpoch:bundle.epoch,baseHash:digest(bundle.current)};
 }
 export async function readAutonomousBase({env,rpc}){
@@ -49,6 +50,22 @@ function checkProof(envelope,result,now){
  const events=new Map(candidate.events.map(e=>[e.id,e]));
  for(const id of result.report.applied){
   const e=events.get(id),o=observations.get(id),a=e?.application,t=new Date(o?.checkedAt);
+  if(envelope.contract===INDEXED_AUTONOMOUS_CONTRACT){
+   const links=new Set([...e.sources.map(s=>s.url),...(a.url?[a.url]:[])]);
+   if(!o||!Array.isArray(o.linkChecks)||o.linkChecks.length!==links.size||
+      new Set(o.linkChecks.map(l=>l?.url)).size!==links.size||
+      o.linkChecks.some(l=>!l||!links.has(l.url)||l.result!=='basic_pass'||!basicPublicLink(l.url)))fail(422,'autonomous_basic_link_review_missing');
+   if(a.status==='unverified'&&a.checkedOn===null){
+    const source=indexedSource(e),observed=new Date(o.observedAt);
+    if(!source||o.directVerified!==false||o.checkedAt!==null||o.status!=='unverified'||o.evidence!==null||
+       !['public_index','public_listing','organizer_page'].includes(o.sourceMethod)||
+       typeof o.observedAt!=='string'||!/(?:Z|[+-]\d{2}:\d{2})$/.test(o.observedAt)||
+       !Number.isFinite(+observed)||+observed>+now||todayTW(observed)!==candidate.asOfDate||
+       !e.sources.some(s=>['organizer_announcement','organizer_platform_listing','organizer_form','public_recruitment_listing'].includes(s.kind)&&s.url===o.url&&s.recruitmentSummary===o.facts&&typeof o.facts==='string'&&o.facts.trim().length>=12&&o.facts.length<=4000))
+     fail(422,'autonomous_index_evidence_missing');
+    continue;
+   }
+  }
   // These are verified assertions in the research handoff, not independent
   // server-side scraping. Only directly checked, same-day recruitment may pass.
   if(!a||!o||o.directVerified!==true||typeof o.checkedAt!=='string'||
@@ -71,7 +88,7 @@ export async function runAutonomousIntake({envelope,env,rpc,now}){
  const {contract,binding,candidate,evidence}=envelope??{};
  if(contract!==autonomousContract(env)||!version(binding?.baseVersion)||!version(binding?.baseEpoch)||
     !hash(binding?.baseHash)||candidate?.schemaVersion!=='1.0.0'||!evidence)fail(422,'autonomous_contract_required');
- try{validateCandidate(candidate)}catch{fail(422,'autonomous_candidate_invalid')}
+ try{(contract===INDEXED_AUTONOMOUS_CONTRACT?validateIndexedCandidate:validateCandidate)(candidate)}catch{fail(422,'autonomous_candidate_invalid')}
  if(evidence.schema!=='market-days-source-proof-v1'||evidence.date!==candidate.asOfDate||
     evidence.baseHash!==binding.baseHash||evidence.candidateHash!==digest(candidate))fail(422,'autonomous_evidence_contract');
  const mark={target,baseVersion:binding.baseVersion,baseEpoch:binding.baseEpoch,baseHash:binding.baseHash,
@@ -80,8 +97,8 @@ export async function runAutonomousIntake({envelope,env,rpc,now}){
  // candidate/base is a conflict, never a second receipt.
  const id=digest([contract,target,mark.baseVersion,mark.baseEpoch,mark.baseHash,mark.candidateHash]);
  // Never create a second receipt for the same delivery under a different revision.
- if(contract===RETAINED_AUTONOMOUS_CONTRACT){
-  const priorId=digest([AUTONOMOUS_CONTRACT,target,mark.baseVersion,mark.baseEpoch,mark.baseHash,mark.candidateHash]);
+ for(const prior of contract===INDEXED_AUTONOMOUS_CONTRACT?[AUTONOMOUS_CONTRACT,RETAINED_AUTONOMOUS_CONTRACT]:contract===RETAINED_AUTONOMOUS_CONTRACT?[AUTONOMOUS_CONTRACT]:[]){
+  const priorId=digest([prior,target,mark.baseVersion,mark.baseEpoch,mark.baseHash,mark.candidateHash]);
   if(await rpc('market_receipt',{rid:priorId,include_payload:false}))fail(409,'autonomous_prior_contract_receipt');
  }
  const existing=await rpc('market_receipt',{rid:id,include_payload:false});
@@ -92,8 +109,9 @@ export async function runAutonomousIntake({envelope,env,rpc,now}){
  const bundle=await rpc('market_read_bundle'),actual=baseline(bundle,contract);
  if(!same(actual,{baseVersion:mark.baseVersion,baseEpoch:mark.baseEpoch,baseHash:mark.baseHash}))fail(409,'autonomous_stale_base');
  let result;
- try{result=(contract===RETAINED_AUTONOMOUS_CONTRACT?prepareBoundRetainedRiskImport:prepareRiskImport)(bundle.current,candidate);
-  if(contract===RETAINED_AUTONOMOUS_CONTRACT)validateBoundRetainedProposal(bundle.current,result.proposed)
+ try{result=(contract===INDEXED_AUTONOMOUS_CONTRACT?prepareIndexedRiskImport:contract===RETAINED_AUTONOMOUS_CONTRACT?prepareBoundRetainedRiskImport:prepareRiskImport)(bundle.current,candidate);
+  if(contract===INDEXED_AUTONOMOUS_CONTRACT)validateIndexedProposal(bundle.current,result.proposed);
+  else if(contract===RETAINED_AUTONOMOUS_CONTRACT)validateBoundRetainedProposal(bundle.current,result.proposed)
  }catch{fail(422,'autonomous_candidate_invalid')}
  checkProof(envelope,result,now);
  const gate=riskGate(bundle.current,{...result,candidate},now);
@@ -123,7 +141,7 @@ export async function runAutonomousIntake({envelope,env,rpc,now}){
  if(receipt.state!=='pending_review')return {status:200,body:stateResponse(receipt,{duplicate:true})};
  try{
   const decision=await rpc('market_decide',{rid:id,decision:'publish',actor_name:'automatic',
-   reason_text:'符合當日來源證據及既有風險規則',verified_hash:result.proposedHash});
+   reason_text:contract===INDEXED_AUTONOMOUS_CONTRACT?'符合當日來源索引／直接證據及既有風險規則':'符合當日來源證據及既有風險規則',verified_hash:result.proposedHash});
   if(!receiptMatches(decision,id,mark,contract)||decision.state!=='published')fail(503,'autonomous_publication_unconfirmed');
   return {status:existing?200:201,body:stateResponse(decision,{duplicate:!!existing})};
  }catch{
