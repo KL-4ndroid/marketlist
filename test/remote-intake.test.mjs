@@ -342,7 +342,7 @@ test('bound-3 rejects false checked date, missing proof, unsafe link, old record
    const v=structuredClone(d),z=v.events.at(-1);z.application.url=url;z.sources[0].url=url;
    const r=await indexPost(call,indexDoc(b,v,z));assert.ok(r.status===422||r.data.state==='blocked',JSON.stringify(r.data));
   }
-  const v=structuredClone(d);v.events[0].name+=' modified';assert.equal((await indexPost(call,indexDoc(b,v,v.events.at(-1)))).status,422);
+  const v=structuredClone(d);v.events[0].name+=' modified';const blocked=await indexPost(call,indexDoc(b,v,v.events.at(-1)));assert.equal(blocked.status,200);assert.equal(blocked.data.state,'blocked');assert.equal(blocked.data.writes,false);
   assert.equal(calls.filter(c=>['market_receive','market_decide'].includes(c.name)).length,0);
  });
  await withServer({...indexedEnv,MARKET_AUTONOMOUS_TARGET:'production',VERCEL_ENV:'production',SUPABASE_URL:'https://fvdufmvoaiypgaxnuixz.supabase.co'},async({call,calls})=>{
