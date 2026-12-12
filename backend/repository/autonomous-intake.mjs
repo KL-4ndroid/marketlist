@@ -10,6 +10,8 @@ const targets={'dev-preview':['preview','https://cfmheaxlhyelkedafmul.supabase.c
 export function autonomousContract(env){
  if(env.MARKET_AUTONOMOUS_CONTRACT===undefined||env.MARKET_AUTONOMOUS_CONTRACT===AUTONOMOUS_CONTRACT)return AUTONOMOUS_CONTRACT;
  if([RETAINED_AUTONOMOUS_CONTRACT,INDEXED_AUTONOMOUS_CONTRACT].includes(env.MARKET_AUTONOMOUS_CONTRACT)&&env.MARKET_AUTONOMOUS_TARGET==='dev-preview'&&env.VERCEL_ENV==='preview'&&env.SUPABASE_URL===targets['dev-preview'][1])return env.MARKET_AUTONOMOUS_CONTRACT;
+ // Production bound-3 is explicitly opted in; bound-2 remains DEV-only.
+ if(env.MARKET_AUTONOMOUS_CONTRACT===INDEXED_AUTONOMOUS_CONTRACT&&env.MARKET_AUTONOMOUS_PROD_BOUND3==='1'&&env.MARKET_AUTONOMOUS_TARGET==='production'&&env.VERCEL_ENV==='production'&&env.SUPABASE_URL===targets.production[1])return INDEXED_AUTONOMOUS_CONTRACT;
  return null;
 }
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};

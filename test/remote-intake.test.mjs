@@ -361,3 +361,40 @@ test('bound-3 commission is read only; bound-2 rejects new indexed unknown',asyn
   assert.equal((await retainedPost(call,retainedEnvelope(b,d))).status,422);assert.equal(calls.filter(c=>c.name==='market_receive').length,0);
  });
 });
+
+const prodIndexedEnv={...indexedEnv,MARKET_AUTONOMOUS_PROD_BOUND3:'1',MARKET_AUTONOMOUS_TARGET:'production',VERCEL_ENV:'production',SUPABASE_URL:'https://fvdufmvoaiypgaxnuixz.supabase.co'};
+test('explicit PROD bound-3 commission authenticates read-only; never accepts POST',async()=>{
+ const {b,d,n}=indexFixture();
+ await withServer({...prodIndexedEnv,MARKET_AUTONOMOUS_V10:'commission',MARKET_REMOTE_INTAKE:'false',INTAKE_AUTO_PUBLISH:'false'},async({call,setBundle,calls})=>{
+  setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
+  assert.equal((await call('/api/v1/imports/base',{key:'wrong-token',headers:indexedHeader})).status,401);
+  const r=await call('/api/v1/imports/base',{key:receiver,headers:indexedHeader});
+  assert.equal(r.status,200);assert.equal(r.data.contract,indexedContract);assert.equal(r.data.target,'production');assert.equal(r.data.autonomyMode,'commission');assert.equal(r.data.baseHash,digest(b));
+  assert.equal((await indexPost(call,indexDoc(b,d,n))).status,503);
+  assert.deepEqual(calls.map(c=>c.name),['market_read_bundle']);
+ });
+});
+test('explicit PROD bound-3 rejects cross-target, cross-runtime, wrong DB and unapproved contract',async()=>{
+ for(const wrong of [{MARKET_AUTONOMOUS_PROD_BOUND3:'0'},{VERCEL_ENV:'preview'},{SUPABASE_URL:autonomyEnv.SUPABASE_URL},{MARKET_AUTONOMOUS_TARGET:'dev-preview'},{MARKET_AUTONOMOUS_CONTRACT:'risk-v1-bound-2'}]){
+  await withServer({...prodIndexedEnv,...wrong},async({call,calls})=>{
+   assert.ok([422,503].includes((await call('/api/v1/imports/base',{key:receiver,headers:indexedHeader})).status));assert.equal(calls.length,0);
+  });
+ }
+});
+test('explicit PROD bound-3 active publishes same-day indexed records with target-bound idempotency in mock only',async()=>{
+ const {b,d,n}=indexFixture();
+ await withServer(prodIndexedEnv,async({call,setBundle,calls,receipts})=>{
+  setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
+  const doc=indexDoc(b,d,n);
+  const priorId=digest(['risk-v1-bound-1','production','1','1',digest(b),digest(d)]);
+  receipts.set(priorId,{id:priorId,state:'pending_review',mode:'automatic'});
+  assert.equal((await indexPost(call,doc)).status,409);receipts.delete(priorId);
+  const wrong=structuredClone(doc);wrong.binding.baseEpoch='2';assert.equal((await indexPost(call,wrong)).status,409);
+  const bad=structuredClone(doc);bad.evidence.observations[0].linkChecks=[];assert.equal((await indexPost(call,bad)).status,422);
+  const r=await indexPost(call,doc);assert.equal(r.status,201,JSON.stringify(r.data));assert.equal(r.data.published,true);assert.equal(r.data.summary.binding.target,'production');
+  assert.equal(r.data.id,digest([indexedContract,'production','1','1',digest(b),digest(d)]));
+  setBundle({current:receipts.get(r.data.id).proposal,versionId:'2',epoch:'2',action:'publish'});
+  assert.equal((await indexPost(call,doc)).data.duplicate,true);
+  assert.equal(calls.filter(c=>c.name==='market_receive').length,1);assert.equal(calls.filter(c=>c.name==='market_decide').length,1);
+ });
+});
