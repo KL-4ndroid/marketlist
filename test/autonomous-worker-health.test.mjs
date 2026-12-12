@@ -61,3 +61,18 @@ test('daily health file create, update same id and verify readback; reject confl
  assert.deepEqual(requests.map(r=>r.method),['post','patch']);assert.equal(reads,3);
  previous={...doc,schema:'other'};assert.throws(()=>fn('mdAutoSaveHealth_')(cfg,doc),/AUTO_V10_HEALTH_FILE_CONFLICT/);assert.equal(requests.length,2);
 });
+
+test('PROD worker uses dedicated contract property and fixed production origin, DEV origin unchanged',()=>{
+ const {ctx,fn}=setup();
+ ctx.mdIdentity=()=>({iss:'iss',aud:'aud',sub:'sub',token:'test'});
+ ctx.ScriptApp={getOAuthToken:()=> 'test'};
+ const props={MD_AUTO_V10_ENABLED:'1',MD_AUTO_V10_TARGET:'production',MD_AUTO_V10_PROD_TOKEN:'a'.repeat(40),MD_AUTO_V10_PROD_FOLDER_ID:'folder-id-12345',MD_AUTO_V10_DEV_TOKEN:'b'.repeat(40),MD_AUTO_V10_DEV_FOLDER_ID:'folder-id-67890',MD_GOOGLE_ISS:'iss',MD_GOOGLE_AUD:'aud',MD_GOOGLE_SUB:'sub'};
+ const config=()=>fn('mdAutoConfig_')({getProperty:k=>props[k]??null});
+ assert.equal(config().contract,'risk-v1-bound-1');
+ props.MD_AUTO_V10_PROD_CONTRACT='risk-v1-bound-3';
+ assert.equal(config().contract,'risk-v1-bound-3');assert.equal(config().origin,'https://marketlist-git-main-milubanban.vercel.app');
+ props.MD_AUTO_V10_PROD_CONTRACT='risk-v1-bound-2';assert.throws(config,/AUTO_V10_CONTRACT_CONFIG/);
+ delete props.MD_AUTO_V10_PROD_CONTRACT;props.MD_AUTO_V10_DEV_CONTRACT='risk-v1-bound-3';assert.throws(config,/AUTO_V10_CONTRACT_CONFIG/);
+ props.MD_AUTO_V10_TARGET='dev-preview';assert.equal(config().origin,'https://marketlist-git-fix-autonomous-operations-stab-1210a1-milubanban.vercel.app');
+ props.MD_AUTO_V10_PROD_CONTRACT='risk-v1-bound-3';assert.throws(config,/AUTO_V10_CONTRACT_CONFIG/);
+});

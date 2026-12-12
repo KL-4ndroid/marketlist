@@ -28,10 +28,10 @@ function mdAutoConfig_(store){
  mdCheck(typeof token==='string'&&token.length>=32&&!/[\r\n]/.test(token)&&mdAutoId_(folder),'AUTO_V10_CONFIG_MISSING');
  const identity=mdIdentity();
  mdCheck(identity.iss===store.getProperty('MD_GOOGLE_ISS')&&identity.aud===store.getProperty('MD_GOOGLE_AUD')&&identity.sub===store.getProperty('MD_GOOGLE_SUB'),'AUTO_V10_IDENTITY_MISMATCH');
- const requested=store.getProperty('MD_AUTO_V10_DEV_CONTRACT');
- mdCheck(!requested||target==='dev-preview'&&[MD_AUTO_V10_CONTRACT,MD_AUTO_V10_RETAINED_CONTRACT,MD_AUTO_V10_INDEXED_CONTRACT].includes(requested),'AUTO_V10_CONTRACT_CONFIG');
- const contract=requested||MD_AUTO_V10_CONTRACT;
- return {target,contract,origin:[MD_AUTO_V10_RETAINED_CONTRACT,MD_AUTO_V10_INDEXED_CONTRACT].includes(contract)?MD_AUTO_V10_RETAINED_DEV_ORIGIN:MD_AUTO_V10_ORIGINS[target],token,folder,oidc:identity.token,oauth:ScriptApp.getOAuthToken()};
+ const dev=store.getProperty('MD_AUTO_V10_DEV_CONTRACT'),prod=store.getProperty('MD_AUTO_V10_PROD_CONTRACT');
+ mdCheck(target==='dev-preview'?(!prod&&(!dev||[MD_AUTO_V10_CONTRACT,MD_AUTO_V10_RETAINED_CONTRACT,MD_AUTO_V10_INDEXED_CONTRACT].includes(dev))):(!dev&&(!prod||[MD_AUTO_V10_CONTRACT,MD_AUTO_V10_INDEXED_CONTRACT].includes(prod))),'AUTO_V10_CONTRACT_CONFIG');
+ const contract=(target==='production'?prod:dev)||MD_AUTO_V10_CONTRACT;
+ return {target,contract,origin:target==='dev-preview'&&[MD_AUTO_V10_RETAINED_CONTRACT,MD_AUTO_V10_INDEXED_CONTRACT].includes(contract)?MD_AUTO_V10_RETAINED_DEV_ORIGIN:MD_AUTO_V10_ORIGINS[target],token,folder,oidc:identity.token,oauth:ScriptApp.getOAuthToken()};
 }
 function mdAutoApi_(cfg,path,method,doc){
  const statusPath=/^\/api\/v1\/imports\/[a-f0-9]{64}\/status$/.test(path);
@@ -288,5 +288,25 @@ function installMarketDaysAutonomousV10(){
   if(!triggers.length)ScriptApp.newTrigger(MD_AUTO_V10_HANDLER).timeBased().everyMinutes(30).create();
   console.info('AUTO_V10_TRIGGER_INSTALLED');
   return 'AUTO_V10_TRIGGER_INSTALLED';
+ });
+}
+
+ // Explicit read-only commissioning entry: never sends or clears pending receipts.
+function verifyMarketDaysProdCommission(){
+ return mdAutoWithLock_(()=>{
+  const store=PropertiesService.getScriptProperties(),cfg=mdAutoConfig_(store);
+  mdCheck(cfg.target==='production'&&cfg.contract===MD_AUTO_V10_INDEXED_CONTRACT,'AUTO_V10_CONTRACT_CONFIG');
+  mdCheck(!store.getProperty(MD_AUTO_V10_PENDING),'AUTO_V10_PRIOR_OUTCOME_REQUIRES_REVIEW');
+  mdAutoFolder_(cfg);
+  const clock=()=>new Date().toISOString(),started=clock(),day=Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd');
+  let base=null,stage='AUTO_V10_RUN_FAILED',failure=null;
+  try{
+   base=mdAutoReadBase_(cfg);
+   mdCheck(base.autonomyMode==='commission','AUTO_V10_EXPECT_COMMISSION');
+   mdAutoSaveBase_(cfg,base);
+   stage='AUTO_V10_COMMISSION_READY';console.info(stage);return stage;
+  }catch(e){failure=e;throw e}
+  finally{try{mdAutoSaveHealth_(cfg,mdAutoHealthDoc_(cfg.target,day,started,clock(),base,stage,failure))}
+  catch(e){console.warn(JSON.stringify({stage:'AUTO_V10_HEALTH_WRITE_FAILED',error:mdAutoHealthError_(e)}))}}
  });
 }
