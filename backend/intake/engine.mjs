@@ -12,9 +12,24 @@ const optionalDay=v=>v===null||day(v),optionalInstant=v=>v===null||instant(v);
 export function validateCandidate(d,{allowEmpty=false}={}){
  return validateCandidateShape(d,allowEmpty,false);
 }
-// Only for explicit historical-baseline migration review, never ordinary intake.
+// Only for explicit historical review or the bound legacy-retention revision; never candidate intake.
 export function validateRetainedLegacyBaseline(d,{allowEmpty=false}={}){
  return validateCandidateShape(d,allowEmpty,true);
+}
+// Bound-3 may index new recruitment leads, only in the existing unknown shape.
+export function validateIndexedCandidate(d,{allowEmpty=false}={}){
+ return validateCandidateShape(d,allowEmpty,true);
+}
+// Existing records may not be deleted or replaced with unverified claims.
+export function validateIndexedProposal(previous,proposal){
+ validateIndexedCandidate(previous,{allowEmpty:true});validateIndexedCandidate(proposal);
+ const old=new Map(previous.events.map(e=>[e.id,e]));
+ for(const e of proposal.events){
+  if(old.has(e.id)&&e.application.checkedOn===null)
+   required(digest(old.get(e.id))===digest(e),'indexed_existing_unknown_changed');
+ }
+ for(const e of previous.events)required(proposal.events.some(x=>x.id===e.id),'indexed_event_removed');
+ return proposal;
 }
 function validateCandidateShape(d,allowEmpty,historicalReview){
  validateSnapshot(d);
@@ -42,8 +57,33 @@ function validateCandidateShape(d,allowEmpty,historicalReview){
  }
  return d;
 }
+// A retained unknown record is allowed only if it already exists in the
+// authenticated approved base and its full canonical event is unchanged.
+// New candidates always use validateCandidate; no exceptions for null dates.
+export function validateBoundRetainedProposal(previous,proposal){
+ validateRetainedLegacyBaseline(previous,{allowEmpty:true});
+ validateRetainedLegacyBaseline(proposal);
+ const old=new Map(previous.events.map(e=>[e.id,e]));
+ for(const e of proposal.events){
+  if(e.application.checkedOn===null)
+   required(old.has(e.id)&&old.get(e.id).application.checkedOn===null&&digest(old.get(e.id))===digest(e),'legacy_retention_event_changed');
+ }
+ for(const e of previous.events)
+  required(proposal.events.some(x=>x.id===e.id),'legacy_retention_event_removed');
+ return proposal;
+}
 export function prepareImport(previous,candidate){
- validateCandidate(previous,{allowEmpty:true});validateCandidate(candidate);
+ return prepareImportInternal(previous,candidate,false);
+}
+export function prepareBoundRetainedImport(previous,candidate){
+ return prepareImportInternal(previous,candidate,true);
+}
+export function prepareIndexedImport(previous,candidate){
+ return prepareImportInternal(previous,candidate,true,true);
+}
+function prepareImportInternal(previous,candidate,retained,indexed=false){
+ (retained?validateRetainedLegacyBaseline:validateCandidate)(previous,{allowEmpty:true});
+ (indexed?validateIndexedCandidate:validateCandidate)(candidate);
  const report=reviewSnapshot(previous,candidate),existing=new Map(previous.events.map(e=>[e.id,e])),merged=new Map(existing),held=[],applied=[];
  const oldSessionOwners=new Map(previous.events.flatMap(e=>e.sessions.map(s=>[s.id,e.id])));
  const ambiguous=new Set(report.possibleIdChanges.map(r=>r.candidateId));
@@ -73,6 +113,6 @@ export function prepareImport(previous,candidate){
  const events=[...merged.values()],regions=Object.fromEntries(Object.keys(labels.regions).map(k=>[k,{events:0,sessionDates:0}]));
  for(const e of events){regions[e.location.region].events++;regions[e.location.region].sessionDates+=e.sessions.length}
  const proposed={...structuredClone(previous),asOfDate:candidate.asOfDate,labels,events:structuredClone(events),coverage:{...previous.coverage,type:'incremental_review_snapshot',eventCount:events.length,sessionDateCount:events.reduce((n,e)=>n+e.sessions.length,0),regions,notes:'候選資料增量整合；未再次收錄的活動保留原查核日期，非全台完整清冊。場次拆列不代表可單日報名。'}};
- validateCandidate(proposed);
+ if(indexed)validateIndexedProposal(previous,proposed);else if(retained)validateBoundRetainedProposal(previous,proposed);else validateCandidate(proposed);
  return {state:'pending_review',candidateHash:digest(candidate),baseHash:digest(previous),proposedHash:digest(proposed),report:{...report,applied,held,retainedMissing:report.missing,proposedCount:events.length},proposed};
 }
