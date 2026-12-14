@@ -36,12 +36,12 @@ Import saved UTF-8 snapshot with --method agent-browser --input FILE
 For Google Forms read visible recruitment instructions only, not responses.
 Agent Browser is operator-run; no automated browser subprocess here.
 
-Crawl4AI: optional local HTML-to-Markdown workflow using approved HTML and
-network-disabled isolated runtime. Use documented raw HTML mode; export
-raw_markdown to a UTF-8 file and import as --method crawl4ai with original URL
-and observation time. Never let untrusted HTML fetch subresources. No external
-LLM API required. See https://docs.crawl4ai.com/core/local-files/ and
-https://docs.crawl4ai.com/core/markdown-generation/. Optional runtime not installed.
+Crawl4AI: use --method crawl4ai --convert-html --input SAVED_HTML with original
+URL and actual observation time, in a network-disabled isolated runtime. Uses
+DefaultMarkdownGenerator directly without launching a browser. Or import an
+existing raw_markdown UTF-8 file without --convert-html. No external LLM API.
+See https://docs.crawl4ai.com/core/markdown-generation/ and upstream
+crawl4ai/markdown_generation_strategy.py. Optional dependency not installed.
 
 Poster: local Tesseract with chi_tra+eng language packs, --method poster-ocr
 --input IMAGE (max 10 MiB), original URL, observed timestamp, ID and output.
@@ -52,15 +52,21 @@ After captures:
     python research/collect-manifest.py /private/market-research
     node research/cli.mjs report /private/market-research/manifest.json /private/market-research/report.json
 
-Optional third argument is a local schema 1.0.0 reference snapshot; the tool
+Optional --base FILE is a local schema 1.0.0 reference snapshot; the tool
 does NOT authenticate it or consider it the approved base. It uses names only
-for possible matches; no changes, merges, or deletions. Each captured text is
-hashed, but these hashes are local artifact integrity, not source authenticity.
+for possible matches; no changes, merges, or deletions. Captured text and the
+original bytes are stored separately and SHA-256 checked. These hashes are
+local artifact integrity, not source authenticity.
 Report is not the official source-evidence or validation-report contract and
 must never enter the intake folder. Same-day timestamp required; imports must
 provide original observation time. Report creation is exclusive (no overwrite).
-Query plan contains 440 city/keyword pairs plus discovery; record actual
-executed searches independently, including no results/restricted/not checked.
+Query plan contains 440 city/keyword pairs plus six discovery queries. Optional
+--queries FILE imports an operator-maintained JSON array, one item per actual
+search with query (exact planned string), engine, observedAt (actual timestamp),
+state (results/no-results/restricted/failed), resultUrls (nonempty public HTTPS
+array for results, otherwise empty). Do not write records for unexecuted queries.
+Report counts attempted and completed distinct queries per city, leaves all
+unattempted queries explicit. Query logs are self-reported, not verification.
 Coverage counts unique fixed sources, not national coverage or success rate.
 Only actual fixed URL captures count; linked pages are separate observations.
 
@@ -70,11 +76,11 @@ Only actual fixed URL captures count; linked pages are separate observations.
 2. 28-source registry + bounded manual static capture + optional Scrapling parser.
 3. Link extraction and browser snapshot import; dynamic browser operation is manual.
 4. Local OCR adapter; accuracy on Taiwanese posters needs actual evaluation.
-5. Crawl4AI Markdown import; external conversion is manual.
-6. Query planner for 22 cities and keyword discovery; search execution is manual.
+5. Optional offline Crawl4AI generator and Markdown import.
+6. Query planner and search log for 22 cities and keyword discovery; search execution is manual.
 7. Private report, coverage, hash and identity hints; no auto verification.
 
-Run `node --test test/research.test.mjs`; optional tools and live sources require
+Run `node --test test/research.test.mjs` and `python -m unittest discover -s research -p 'test_*.py'`; optional tools and live sources require
 separate smoke tests with permission. No scheduled or paid service is introduced.
 Before any actual candidate is prepared, separately follow semi-auto v1.2:
 read unique current GAS approved base, check raw/canonical hashes, pinned

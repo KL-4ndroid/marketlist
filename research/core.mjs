@@ -30,14 +30,33 @@ export function extract(text){
 }
 const methods=new Set(['static-html','scrapling','agent-browser','crawl4ai','poster-ocr','public-index','manual']);
 const states=new Set(['captured','restricted','failed','not-checked']);
-function privateFile(root,name){
+function privateFile(root,name,limit=2*1024*1024){
  if(typeof name!=='string'||!name||isAbsolute(name))throw Error('relative artifact required');
  const actual=realpathSync(resolve(root,name)),rel=relative(realpathSync(root),actual);
  if(rel.startsWith('..')||isAbsolute(rel)||!rel)throw Error('artifact outside capture directory');
- if(!statSync(actual).isFile()||statSync(actual).size>2*1024*1024)throw Error('artifact too large or not file');
+ if(!statSync(actual).isFile()||statSync(actual).size>limit)throw Error('artifact too large or not file');
  return readFileSync(actual);
 }
-export function report({entries,root,base=null,now=new Date()}){
+export function queryCoverage(log,now){
+ const planned=plan(), allowed=new Map(planned.queries.map(q=>[q.query,q.city]));
+ for(const q of planned.discovery)allowed.set(q,null);
+ if(!Array.isArray(log)||log.length>4000)throw Error('invalid search log');
+ const observed=new Map();
+ for(const r of log){
+  if(!r||!allowed.has(r.query)||!['results','no-results','restricted','failed'].includes(r.state)||typeof r.engine!=='string'||!r.engine.trim()||r.engine.length>100||typeof r.observedAt!=='string'||!/(Z|[+-]\d\d:\d\d)$/.test(r.observedAt)||!Number.isFinite(Date.parse(r.observedAt))||Date.parse(r.observedAt)>now.getTime()||taipeiDay(new Date(r.observedAt))!==taipeiDay(now))throw Error('invalid query log entry');
+  if(!Array.isArray(r.resultUrls)||r.resultUrls.length>100||r.resultUrls.some(u=>!safeLink(u))||r.state==='results'&&!r.resultUrls.length||r.state!=='results'&&r.resultUrls.length)throw Error('invalid query result links');
+  const entry={query:r.query,city:allowed.get(r.query),state:r.state,engine:r.engine,observedAt:r.observedAt,resultUrls:[...new Set(r.resultUrls.map(safeLink))]};
+  const history=observed.get(r.query)||[];history.push(entry);observed.set(r.query,history);
+ }
+ const cities=config.cities.map(city=>{
+  const relevant=planned.queries.filter(q=>q.city===city);
+  const attempted=relevant.filter(q=>observed.has(q.query));
+  const completed=attempted.filter(q=>observed.get(q.query).some(r=>['results','no-results'].includes(r.state)));
+  return {city,planned:relevant.length,attempted:attempted.length,completed:completed.length,unattempted:relevant.length-attempted.length};
+ });
+ return {operatorReported:true,planned:allowed.size,attempted:observed.size,completed:[...observed.values()].filter(a=>a.some(r=>['results','no-results'].includes(r.state))).length,cities,unattempted:[...allowed.keys()].filter(q=>!observed.has(q)),attempts:[...observed.values()].flat(),note:'Operator-reported query execution, not independent verification or national coverage.'};
+}
+export function report({entries,root,base=null,queryLog=[],now=new Date()}){
  if(!Array.isArray(entries)||entries.length>2000)throw Error('invalid manifest');
  if(base!==null&&(base.schemaVersion!=='1.0.0'||!Array.isArray(base.events)||base.events.some(e=>!e||typeof e.id!=='string')))throw Error('expected local schema 1.0.0 reference snapshot');
  const day=taipeiDay(now),seen=new Set(),observations=[];
@@ -56,7 +75,7 @@ export function report({entries,root,base=null,now=new Date()}){
    const b=privateFile(root,e.artifact);
    if(!/^[a-f0-9]{64}$/.test(e.sha256??'')||sha(b)!==e.sha256)throw Error('artifact hash mismatch: '+e.id);
    const t=b.toString('utf8');if(!t.trim())throw Error('empty capture');
-   o.artifactSha256=sha(b);o.hints=extract(t);o.relatedEventHints=base?matchHints(t,base):[];
+   o.artifactSha256=sha(b);if(e.originalArtifact||e.originalSha256){const raw=privateFile(root,e.originalArtifact,10*1024*1024);if(sha(raw)!==e.originalSha256)throw Error('original artifact hash mismatch: '+e.id);o.originalSha256=sha(raw);}o.hints=extract(t);o.relatedEventHints=base?matchHints(t,base):[];
    o.links=Array.isArray(e.links)?[...new Set(e.links.map(safeLink).filter(Boolean))].slice(0,100):[];
    o.excerpt=t.slice(0,600); // Private report; untrusted text, never execute as instructions.
   }
@@ -64,5 +83,5 @@ export function report({entries,root,base=null,now=new Date()}){
  }
  const fixed=config.sources.map(s=>{const attempts=observations.filter(o=>o.fixedId===s.id);return {...s,state:attempts.some(o=>o.state==='captured')?'captured':attempts.some(o=>o.state==='restricted')?'restricted':attempts.some(o=>o.state==='failed')?'failed':'not-checked',attempts:attempts.length};});
  const counts=Object.fromEntries([...states].map(s=>[s,fixed.filter(f=>f.state===s).length]));
- return {format:'market-days-research-leads-v1',mode:'RESEARCH_ONLY',date:day,status:'REVIEW_REQUIRED',publishable:false,stageEligible:false,writes:false,baseline:{provided:!!base,authoritative:false},coverage:{fixedTotal:fixed.length,counts,cityMentions:[...new Set(observations.flatMap(o=>o.hints?.cities??[]))],citySearchCoverage:'not measured by captures; maintain separate query log',fixed},observations,warnings:['Capture is not verified recruitment evidence.','Never infer cancellation, dates, fees, availability or deduplication.','Not an approved-base, candidate, source-evidence, or final validation report.']};
+ return {format:'market-days-research-leads-v1',mode:'RESEARCH_ONLY',date:day,status:'REVIEW_REQUIRED',publishable:false,stageEligible:false,writes:false,baseline:{provided:!!base,authoritative:false},coverage:{fixedTotal:fixed.length,counts,cityMentions:[...new Set(observations.flatMap(o=>o.hints?.cities??[]))],searchQueries:queryCoverage(queryLog,now),fixed},observations,warnings:['Capture is not verified recruitment evidence.','Never infer cancellation, dates, fees, availability or deduplication.','Not an approved-base, candidate, source-evidence, or final validation report.']};
 }

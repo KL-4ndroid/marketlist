@@ -1,5 +1,5 @@
 """Manual, local-only capture helper. No publishing or automatic link traversal."""
-import argparse, datetime, hashlib, html.parser, http.client, ipaddress, json, pathlib, socket, ssl, subprocess, urllib.parse, urllib.robotparser
+import argparse, datetime, hashlib, os, html.parser, http.client, ipaddress, json, pathlib, socket, ssl, subprocess, urllib.parse, urllib.robotparser
 ROOT = pathlib.Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
 LIMIT = 2 * 1024 * 1024
@@ -33,6 +33,7 @@ def read_bounded(path):
         data=f.read(LIMIT+1)
     if len(data)>LIMIT: raise ValueError("artifact too large")
     return data
+class RestrictedError(ValueError): pass
 def request(url):
     p=safe_url(url)
     addresses=socket.getaddrinfo(p.hostname,443,type=socket.SOCK_STREAM)
@@ -45,23 +46,29 @@ def request(url):
     try:
         connection.request("GET",urllib.parse.urlunsplit(("","",p.path or "/",p.query,"")),headers={"User-Agent":AGENT,"Accept":"text/html,text/plain","Accept-Encoding":"identity"})
         response=connection.getresponse()
-        if response.status!=200: raise ValueError("HTTP "+str(response.status)+"; no redirects or retries")
+        if response.status!=200:
+            kind=RestrictedError if response.status in (401,403,429) or 300<=response.status<400 else ValueError
+            raise kind("HTTP "+str(response.status)+"; no redirects or retries")
         content_type=response.getheader("Content-Type","").lower()
         if not any(t in content_type for t in ("text/html","text/plain","application/xhtml+xml")): raise ValueError("unsupported content type")
         if response.getheader("Content-Encoding","identity")!="identity": raise ValueError("encoded response not supported")
         data=response.read(LIMIT+1)
         if len(data)>LIMIT: raise ValueError("response too large")
         charset=response.headers.get_content_charset() or "utf-8"
-        return data.decode(charset,errors="strict")
+        return data,charset
     finally:
         connection.close()
 def capture_static(url):
     p=safe_url(url)
-    robots=request("https://"+p.netloc+"/robots.txt")
+    try:
+        robots,charset=request("https://"+p.netloc+"/robots.txt")
+        robots=robots.decode(charset,errors="strict")
+    except Exception as exc:
+        raise RestrictedError("robots.txt unavailable; operator review required") from exc
     policy=urllib.robotparser.RobotFileParser()
     policy.parse(robots.splitlines())
     # Conservative: missing or ambiguous robots rules require operator review.
-    if not policy.can_fetch(AGENT,url): raise ValueError("robots.txt disallows access")
+    if not policy.can_fetch(AGENT,url): raise RestrictedError("robots.txt disallows access")
     import time
     time.sleep(max(2,policy.crawl_delay(AGENT) or 0,policy.crawl_delay("*") or 0))
     return request(url)
@@ -75,10 +82,11 @@ def parse(html,url,method):
     else: links=p.links
     return text,[urllib.parse.urljoin(url,str(h)) for h in links[:100] if str(h)]
 def main():
+    os.umask(0o077)
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--url");ap.add_argument("--fixed-id");ap.add_argument("--id",required=True);ap.add_argument("--out",required=True,type=pathlib.Path)
     ap.add_argument("--method",required=True,choices=["static-html","scrapling","agent-browser","crawl4ai","poster-ocr","public-index","manual"])
-    ap.add_argument("--input",type=pathlib.Path);ap.add_argument("--fetch-fixed",action="store_true");ap.add_argument("--permitted",action="store_true",help="Operator confirmed source permits this access")
+    ap.add_argument("--input",type=pathlib.Path);ap.add_argument("--convert-html",action="store_true",help="Use local Crawl4AI markdown generator on saved HTML");ap.add_argument("--fetch-fixed",action="store_true");ap.add_argument("--permitted",action="store_true",help="Operator confirmed source permits this access")
     ap.add_argument("--observed-at",help="Actual original observation ISO timestamp, required for imported files")
     a=ap.parse_args()
     import re
@@ -90,32 +98,45 @@ def main():
     out=a.out.resolve()
     if out==ROOT.parent or ROOT.parent in out.parents: ap.error("capture outside repository required")
     if not a.permitted: ap.error("confirm source permission first")
+    if a.convert_html and (a.method!="crawl4ai" or a.fetch_fixed): ap.error("convert-html requires local Crawl4AI method")
     if a.fetch_fixed:
         if not a.fixed_id or a.input or a.method not in ("static-html","scrapling") or a.observed_at: ap.error("fetch only configured fixed HTML source")
     elif not a.input or not a.observed_at: ap.error("local file and real observation timestamp required")
     entry={"id":a.id,"fixedId":a.fixed_id,"url":url,"method":a.method,"state":"failed","observedAt":a.observed_at or now()}
     out.mkdir(mode=0o700,parents=True,exist_ok=True)
-    if (out/(a.id+".entry.json")).exists() or (out/(a.id+".txt")).exists(): ap.error("observation ID already exists")
+    if os.name=="posix" and out.stat().st_mode & 0o077: ap.error("capture directory must be owner-only (0700)")
+    if any((out/(a.id+suffix)).exists() for suffix in (".entry.json",".txt",".original")): ap.error("observation ID already exists")
     try:
         if a.fetch_fixed:
-            html=capture_static(url)
-            text,links=parse(html,url,a.method)
+            original,charset=capture_static(url)
+            text,links=parse(original.decode(charset,errors="strict"),url,a.method)
             entry["observedAt"]=now()
         elif a.method in ("static-html","scrapling"):
-            text,links=parse(read_bounded(a.input).decode("utf-8"),url,a.method)
+            original=read_bounded(a.input)
+            text,links=parse(original.decode("utf-8"),url,a.method)
         elif a.method=="poster-ocr":
-            if a.input.stat().st_size>10*1024*1024: raise ValueError("image too large")
-            result=subprocess.run(["tesseract",str(a.input),"stdout","-l","chi_tra+eng"],capture_output=True,timeout=30,check=True)
+            with a.input.open("rb") as f: original=f.read(10*1024*1024+1)
+            if len(original)>10*1024*1024: raise ValueError("image too large")
+            result=subprocess.run(["tesseract","stdin","stdout","-l","chi_tra+eng"],input=original,capture_output=True,timeout=30,check=True)
             text=result.stdout.decode("utf-8");links=[]
         else:
-            text=read_bounded(a.input).decode("utf-8");links=[]
+            original=read_bounded(a.input)
+            text=original.decode("utf-8");links=[]
+            if a.convert_html:
+                from crawl4ai.markdown_generation_strategy import DefaultMarkdownGenerator
+                result=DefaultMarkdownGenerator(options={"ignore_images":True}).generate_markdown(text,base_url=url,citations=False)
+                text=result.raw_markdown
+                if text.startswith("Error "): raise ValueError("Crawl4AI conversion failed")
+                _,links=parse(original.decode("utf-8"),url,"static-html")
         data=text.encode("utf-8")
         if not text.strip() or len(data)>LIMIT: raise ValueError("empty/oversized extraction")
         name=a.id+".txt"
         with (out/name).open("xb") as f: f.write(data)
-        entry.update(state="captured",artifact=name,sha256=hashlib.sha256(data).hexdigest(),links=links)
+        original_name=a.id+".original"
+        with (out/original_name).open("xb") as f: f.write(original)
+        entry.update(state="captured",artifact=name,sha256=hashlib.sha256(data).hexdigest(),originalArtifact=original_name,originalSha256=hashlib.sha256(original).hexdigest(),links=links)
     except Exception as e:
-        entry["state"]="restricted" if a.fetch_fixed else "failed"
+        entry["state"]="restricted" if isinstance(e,RestrictedError) else "failed"
         entry["reason"]=type(e).__name__+": "+str(e)[:200]
     with (out/(a.id+".entry.json")).open("x",encoding="utf-8") as f: json.dump(entry,f,ensure_ascii=False,indent=2)
     print(entry["state"])
