@@ -1,0 +1,5 @@
+captures/
+reports/
+.venv/
+__pycache__/
+*.pyc
