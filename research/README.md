@@ -35,6 +35,19 @@ Import saved UTF-8 snapshot with --method agent-browser --input FILE
 --observed-at ACTUAL_ISO_TIMESTAMP --url URL --id ID --permitted --out DIR.
 For Google Forms read visible recruitment instructions only, not responses.
 Agent Browser is operator-run; no automated browser subprocess here.
+For a fresh local isolated session, after confirming permission, use the upstream
+CLI's domain allowlist and content boundaries; for example:
+
+    agent-browser --session md-research-unique --allowed-domains APPROVED_HOST --content-boundaries open APPROVED_HTTPS_URL
+    agent-browser --session md-research-unique --allowed-domains APPROVED_HOST --content-boundaries snapshot > /private/market-research/snapshot.txt
+    agent-browser --session md-research-unique close
+
+Use a unique session name each run, no persistent profiles, credentials or cookies.
+Browser host allowlists alone are not a complete security boundary; require local
+public-only egress isolation and source permission. A redirect to another host or
+blocked page is not a reason to relax restrictions. Import only the actual saved
+snapshot and its actual observation time. CLI compatibility requires live testing.
+See https://agent-browser.dev/security and https://agent-browser.dev/commands.
 
 Crawl4AI: use --method crawl4ai --convert-html --input SAVED_HTML with original
 URL and actual observation time, in a network-disabled isolated runtime. Uses
@@ -80,7 +93,9 @@ Only actual fixed URL captures count; linked pages are separate observations.
 6. Query planner and search log for 22 cities and keyword discovery; search execution is manual.
 7. Private report, coverage, hash and identity hints; no auto verification.
 
-Run `node --test test/research.test.mjs` and `python -m unittest discover -s research -p 'test_*.py'`; optional tools and live sources require
+Run `node --test test/research.test.mjs` (also runs Python fixture tests when
+Python 3 is available; missing Python fails in CI) or
+`python3 -m unittest discover -s research -p 'test_*.py'`; optional tools and live sources require
 separate smoke tests with permission. No scheduled or paid service is introduced.
 Before any actual candidate is prepared, separately follow semi-auto v1.2:
 read unique current GAS approved base, check raw/canonical hashes, pinned

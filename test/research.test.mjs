@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -18,3 +20,6 @@ test('extract tokens, not inferred dates or fees',()=>{const h=extract('台南�
 
 test('actual query log distinct coverage, failures and unsearched queries',()=>fixture((root,e)=>{const query=plan().queries[0].query;const log=[{query,engine:'fixture',state:'restricted',observedAt:stamp,resultUrls:[]},{query,engine:'fixture',state:'results',observedAt:stamp,resultUrls:[config.sources[0].url]}];const r=report({entries:[e],root,now,queryLog:log});assert.equal(r.coverage.searchQueries.planned,446);assert.equal(r.coverage.searchQueries.attempted,1);assert.equal(r.coverage.searchQueries.completed,1);assert.equal(r.coverage.searchQueries.unattempted.length,445);assert.throws(()=>report({entries:[e],root,now,queryLog:[{...log[0],query:'not planned'}]}))}));
 test('original capture hash checked separately',()=>fixture((root,e)=>{writeFileSync(join(root,'raw.html'),'<p>fixture</p>');const r=report({entries:[{...e,originalArtifact:'raw.html',originalSha256:sha('<p>fixture</p>')}],root,now});assert.equal(r.observations[0].originalSha256,sha('<p>fixture</p>'));assert.throws(()=>report({entries:[{...e,originalArtifact:'raw.html',originalSha256:'x'}],root,now}))}));
+
+test('Python offline capture checks (no network or optional dependencies)',t=>{const repo=fileURLToPath(new URL('../',import.meta.url));const p=spawnSync('python3',['-m','unittest','discover','-s','research','-p','test_*.py'],{cwd:repo,encoding:'utf8',timeout:30000});if(p.error?.code==='ENOENT'){if(process.env.CI)assert.fail('Python 3 required in CI');return t.skip('Python 3 is not installed');}assert.ifError(p.error);assert.equal(p.status,0,p.stdout+'\n'+p.stderr)});
+test('CLI report writes only private output and refuses overwrite',()=>fixture((root,e)=>{const manifest=join(root,'manifest.json'),out=join(root,'report.json');writeFileSync(manifest,JSON.stringify([e]));const run=()=>spawnSync(process.execPath,[fileURLToPath(new URL('../research/cli.mjs',import.meta.url)),'report',manifest,out],{encoding:'utf8',timeout:15000});const fresh={...e,observedAt:new Date().toISOString()};writeFileSync(manifest,JSON.stringify([fresh]));const first=run();assert.equal(first.status,0,first.stderr);assert.notEqual(run().status,0)}));
