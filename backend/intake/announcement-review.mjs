@@ -1,4 +1,5 @@
 import {ANNOUNCEMENT_CONTRACT,validateAnnouncement} from './announcement-contract.mjs';
+import {validateIndexedAnnouncement} from '../../public/announcement-contract.js';
 // Read-only DEV preflight; never a publication authorization or a replacement for risk-v1.
 export const ANNOUNCEMENT_REVIEW_POLICY='announcement-review-v1';
 const label='活動預告';
@@ -30,6 +31,13 @@ export function migrateAnnouncementBase(base,validateLegacy){
  return result;
 }
 export function validateAnnouncementSnapshot(snapshot,validateLegacy,{allowEmpty=false}={}){
+ return validateSnapshotInternal(snapshot,validateLegacy,allowEmpty,false);
+}
+// Offline research only. Never select this validator in an intake, public API or release path.
+export function validateResearchAnnouncementSnapshot(snapshot,validateLegacy,{allowEmpty=false}={}){
+ return validateSnapshotInternal(snapshot,validateLegacy,allowEmpty,true);
+}
+function validateSnapshotInternal(snapshot,validateLegacy,allowEmpty,research){
  require(snapshot?.schemaVersion===ANNOUNCEMENT_CONTRACT&&snapshot.labels?.statuses?.announced===label&&Array.isArray(snapshot.events),'wrong schema or reserved label');
  require(allowEmpty||snapshot.events.length>0,'empty candidate');
  legacy(snapshot,validateLegacy);
@@ -37,7 +45,7 @@ export function validateAnnouncementSnapshot(snapshot,validateLegacy,{allowEmpty
  for(const e of snapshot.events){
   require(str(e.id)&&/^[a-zA-Z0-9_-]+$/.test(e.id)&&!ids.has(e.id),'invalid or duplicate event ID');ids.add(e.id);
   if(isAnnouncement(e)){
-   validateAnnouncement(e,snapshot.asOfDate);
+   (research&&e.announcement?.verification==='indexed'?validateIndexedAnnouncement:validateAnnouncement)(e,snapshot.asOfDate);
    require(Object.hasOwn(snapshot.labels.regions,e.location.region)&&Array.isArray(e.categories)&&e.categories.every(k=>Object.hasOwn(snapshot.labels.categories,k))&&Object.hasOwn(snapshot.labels.deadlineTypes,e.application.deadlineType)&&Object.hasOwn(snapshot.labels.feeVisibility,e.fees.visibility),'unknown region/category/label');
    require(money(e.fees.depositTwd)&&(e.fees.depositRefundable===null||typeof e.fees.depositRefundable==='boolean')&&e.fees.options.every(o=>str(o?.label)&&str(o.unit)&&money(o.amountTwd)),'invalid fee metadata');
   }

@@ -1,0 +1,27 @@
+// Exact current DEV data modules (no DOM, not browser acceptance).
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as d from '../../public/data.js';
+import * as cal from '../../public/calendar-data.js';
+import * as f from '../../public/favorites-data.js';
+const x=JSON.parse(readFileSync(new URL('./browser-fixtures/snapshots.json',import.meta.url),'utf8')),now=new Date('2026-12-15T10:00:00+08:00'),id='fixture-direct',e=x.direct.events.find(e=>e.id===id),n=x.next.events.find(e=>e.id===id);
+const params=s=>new URLSearchParams(s),all=params('status=all');
+const index=(snapshot,p,type='event')=>cal.calendarModel(snapshot,p,{now,type}).index;
+const contains=(map,day)=>!!map.get(day)?.some(v=>v.event.id===id);
+test('legacy snapshot accepted',()=>assert.equal(d.validateSnapshot(x.legacy),x.legacy));
+test('legacy snapshot rejects v1.1',()=>assert.throws(()=>d.validateSnapshot(x.direct)));
+test('direct display validation',()=>assert.equal(d.validateDisplaySnapshot(x.direct),x.direct));
+test('indexed remains rejected by public display',()=>assert.throws(()=>d.validateDisplaySnapshot(x.indexed)));
+test('announcement state remains separate',()=>assert.equal(d.eventState(e,now),'announced'));
+test('unknown fee not free',()=>assert.equal(d.dailyMin(e),null));
+test('no fake deadline or registration URL',()=>{assert.equal(d.nextDeadline(e,now),null);assert.equal(e.application.url,null)});
+test('announcement list filter',()=>assert.ok(d.filterEvents(x.direct,params('status=announced'),now).some(v=>v.id===id)));
+test('calendar default unchanged',()=>assert.equal(contains(index(x.direct,params('status=open')),e.startsOn),false));
+test('calendar explicit opt-in',()=>assert.equal(contains(index(x.direct,params('status=open&calAnnounced=1')),e.startsOn),true));
+test('calendar explicit hide',()=>assert.equal(contains(index(x.direct,params('status=all&calAnnounced=0')),e.startsOn),false));
+test('unknown deadline not shown in deadline calendar',()=>assert.ok(![...index(x.direct,all,'deadline').values()].flat().some(v=>v.event.id===id)));
+test('same id transition',()=>{assert.equal(d.eventState(n,now),'open');assert.equal(n.id,id)});
+test('real deadline shown after recruitment',()=>assert.ok(contains(index(x.next,all,'deadline'),'2026-12-17')));
+test('reserved migrates to planning without clearing note',()=>{const plans=f.readPlans(JSON.stringify([[id,{stage:'reserved',group:'priority',note:'保留測試日期'}]]));assert.equal(plans.get(id).stage,'planning');assert.equal(f.readPlans(f.writePlans(plans)).get(id).note,'保留測試日期')});
+test('personal plan not auto-changed by public status',()=>{const plans=f.readPlans(JSON.stringify([[id,{stage:'planning',group:'priority',note:'保留測試日期'}]])),saved=new Set([id]);const before=f.savedModel(x.direct,saved,plans,now)[0],after=f.savedModel(x.next,saved,plans,now)[0];assert.deepEqual(before.plan,after.plan);assert.equal(before.plan.stage,'planning');assert.equal(before.urgent,false);assert.equal(after.urgent,true)});

@@ -75,7 +75,8 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
-      "ops/market-prod-backup": false
+      "ops/market-prod-backup": false,
+      "feat/market-days-announcement-integrated-dev": false
     }
   }
 }
