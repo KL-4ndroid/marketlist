@@ -15,3 +15,20 @@ function mdIntegratedReviewCheckResponse(packet,response){
   if(r.contract!==p.contract||!['REVIEW_ONLY_INTEGRATED_PASS','REVIEW_ONLY_NO_DELTA'].includes(r.status)||r.writes!==false||r.publishable!==false||r.published!==false||r.stageEligible!==false||r.network!==false||r.receipt!==null||r.confirmation!==null||!b||b.target!==p.target||b.baseVersion!==p.baseVersion||b.baseEpoch!==p.baseEpoch||b.baseHash!==p.baseHash||b.candidateRawSha256!==p.candidateRawSha256||b.evidenceRawSha256!==p.evidenceRawSha256||!hash(b.candidateHash)||!hash(b.evidenceHash)||!hash(b.proposalHash)||!Array.isArray(r.blockers)||!r.blockers.includes('v11_release_not_authorized')||['proposed','handoff','manifest','id'].some(k=>Object.prototype.hasOwnProperty.call(r,k)))throw Error('REVIEW_RESPONSE_MISMATCH');
   return 'REVIEW_ONLY_NOT_SENT';
 }
+
+// Manual DEV transport specification only. No triggers, credential lookup, or UrlFetch invocation.
+// The operator must supply a previously verified exact DEV preview origin and credentials at runtime.
+function mdIntegratedReviewRequest(previewOrigin,approvedOrigin,packet,adminToken,oidcToken){
+  const origin=/^https:\/\/[a-z0-9-]+\.vercel\.app$/;
+  if(typeof previewOrigin!=='string'||previewOrigin!==approvedOrigin||!origin.test(previewOrigin))throw Error('REVIEW_ORIGIN');
+  if(typeof adminToken!=='string'||adminToken.length<32||/[\r\n]/.test(adminToken)||typeof oidcToken!=='string'||!oidcToken||/[\r\n]/.test(oidcToken))throw Error('REVIEW_AUTH');
+  const p=JSON.parse(packet);
+  if(p.contract!=='announcement-integrated-review-dev-v1'||p.target!=='dev-preview'||packet.length>4*1024*1024)throw Error('REVIEW_PACKET');
+  return {url:previewOrigin+'/api/market-announcement-review',options:{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+adminToken,'x-vercel-trusted-oidc-idp-token':oidcToken},payload:packet,followRedirects:false,muteHttpExceptions:true,validateHttpsCertificates:true}};
+}
+function mdIntegratedReviewHttpResult(packet,status,response){
+  if(status!==200)throw Error('REVIEW_HTTP_'+status);
+  const r=JSON.parse(response);
+  if(r.baselineSource!=='server-reconstructed-db-envelope'||r.databaseRead!==true)throw Error('REVIEW_BASELINE_SOURCE');
+  return mdIntegratedReviewCheckResponse(packet,response);
+}
