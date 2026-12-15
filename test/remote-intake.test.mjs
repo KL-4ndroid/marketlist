@@ -398,3 +398,64 @@ test('explicit PROD bound-3 active publishes same-day indexed records with targe
   assert.equal(calls.filter(c=>c.name==='market_receive').length,1);assert.equal(calls.filter(c=>c.name==='market_decide').length,1);
  });
 });
+
+const directReviewEnv={...indexedEnv,MARKET_AUTONOMOUS_V10:'review',INTAKE_AUTO_PUBLISH:'false'};
+test('direct review receives plain candidates, retains indexed history and requires administrator publication',async()=>{
+ const {b,d,n}=indexFixture();
+ await withServer(directReviewEnv,async({post,call,setBundle,receipts,calls})=>{
+  setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
+  assert.equal((await post(d,'wrong-token')).status,401);
+  const first=await post(d);
+  assert.equal(first.status,201,JSON.stringify(first.data));
+  assert.equal(first.data.state,'pending_review');assert.equal(first.data.reviewOnly,true);
+  const p=receipts.get(first.data.id).proposal;
+  assert.deepEqual(p.events.slice(0,b.events.length),b.events);
+  assert.deepEqual(p.events.at(-1),n);
+  assert.equal((await post(d)).data.duplicate,true);
+  assert.equal((await call('/api/v1/imports/'+first.data.id+'/status',{key:receiver})).data.state,'pending_review');
+  assert.equal((await call('/api/v1/imports/'+first.data.id+'/review',{key:receiver})).status,403);
+  const publish='/api/v1/imports/'+first.data.id+'/publish';
+  assert.equal((await call(publish,{key:receiver,method:'POST',body:{reason:'test'}})).status,403);
+  assert.equal(calls.filter(x=>x.name==='market_decide').length,0);
+  const approved=await call(publish,{method:'POST',body:{reason:'TEST ONLY reviewed source'}});
+  assert.equal(approved.status,200,JSON.stringify(approved.data));
+  assert.equal(approved.data.state,'published');
+  assert.equal(calls.filter(x=>x.name==='market_decide').length,1);
+ });
+});
+test('direct review fails closed on auto publication, wrong target, old date, labels and alternate headers',async()=>{
+ const {b,d,n}=indexFixture();
+ for(const wrong of [{INTAKE_AUTO_PUBLISH:'true'},{SUPABASE_URL:prodIndexedEnv.SUPABASE_URL},{MARKET_AUTONOMOUS_CONTRACT:'risk-v1-bound-2'},{MARKET_REMOTE_INTAKE:'false'}]){
+  await withServer({...directReviewEnv,...wrong},async({post,calls})=>{
+   assert.equal((await post(d)).status,503);assert.equal(calls.length,0);
+  });
+ }
+ await withServer(directReviewEnv,async({post,call,setBundle,calls})=>{
+  setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
+  assert.equal((await indexPost(call,indexDoc(b,d,n))).status,422);
+  const old=structuredClone(d);old.asOfDate='2026-12-07';
+  assert.equal((await post(old)).status,422);
+  const changed=structuredClone(d);changed.labels.categories['test-only']='TEST';
+  assert.equal((await post(changed)).status,422);
+  assert.equal(calls.filter(x=>['market_receive','market_decide'].includes(x.name)).length,0);
+ });
+});
+test('direct review preserves risky records and revalidates stored proposal at approval',async()=>{
+ const {b,d,n}=indexFixture();
+ await withServer(directReviewEnv,async({post,call,setBundle,receipts,calls})=>{
+  setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
+  const risky=structuredClone(d);
+  risky.events[0].name='TEST ONLY changed identity';
+  const first=await post(risky);
+  assert.equal(first.status,201,JSON.stringify(first.data));
+  assert.ok(first.data.summary.quarantined.some(q=>q.id===risky.events[0].id));
+  assert.deepEqual(receipts.get(first.data.id).proposal.events[0],b.events[0]);
+  const publish='/api/v1/imports/'+first.data.id+'/publish';
+  setBundle({current:b,versionId:'1',epoch:'2',action:'publish'});
+  assert.equal((await call(publish,{method:'POST',body:{reason:'test'}})).status,409);
+  setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
+  receipts.get(first.data.id).proposal.events.at(-1).name='TEST ONLY tampered';
+  assert.equal((await call(publish,{method:'POST',body:{reason:'test'}})).status,422);
+  assert.equal(calls.filter(x=>x.name==='market_decide').length,0);
+ });
+});
