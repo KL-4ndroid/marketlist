@@ -400,19 +400,22 @@ test('explicit PROD bound-3 active publishes same-day indexed records with targe
 });
 
 const directReviewEnv={...indexedEnv,MARKET_AUTONOMOUS_V10:'review',INTAKE_AUTO_PUBLISH:'false'};
-test('direct review receives plain candidates, retains indexed history and requires administrator publication',async()=>{
+test('manual upload receives plain candidates, retains indexed history and requires administrator publication',async()=>{
  const {b,d,n}=indexFixture();
  await withServer(directReviewEnv,async({post,call,setBundle,receipts,calls})=>{
   setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
   assert.equal((await post(d,'wrong-token')).status,401);
-  const first=await post(d);
+  assert.equal((await post(d,receiver)).status,403);
+  assert.equal(calls.length,0);
+  const first=await post(d,admin);
   assert.equal(first.status,201,JSON.stringify(first.data));
-  assert.equal(first.data.state,'pending_review');assert.equal(first.data.reviewOnly,true);
+  assert.equal(first.data.state,'pending_review');assert.equal(first.data.mode,'manual');assert.equal(first.data.reviewOnly,true);
   const p=receipts.get(first.data.id).proposal;
   assert.deepEqual(p.events.slice(0,b.events.length),b.events);
   assert.deepEqual(p.events.at(-1),n);
-  assert.equal((await post(d)).data.duplicate,true);
-  assert.equal((await call('/api/v1/imports/'+first.data.id+'/status',{key:receiver})).data.state,'pending_review');
+  assert.equal((await post(d,admin)).data.duplicate,true);
+  assert.equal((await call('/api/v1/imports/'+first.data.id+'/status',{key:receiver})).status,403);
+  assert.equal((await call('/api/v1/imports/'+first.data.id+'/status',{key:admin})).data.state,'pending_review');
   assert.equal((await call('/api/v1/imports/'+first.data.id+'/review',{key:receiver})).status,403);
   const publish='/api/v1/imports/'+first.data.id+'/publish';
   assert.equal((await call(publish,{key:receiver,method:'POST',body:{reason:'test'}})).status,403);
@@ -432,11 +435,12 @@ test('direct review fails closed on auto publication, wrong target, old date, la
  }
  await withServer(directReviewEnv,async({post,call,setBundle,calls})=>{
   setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
-  assert.equal((await indexPost(call,indexDoc(b,d,n))).status,422);
+  assert.equal((await indexPost(call,indexDoc(b,d,n))).status,403);
+  assert.equal((await call('/api/v1/imports',{key:admin,method:'POST',headers:indexedHeader,body:indexDoc(b,d,n)})).status,422);
   const old=structuredClone(d);old.asOfDate='2026-12-07';
-  assert.equal((await post(old)).status,422);
+  assert.equal((await post(old,admin)).status,422);
   const changed=structuredClone(d);changed.labels.categories['test-only']='TEST';
-  assert.equal((await post(changed)).status,422);
+  assert.equal((await post(changed,admin)).status,422);
   assert.equal(calls.filter(x=>['market_receive','market_decide'].includes(x.name)).length,0);
  });
 });
@@ -446,7 +450,7 @@ test('direct review preserves risky records and revalidates stored proposal at a
   setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
   const risky=structuredClone(d);
   risky.events[0].name='TEST ONLY changed identity';
-  const first=await post(risky);
+  const first=await post(risky,admin);
   assert.equal(first.status,201,JSON.stringify(first.data));
   assert.ok(first.data.summary.quarantined.some(q=>q.id===risky.events[0].id));
   assert.deepEqual(receipts.get(first.data.id).proposal.events[0],b.events[0]);
@@ -457,5 +461,17 @@ test('direct review preserves risky records and revalidates stored proposal at a
   receipts.get(first.data.id).proposal.events.at(-1).name='TEST ONLY tampered';
   assert.equal((await call(publish,{method:'POST',body:{reason:'test'}})).status,422);
   assert.equal(calls.filter(x=>x.name==='market_decide').length,0);
+ });
+});
+
+test('manual review requires only administrator credential and rejects without publishing',async()=>{
+ const {b,d}=indexFixture();
+ await withServer({...directReviewEnv,INTAKE_TOKEN:undefined},async({post,call,setBundle,calls})=>{
+  setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
+  assert.equal((await post(d,receiver)).status,401);
+  const r=await post(d,admin);assert.equal(r.status,201,JSON.stringify(r.data));assert.equal(r.data.mode,'manual');
+  const rejected=await call('/api/v1/imports/'+r.data.id+'/reject',{method:'POST',body:{reason:'TEST ONLY rejected'}});
+  assert.equal(rejected.status,200);assert.equal(rejected.data.state,'rejected');
+  assert.equal(calls.filter(x=>x.name==='market_decide'&&x.args.decision==='publish').length,0);
  });
 });
