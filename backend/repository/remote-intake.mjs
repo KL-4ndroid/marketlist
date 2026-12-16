@@ -41,7 +41,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    let path=url.pathname;
    if(path==='/api/market-intake'||path==='/api/market-intake.js')path='/api/v1'+(url.searchParams.get('_marketRoute')||'');
    const previewHeader=req.headers['x-intake-preview'];
-   // Direct collectors receive no publication authority. Opt-in uses the existing target binding.
+   // Manual review mode: existing administrator upload only, with exact target binding.
    const directReview=env.MARKET_AUTONOMOUS_V10==='review';
    if(directReview&&(env.INTAKE_AUTO_PUBLISH!=='false'||env.INTAKE_AUTO_POLICY!==RISK_POLICY||
     autonomousContract(env)!==INDEXED_AUTONOMOUS_CONTRACT))return send(res,503,{error:'direct_review_configuration_invalid'});
@@ -49,9 +49,10 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
     path==='/api/v1/imports/base'&&req.method==='GET'&&typeof req.headers['x-intake-contract']==='string'&&req.headers['x-intake-contract']===autonomousContract(env)&&previewHeader===undefined;
    if(env.MARKET_DATA_BACKEND!=='supabase'||(env.MARKET_REMOTE_INTAKE!=='true'&&!commissionRead))return send(res,503,{error:'remote_intake_disabled'});
    const receiver=env.INTAKE_TOKEN,adminKey=env.INTAKE_ADMIN_TOKEN;
-   if(typeof receiver!=='string'||receiver.length<32||typeof adminKey!=='string'||adminKey.length<32||receiver===adminKey)return send(res,503,{error:'remote_intake_configuration_invalid'});
+   if(typeof adminKey!=='string'||adminKey.length<32||receiver===adminKey||(!directReview&&(typeof receiver!=='string'||receiver.length<32)))return send(res,503,{error:'remote_intake_configuration_invalid'});
    const admin=equalToken(req,adminKey),received=equalToken(req,receiver);
    if(!admin&&!received)return send(res,401,{error:'unauthorized'});
+   if(directReview&&!admin)return send(res,403,{error:'admin_required'});
 
    if(previewHeader!==undefined&&(path!=='/api/v1/imports'||req.method!=='POST'))return send(res,405,{error:'announcement_preview_requires_import_post'});
    const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
@@ -77,10 +78,10 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
      return send(res,200,preview);
     }
     const risk=directReview||mode==='automatic'&&env.INTAKE_AUTO_POLICY===RISK_POLICY;
-    try{(directReview?validateIndexedCandidate:validateCandidate)(candidate);if(candidate.asOfDate>todayTW(now()))throw Error('不可接收未來日期快照');if(directReview&&candidate.asOfDate!==todayTW(now()))throw Error('直接收件須使用當日資料日期')}catch(e){fail(422,e.message)}
+    try{(directReview?validateIndexedCandidate:validateCandidate)(candidate);if(candidate.asOfDate>todayTW(now()))throw Error('不可接收未來日期快照');if(directReview&&candidate.asOfDate!==todayTW(now()))throw Error('手動上傳須使用當日資料日期')}catch(e){fail(422,e.message)}
     let result;const bundle=await rpc('market_read_bundle');
     if(!bundle?.current||!bundle.versionId||!bundle.epoch)fail(409,'請先初始化已審核基準快照');
-    if(directReview&&(candidate.asOfDate<bundle.current.asOfDate||digest(candidate.labels)!==digest(bundle.current.labels)))fail(422,'直接收件不得回退資料日期或變更標籤');
+    if(directReview&&(candidate.asOfDate<bundle.current.asOfDate||digest(candidate.labels)!==digest(bundle.current.labels)))fail(422,'手動上傳不得回退資料日期或變更標籤');
     try{result=directReview?prepareIndexedRiskImport(bundle.current,candidate):risk?prepareRiskImport(bundle.current,candidate):prepareImport(bundle.current,candidate)}catch(e){fail(422,e.message)}
     if(directReview)result.report={...result.report,directReviewContract:DIRECT_REVIEW};
     const id=digest([bundle.versionId,bundle.epoch,result.candidateHash,...(risk?[RISK_POLICY]:[]),...(directReview?[DIRECT_REVIEW]:[])]);
