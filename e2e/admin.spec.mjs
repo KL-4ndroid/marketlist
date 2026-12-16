@@ -2,11 +2,14 @@ import {test,expect} from '@playwright/test';
 const admin='test-only-administrator-12345678901234567890',rid='a'.repeat(64);
 test('management workspace login, file intake, review, controls and logout',async({page})=>{
  await page.setViewportSize({width:390,height:844});
+ await page.context().addCookies([{name:'test_deployment_session',value:'verified',url:'http://127.0.0.1:3100',httpOnly:true}]);
  let receipts=[],published=false,paused=false,cleaned=false;
  const receipt={id:rid,mode:'manual',state:'pending_review',receivedAt:'2026-12-08T10:00:00+08:00',summary:{counts:{added:1,changed:0},held:[]}};
  await page.route('**/api/v1/**',async route=>{
   const req=route.request(),url=new URL(req.url()),path=url.pathname;
   const reply=(json,status=200)=>route.fulfill({status,json});
+  // Model the external deployment gate: correct bearer alone is insufficient.
+  if(!((await req.allHeaders()).cookie||'').split(/;\s*/).includes('test_deployment_session=verified'))return route.fulfill({status:403,contentType:'text/html',body:'Deployment authentication required'});
   if(req.headers().authorization!=='Bearer '+admin)return reply({error:'unauthorized'},401);
   if(path==='/api/v1/admin/status')return reply({asOfDate:'2026-12-08',version:published?'2':'1',epoch:published?'2':'1',controlRevision:paused?'1':'0',autoEnabled:true,autoPaused:paused,counts:{pending:receipts.filter(x=>x.state==='pending_review').length,stale:0},retention:{activeEvents:35,activeSessions:98,retiredMarkets:[],retiredSessions:[]},history:[],controlHistory:[],versions:[{id:'1',asOfDate:'2026-12-07',eventCount:35,current:!published},{id:'2',asOfDate:'2026-12-08',eventCount:35,current:published}]});
   if(path==='/api/v1/imports'&&req.method()==='GET')return reply({items:receipts});
