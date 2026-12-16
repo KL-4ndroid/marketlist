@@ -21,7 +21,8 @@ function logout(note='已離開管理中心'){
 async function request(path,{method='GET',body}={}){
  const session=controller,headers={Authorization:'Bearer '+token,Accept:'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
- const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:session.signal});
+ // Keep the deployment's same-origin access cookie; the admin bearer remains memory-only.
+ const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',mode:'same-origin',credentials:'same-origin',redirect:'error',signal:session.signal});
  if(session!==controller)throw new DOMException('session ended','AbortError');
  let data;try{data=await r.json()}catch{throw Error('無法讀取服務回應')}
  if(session!==controller)throw new DOMException('session ended','AbortError');
