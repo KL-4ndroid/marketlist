@@ -1,8 +1,10 @@
-import {digest,validateCandidate} from './engine.mjs';
+import {digest,validateIndexedCandidate} from './engine.mjs';
 const equal=(a,b)=>digest(a===undefined?null:a)===digest(b===undefined?null:b);
 const withoutCheck=e=>({...e,application:{...e.application,checkedOn:null}});
 export function compareVersions(before,after){
- validateCandidate(before,{allowEmpty:true});validateCandidate(after,{allowEmpty:true});
+ // Read-only comparison must accept approved indexed/legacy unknown records.
+ // Receipt and publication still enforce their own planner, hashes and authorization.
+ validateIndexedCandidate(before,{allowEmpty:true});validateIndexedCandidate(after,{allowEmpty:true});
  const old=new Map(before.events.map(e=>[e.id,e])),next=new Map(after.events.map(e=>[e.id,e]));
  const changes=[],counts={added:0,removed:0,changed:0,rechecked:0,unchanged:0};
  const fields=(a,b,prefix='')=>[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])].sort().flatMap(k=>{

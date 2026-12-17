@@ -1,24 +1,45 @@
 import {test,expect} from '@playwright/test';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {once} from 'node:events';
 const admin='test-only-administrator-12345678901234567890',rid='a'.repeat(64);
 test('management workspace login, file intake, review, controls and logout',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  let receipts=[],published=false,paused=false,cleaned=false;
  const receipt={id:rid,mode:'manual',state:'pending_review',receivedAt:'2026-12-08T10:00:00+08:00',summary:{counts:{added:1,changed:0},held:[]}};
- await page.route('**/api/v1/**',async route=>{
-  const req=route.request(),url=new URL(req.url()),path=url.pathname;
-  const reply=(json,status=200)=>route.fulfill({status,json});
-  if(req.headers().authorization!=='Bearer '+admin)return reply({error:'unauthorized'},401);
+ // Use a real loopback HTTP gate instead of Playwright route header inspection:
+ // WebKit's intercepted request headers may omit browser-managed cookies.
+ const assets={'/admin/':['admin/index.html','text/html; charset=utf-8'],'/admin/admin.js':['admin/admin.js','text/javascript; charset=utf-8'],'/admin/operation-health.js':['admin/operation-health.js','text/javascript; charset=utf-8'],'/admin/admin.css':['admin/admin.css','text/css; charset=utf-8'],'/favicon.svg':['favicon.svg','image/svg+xml']};
+ const server=createServer(async(req,res)=>{
+  try{
+  const path=new URL(req.url,'http://127.0.0.1').pathname;
+  if(Object.hasOwn(assets,path)){
+   const [file,type]=assets[path],headers={'Content-Type':type};
+   if(path==='/admin/')headers['Set-Cookie']='test_deployment_session=verified; Path=/; HttpOnly; SameSite=Lax';
+   res.writeHead(200,headers);res.end(await readFile(new URL('../public/'+file,import.meta.url)));return;
+  }
+  const reply=(json,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(json));};
+  const readBody=async()=>{const chunks=[];for await(const chunk of req)chunks.push(chunk);return JSON.parse(Buffer.concat(chunks).toString('utf8'));};
+  if(!path.startsWith('/api/v1/'))return reply({error:'not_found'},404);
+  if(!(req.headers.cookie||'').split(/;\s*/).includes('test_deployment_session=verified')){res.writeHead(403,{'Content-Type':'text/html'});res.end('Deployment authentication required');return;}
+  if(req.headers.authorization!=='Bearer '+admin)return reply({error:'unauthorized'},401);
   if(path==='/api/v1/admin/status')return reply({asOfDate:'2026-12-08',version:published?'2':'1',epoch:published?'2':'1',controlRevision:paused?'1':'0',autoEnabled:true,autoPaused:paused,counts:{pending:receipts.filter(x=>x.state==='pending_review').length,stale:0},retention:{activeEvents:35,activeSessions:98,retiredMarkets:[],retiredSessions:[]},history:[],controlHistory:[],versions:[{id:'1',asOfDate:'2026-12-07',eventCount:35,current:!published},{id:'2',asOfDate:'2026-12-08',eventCount:35,current:published}]});
-  if(path==='/api/v1/imports'&&req.method()==='GET')return reply({items:receipts});
-  if(path==='/api/v1/imports'&&req.method()==='POST'){receipts=[{...receipt}];return reply(receipt,201)}
+  if(path==='/api/v1/imports'&&req.method==='GET')return reply({items:receipts});
+  if(path==='/api/v1/imports'&&req.method==='POST'){receipts=[{...receipt}];return reply(receipt,201)}
   if(path.endsWith('/review'))return reply({id:rid,state:receipts[0].state,report:{held:[],applied:['a']},diff:{counts:{added:1,removed:0,changed:0,rechecked:0},changes:[{id:'a',name:'測試市集',kind:'added',fields:[]}]}});
   if(path.endsWith('/publish')){published=true;receipts[0].state='published';return reply({state:'published'})}
-  if(path==='/api/v1/admin/pause'){paused=req.postDataJSON().paused;return reply({autoPaused:paused})}
+  if(path==='/api/v1/admin/pause'){paused=(await readBody()).paused;return reply({autoPaused:paused})}
   if(path==='/api/v1/admin/versions/compare')return reply({counts:{added:0,removed:1,changed:0,rechecked:0},changes:[]});
-  if(path==='/api/v1/maintenance/receipts'){const apply=req.postDataJSON().apply;if(apply)cleaned=true;return reply({eligible:1,applied:apply})}
+  if(path==='/api/v1/maintenance/receipts'){const apply=(await readBody()).apply;if(apply)cleaned=true;return reply({eligible:1,applied:apply})}
   return reply({error:'not_found'},404);
+  }catch{if(!res.headersSent)res.writeHead(500);res.end();}
  });
- await page.goto('/admin/');await expect(page.getByRole('heading',{name:'管理權限驗證'})).toBeVisible();await expect(page.locator('#workspace')).toBeHidden();
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ try{
+ await page.goto('http://127.0.0.1:'+server.address().port+'/admin/');await expect(page.getByRole('heading',{name:'管理權限驗證'})).toBeVisible();await expect(page.locator('#workspace')).toBeHidden();
+ // Even the correct bearer must fail when the browser omits the deployment cookie.
+ const denied=await page.evaluate(async key=>(await fetch('/api/v1/admin/status',{headers:{Authorization:'Bearer '+key},credentials:'omit'})).status,admin);
+ expect(denied).toBe(403);
  await page.locator('#token').fill('incorrect-but-long-enough-1234567890123');await page.getByRole('button',{name:'驗證並進入管理中心'}).click();await expect(page.getByRole('status')).toContainText('管理權限驗證失敗');
  await page.locator('#token').fill(admin);await page.getByRole('button',{name:'驗證並進入管理中心'}).click();
  await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#token')).toHaveValue('');
@@ -32,6 +53,7 @@ test('management workspace login, file intake, review, controls and logout',asyn
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(admin);
  await page.getByRole('button',{name:'離開管理'}).click();await expect(page.locator('#workspace')).toBeHidden();await expect(page.locator('#receipts')).toBeEmpty();await expect(page.locator('#token')).toHaveValue('');
+ }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });
 
 test('empty database initialization and isolated receipt inspection',async({page})=>{
