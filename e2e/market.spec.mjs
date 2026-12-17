@@ -180,3 +180,19 @@ test('v0.9 malformed cached snapshot produces recoverable error',async({page})=>
  await expect(page.getByRole('heading',{name:'無法載入資料'})).toBeVisible();
  await page.unroute('**/data/markets.json');await page.getByRole('button',{name:'重試'}).click();await expect(page.locator('.listing-card').first()).toBeVisible();
 });
+
+test('v1.3 stale recruitment remains visible, default all and hide-expired is applied',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-17T10:00:00+08:00'));
+ await page.goto('/');
+ await expect(page.locator('#home-recent .home-recent-row').first()).toBeVisible();
+ const toggle=page.getByRole('button',{name:'隱藏報名已過期'});
+ await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');await expect(page).toHaveURL(/hideExpired=1/);
+ await page.goto('/markets');
+ await expect(page.locator('.market-status-links [aria-current]')).toHaveText('全部狀態');
+ await expect(page.locator('.market').first()).toBeVisible();
+ await page.getByRole('button',{name:/篩選條件/}).click();
+ await page.getByRole('checkbox',{name:'隱藏報名已過期'}).check();
+ await page.getByRole('button',{name:/套用篩選/}).click();
+ await expect(page).toHaveURL(/hideExpired=1/);
+ await expect(page.getByLabel('已套用篩選')).toContainText('隱藏報名已過期');
+});
