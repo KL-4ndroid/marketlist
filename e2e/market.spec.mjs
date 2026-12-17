@@ -457,3 +457,38 @@ test('batch02 supplemental private note 500 character boundary',async({page})=>{
  await expect(note).toHaveValue('字'.repeat(500));await page.getByRole('button',{name:'儲存紀錄'}).click();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1'))[0][1].note.length)).toBe(500);
 });
+
+test('batch02 R07 computed contrast sample evidence on existing surfaces',async({page},info)=>{
+ await page.setViewportSize({width:390,height:850});
+ const checks=[
+  ['/', [['.home-hero-copy h1','large text'],['.home-card-facts small','normal text'],['.home-snapshot .coverage-note','normal text'],['.home-search .btn','normal text']]],
+  ['/markets',[['.market-sort>span','normal text'],['.listing-session>span','normal text'],['.listing-card .status','normal text'],['.listing-facts strong','normal text']]],
+  ['/markets/circle-feast-on-wheels-20261231',[['.detail-decision a','normal text'],['.detail-session-info p','normal text'],['.detail-state','normal text']]],
+  ['/calendar?calDate=2026-12-31',[['.cal-mode-note','normal text'],['.cal-grid button.day.selected .cal-day-number','normal text'],['.cal-entry-fee','normal text']]],
+  ['/favorites',[['.saved-privacy','normal text'],['.saved-result strong','normal text']]]
+ ];
+ const rows=[];
+ for(const [url,samples] of checks){
+  await page.goto(url);await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+  for(const [selector,kind] of samples){
+   const el=page.locator(selector).first();if(!(await el.count())){rows.push({url,selector,status:'not present'});continue}
+   const m=await el.evaluate((el,kind)=>{
+    const color=s=>{const n=s.match(/[\d.]+/g)?.map(Number);return n&&n.length>=3?[n[0],n[1],n[2],n[3]??1]:null};
+    const blend=(f,b)=>f.slice(0,3).map((n,i)=>n*f[3]+b[i]*(1-f[3]));
+    const lum=c=>c.slice(0,3).map(v=>v/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[0.2126,0.7152,0.0722][i],0);
+    const lineage=[];for(let p=el;p;p=p.parentElement)lineage.unshift(p);
+    let bg=[255,255,255],unsupported=false;
+    for(const p of lineage){const s=getComputedStyle(p),c=color(s.backgroundColor);if(s.backgroundImage!=='none'||Number(s.opacity)!==1)unsupported=true;if(c)bg=blend(c,bg)}
+    const s=getComputedStyle(el),fg=color(s.color);if(!fg||unsupported)return {status:'complex background or color; manual measurement required',color:s.color,background:s.backgroundColor};
+    const rendered=blend(fg,bg),a=lum(rendered),b=lum(bg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    const size=parseFloat(s.fontSize),bold=Number(s.fontWeight)>=700,large=size>=24||(bold&&size>=18.6667),threshold=large?3:4.5;
+    return {color:s.color,background:bg.map(x=>Math.round(x)),fontSize:size,fontWeight:s.fontWeight,ratio:Number(ratio.toFixed(3)),threshold,status:ratio>=threshold?'meets sample threshold':'below sample threshold'};
+   },kind);
+   rows.push({url,selector,kind,...m});
+  }
+ }
+ // This records specific computed pairs, not a full WCAG audit. Unmeasurable or failing pairs remain visible in the evidence.
+ expect(rows.some(x=>Number.isFinite(x.ratio))).toBeTruthy();
+ console.log('R07 samples '+JSON.stringify({browser:info.project.name,rows}));
+ await info.attach('batch02_r07_computed_text_contrast',{body:JSON.stringify({browser:info.project.name,rows},null,2),contentType:'application/json'});
+});
