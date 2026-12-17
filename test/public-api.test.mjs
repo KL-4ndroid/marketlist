@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
 import {createIntakeServer} from '../backend/intake/server.mjs';
+import {buildPublicView} from '../backend/public/api.mjs';
 import {loadMarketSnapshot,validateSnapshot} from '../public/data.js';
 const base=JSON.parse(await readFile(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const token='test-only-receiver-12345678901234567890',adminToken='test-only-administrator-12345678901234567890';
@@ -88,4 +89,14 @@ test('live mode never replaces an unavailable authoritative snapshot with an old
  const empty={...base,events:[]};
  const r=await loadMarketSnapshot({apiPath:'/api/v1/snapshot',requireLive:true,fetcher:async()=>({ok:true,json:async()=>empty})});
  assert.equal(r.snapshot.events.length,0);assert.equal(r.source,'api');
+});
+
+test('v1.3 public view identity changes when a known deadline passes for an already closed session',()=>{
+ const d=structuredClone(base),event=d.events[0];d.events=[event];
+ event.application={...event.application,status:'closed',deadlineType:'date_time',deadlineDate:'2026-12-08',deadlineAt:'2026-12-08T12:00:00+08:00',waitlistFrom:null};
+ event.sessions=[{...event.sessions[0],date:'2027-01-31',applicationDeadlineAt:null,availability:'closed'}];event.startsOn=event.endsOn='2027-01-31';
+ const state={current:d,history:[]};
+ const before=buildPublicView(state,new Date('2026-12-08T11:59:59+08:00')),after=buildPublicView(state,new Date('2026-12-08T12:00:01+08:00'));
+ assert.equal(before.snapshot.events.length,1);assert.deepEqual(after.snapshot.events,before.snapshot.events);
+ assert.equal(after.metadata.versionHash,before.metadata.versionHash);assert.notEqual(after.metadata.viewHash,before.metadata.viewHash);
 });

@@ -1,6 +1,6 @@
 import {publicCollectionMetadata} from '../../public/new-collection.js';
 import {createHash} from 'node:crypto';
-import {publicSnapshot,publicDisplaySnapshot,validateDisplaySnapshot,filterEvents,matchesSession,sessionState,eventState,nextDeadline,publicSessionDay,todayTW} from '../../public/data.js';
+import {publicSnapshot,publicDisplaySnapshot,validateDisplaySnapshot,filterEvents,matchesSession,sessionState,eventState,nextDeadline,publicSessionDay,todayTW,registrationExpired} from '../../public/data.js';
 import {digest} from '../intake/engine.mjs';
 
 const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj||{},k)).map(k=>[k,obj[k]]));
@@ -31,7 +31,7 @@ export function buildPublicView(state,now=new Date(),{allowAnnouncements=false}=
  if(allowAnnouncements)validateDisplaySnapshot(snapshot);
  const hash=digest(state.current);
  const publication=[...state.history].reverse().find(h=>h.action!=='resume');
- const metadata={schemaVersion:snapshot.schemaVersion,asOfDate:snapshot.asOfDate,versionHash:hash,publishedAt:publication?.versionHash===hash?publication.at:null,viewHash:digest([snapshot,todayTW(now),snapshot.events.map(e=>e.sessions.map(s=>[s.id,sessionState(e,s,now),publicSessionDay(e,s,now)]))])};
+ const metadata={schemaVersion:snapshot.schemaVersion,asOfDate:snapshot.asOfDate,versionHash:hash,publishedAt:publication?.versionHash===hash?publication.at:null,viewHash:digest([snapshot,todayTW(now),snapshot.events.map(e=>e.sessions.map(s=>[s.id,sessionState(e,s,now),publicSessionDay(e,s,now),registrationExpired(e,s,now)]))])};
  return {snapshot,metadata};
 }
 function updates(state,view,now,allowAnnouncements){
