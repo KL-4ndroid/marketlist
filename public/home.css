@@ -17,3 +17,21 @@
 
 /* v1.3: preserve wrapping for two independent textual status labels. */
 .market-status-group{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 9px;min-width:0;max-width:100%}.market-status-group .status{white-space:normal;overflow-wrap:anywhere}.home-recent-info .market-status-group{margin-top:3px}.home-v04 [data-home-hide-expired]{min-height:44px;white-space:normal;text-align:center;font-size:12px}.home-v04 [data-home-hide-expired][aria-pressed=true]{background:var(--green);color:#fffaf0}.home-v04 #home-recent .section-head{gap:8px;flex-wrap:wrap}
+
+/* UI/UX 2.0 Phase 2 candidate: preserve home information order and brand. */
+.home-v04 .section-head>a{display:inline-flex;align-items:center;min-height:var(--touch-target,44px)}
+.home-hero-copy .edition{font-size:var(--type-support,12px);letter-spacing:.04em}
+.home-hero-copy p{font-size:var(--type-decision,13px);line-height:1.6}
+.home-quick a{font-size:var(--type-support,12px);white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.home-urgent-card h3{font-size:18px;line-height:1.5}
+.home-card-facts small{font-size:var(--type-support,12px);line-height:1.6}
+.home-card-facts strong{font-size:14px;font-variant-numeric:tabular-nums}
+.home-recent-info h3{font-size:15px;line-height:1.5}
+.home-recent-info .home-recent-place,.home-recent-info .home-recent-fee{overflow-wrap:anywhere}
+.home-recent-link:focus-visible,.home-recent-row .icon-btn:focus-visible{outline-offset:-3px}
+.home-snapshot .coverage-note,.home-snapshot .snapshot-note{font-size:var(--type-support,12px);line-height:1.65}
+@media(min-width:600px){
+ .home-hero-copy p{font-size:15px}
+ .home-quick a{font-size:13px}
+ .home-recent-info h3{font-size:16px}
+}
