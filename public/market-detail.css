@@ -3,3 +3,26 @@
 @media(max-width:899px){.detail-route .bottom-nav{height:calc(65px + env(safe-area-inset-bottom));box-sizing:border-box}.detail-route{padding-bottom:77px}.detail-action-panel{position:fixed;bottom:calc(65px + env(safe-area-inset-bottom));left:0;right:0;z-index:19;border-radius:0;border-width:1px 0 0;padding:8px 16px 6px;gap:4px;box-shadow:0 -3px 12px #665b3d10}.detail-action-context{display:none}.detail-action-note{font-size:10px;line-height:1.4}.detail-route .detail-panel{scroll-margin-top:12px}.detail-route main{padding-bottom:26px}}
 @media(max-width:375px){.detail-cover,.detail-panel{padding:12px}.detail-decision>div{padding:10px 8px}.detail-decision strong{font-size:14px}.detail-session{grid-template-columns:78px minmax(0,1fr);gap:8px}.detail-action-panel{padding-inline:12px}}
 @media(min-width:900px){.detail-v06{gap:20px}.detail-cover{padding:25px 28px}.detail-decision{grid-template-columns:repeat(4,minmax(0,1fr))}.detail-decision>div:nth-child(n){border-bottom:0;border-right:1px solid #e0d5bd;padding:15px}.detail-decision>div:last-child{border-right:0}.detail-decision strong{font-size:17px}.detail-columns{grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:20px;align-items:start}.detail-action-panel{position:sticky;top:20px;padding:20px}.detail-content{gap:20px}.detail-panel{padding:23px}.detail-session{grid-template-columns:110px minmax(0,1fr);gap:15px}.detail-session-date strong{font-size:14px}}
+
+/* UI/UX 2.0 Phase 4 candidate: clearer decision facts and accessible detail navigation. */
+.detail-decision a{font-size:var(--type-decision,13px);line-height:1.6;font-weight:600}
+.detail-decision a:focus-visible,.detail-jump a:focus-visible{outline-offset:-3px}
+.detail-cover-top .detail-share{flex:0 0 auto}
+.detail-cover-top .market-status-group{flex:1 1 auto}
+.detail-panel h2,.detail-fee-summary,.detail-session-top strong,.detail-state{overflow-wrap:anywhere}
+.detail-facts dt,.detail-session-summary span,.detail-session-date small,
+.detail-session-info p,.detail-session-info small,.detail-state,.detail-action-context span{
+ font-size:var(--type-support,12px);line-height:var(--leading-support,1.6)
+}
+.detail-facts dd,.detail-fee-row{line-height:1.65}
+.detail-session-date strong{font-size:var(--type-decision,13px);line-height:1.5}
+.detail-session-top strong{font-size:15px;line-height:1.5}
+.detail-panel .source-list a,.detail-panel>a.text-link{display:inline-flex;align-items:center;min-height:var(--touch-target,44px);max-width:100%;overflow-wrap:anywhere}
+.detail-panel:focus-visible{outline-offset:-3px}
+.detail-action-buttons .detail-apply{white-space:normal;line-height:1.5}
+.detail-action-buttons span.detail-apply{background:#ebe7da;border-color:var(--line);color:var(--muted);cursor:default}
+.detail-action-note{font-size:var(--type-support,12px);line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:899px){
+ html:has(body.detail-route){scroll-padding-block-end:calc(190px + env(safe-area-inset-bottom))}
+}
+@media(min-width:900px){.detail-session-date strong{font-size:14px}}
