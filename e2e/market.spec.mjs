@@ -57,7 +57,7 @@ test('v0.4 home order, date switch, first-screen controls and eligibility links'
  await expect(page.locator('.home-urgent-card h3').first()).toHaveCSS('font-size','18px');
  await expect(page.locator('.home-card-facts strong').first()).toHaveCSS('font-size','14px');
  await expect(page.locator('.home-card-facts small').first()).toHaveCSS('font-size','12px');
- await expect(page.locator('.home-card-facts small').first()).toHaveCSS('line-height','19.2px');
+ expect(await page.locator('.home-card-facts small').first().evaluate(el=>parseFloat(getComputedStyle(el).lineHeight)/parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(1.6,4);
  await expect(page.locator('.home-snapshot .snapshot-note')).toHaveCSS('font-size','12px');
  await expect(page.locator('.home-snapshot .coverage-note')).toHaveCSS('font-size','12px');
 
@@ -443,7 +443,7 @@ test('batch02 supplemental calendar typography, accessible dates and reduced mot
  await expect(row.locator('.cal-row-time').first()).toHaveCSS('font-size','13px');
  await expect(row.locator('.cal-entry-fee')).toHaveCSS('font-size','13px');
  await expect(row.locator('.cal-row-time span').first()).toHaveCSS('font-size','12px');
- await expect(page.locator('.cal-mode-note').first()).toHaveCSS('line-height','19.2px');
+ expect(await page.locator('.cal-mode-note').first().evaluate(el=>parseFloat(getComputedStyle(el).lineHeight)/parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(1.6,4);
  const date=page.locator('[data-date="2026-12-31"]');await expect(date).toHaveAccessibleName(/2026-12-31，\d+ 場/);await expect(date).toHaveAttribute('aria-pressed','true');
  const list=page.locator('[data-calmode="list"]');await list.focus();await expect(list).toHaveCSS('transition-duration','0s');
  await page.keyboard.press('Tab');await expect(page.locator('#cal-date-picker')).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(list).toBeFocused();
