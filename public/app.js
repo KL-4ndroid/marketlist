@@ -122,7 +122,7 @@ function markets(){
 
 function detailReturn(id){try{const r=JSON.parse(sessionStorage.getItem('market:detailReturn')||'null');if(r?.id===id&&['/','/markets','/calendar','/favorites'].includes(r.path)&&typeof r.query==='string'&&(!r.query||r.query.startsWith('?'))){return {url:r.path+r.query,label:({'/':'返回首頁','/markets':'返回市集列表','/calendar':'返回行事曆','/favorites':'返回收藏'})[r.path]}}}catch{}return {url:'/markets',label:'返回市集列表'}}
 function detail(e){
- if(!e){main.innerHTML=empty('此市集已不在有效場次中','活動可能已結束、取消、報名期限過期或尚未收錄。請探索其他市集。');return}
+ if(!e){main.innerHTML=empty('目前無法取得此市集資訊','活動可能已結束、取消或尚未收錄。請返回市集列表查看目前公開的活動。');return}
  document.body.classList.add('detail-route');document.title=e.name+'｜MARKET DAYS';
  if(e.application.status==='announced'){main.innerHTML=announcementDetail(e,{back:detailReturn(e.id),favorite:fav,firstCollected:d.firstCollected});return}
  const a=e.application,f=e.fees,l=e.location,now=new Date(),m=T.detailModel(e,now);
