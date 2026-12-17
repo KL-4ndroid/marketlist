@@ -46,6 +46,15 @@ test('v0.4 home order, date switch, first-screen controls and eligibility links'
  const urgent=await page.locator('#home-urgent [data-fav]').evaluateAll(nodes=>nodes.map(x=>x.dataset.fav));
  const recent=await page.locator('#home-recent [data-fav]').evaluateAll(nodes=>nodes.map(x=>x.dataset.fav));
  expect(recent.every(id=>!urgent.includes(id))).toBeTruthy();
+ const recentRow=page.locator('#home-recent .home-recent-row').first();
+ await expect(recentRow.locator('.home-recent-place')).not.toBeEmpty();
+ await expect(recentRow.locator('.home-recent-fee')).toContainText('攤位費用：');
+ await expect(recentRow.locator('.home-recent-info h3')).toHaveCSS('font-size','15px');
+ for(const link of await page.locator('.home-v04 .section-head > a').all()){
+  const box=await link.boundingBox();expect(box?.height??0).toBeGreaterThanOrEqual(44);
+ }
+ await expect(page.locator('.home-quick a').first()).toHaveCSS('white-space','normal');
+
  await expect(page.locator('#home-eligible .chip').first()).toHaveAttribute('href',/eligible=/);
  await expect(page.getByRole('heading',{name:'最新收錄與異動'})).toHaveCount(0);
 });
