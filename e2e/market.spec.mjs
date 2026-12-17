@@ -180,3 +180,37 @@ test('v0.9 malformed cached snapshot produces recoverable error',async({page})=>
  await expect(page.getByRole('heading',{name:'無法載入資料'})).toBeVisible();
  await page.unroute('**/data/markets.json');await page.getByRole('button',{name:'重試'}).click();await expect(page.locator('.listing-card').first()).toBeVisible();
 });
+
+test('v1.3 stale recruitment remains visible, default all and hide-expired is applied',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-17T10:00:00+08:00'));
+ await page.goto('/');
+ await expect(page.locator('#home-recent .home-recent-row').first()).toBeVisible();
+ const toggle=page.getByRole('button',{name:'隱藏報名已過期'});
+ await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');await expect(page).toHaveURL(/hideExpired=1/);
+ await page.goto('/markets');
+ await expect(page.locator('.market-status-links [aria-current]')).toHaveText('全部狀態');
+ await expect(page.locator('.market').first()).toBeVisible();
+ await page.getByRole('button',{name:/篩選條件/}).click();
+ await page.getByRole('checkbox',{name:'隱藏報名已過期'}).check();
+ await page.getByRole('button',{name:/套用篩選/}).click();
+ await expect(page).toHaveURL(/hideExpired=1/);
+ await expect(page.getByLabel('已套用篩選')).toContainText('隱藏報名已過期');
+});
+
+test('v1.3 explicit expired and unknown deadline labels are visible and mixed sessions survive filtering',async({page})=>{
+ const now=new Date('2026-12-17T10:00:00+08:00');await page.clock.setFixedTime(now);
+ await page.route('**/data/markets.json',async route=>{
+  const response=await route.fetch(),snapshot=await response.json(),base=snapshot.events[0];
+  const clone=(id,name,dates,deadline)=>({...structuredClone(base),id,name,startsOn:dates[0],endsOn:dates.at(-1),application:{...base.application,status:'unverified',checkedOn:null,evidence:null,deadlineType:'per_session',deadlineDate:null,deadlineAt:null,waitlistFrom:null},sessions:dates.map((date,i)=>({...base.sessions[0],id:id+':'+i,date,startTime:'12:00',endTime:'18:00',endDayOffset:0,availability:'not_reported',applicationDeadlineAt:deadline[i]}))});
+  snapshot.events=[clone('test-expired','測試已過期',['2026-12-19'],['2026-12-01T12:00:00+08:00']),clone('test-unknown','測試未知期限',['2026-12-19'],[null]),clone('test-mixed','測試混合期限',['2026-12-19','2026-12-20'],['2026-12-01T12:00:00+08:00',null])];
+  await route.fulfill({json:snapshot});
+ });
+ await page.goto('/markets');
+ const expired=page.locator('.market').filter({hasText:'測試已過期'}),unknown=page.locator('.market').filter({hasText:'測試未知期限'}),mixed=page.locator('.market').filter({hasText:'測試混合期限'});
+ await expect(expired.locator('.status')).toHaveText('報名已過期');await expect(unknown.locator('.status')).toContainText(['待確認','未確認報名截止日期']);
+ await expect(expired.getByRole('link',{name:/官方報名/})).toHaveCount(0);
+ await page.goto('/markets?hideExpired=1');await expect(expired).toHaveCount(0);await expect(unknown).toHaveCount(1);await expect(mixed).toHaveCount(1);await expect(mixed.locator('.listing-session')).toContainText('12/20');await expect(mixed.locator('.listing-session')).not.toContainText('12/19');
+ await page.goto('/');await expect(page.locator('#home-recent')).toContainText('報名已過期');await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
+ await page.getByRole('button',{name:'隱藏報名已過期'}).click();await expect(page.locator('#home-recent')).not.toContainText('測試已過期');
+ await page.goto('/calendar?calDate=2026-12-19&hideExpired=1');await expect(page.locator('#cal-agenda')).toContainText('測試未知期限');await expect(page.locator('#cal-agenda')).not.toContainText('測試已過期');await expect(page.locator('#cal-agenda')).not.toContainText('測試混合期限');
+});

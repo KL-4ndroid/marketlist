@@ -17,7 +17,7 @@ test('published daily fees compare separately from other fee units and unknown f
 test('draft retains search, multiple regions, sort and view, drops unrelated budgets',()=>{
  const current=new URLSearchParams('sort=feeAsc&view=list');
  const q=draftParams([['q',' 台南 '],['region','south'],['region','central'],['status','open'],['fee','free'],['max','1000']],current);
- assert.equal(q.get('q'),'台南');assert.deepEqual(q.getAll('region'),['south','central']);assert.equal(q.get('sort'),'feeAsc');assert.equal(q.get('view'),'list');assert.equal(q.get('max'),null);assert.equal(q.get('status'),null);
+ assert.equal(q.get('q'),'台南');assert.deepEqual(q.getAll('region'),['south','central']);assert.equal(q.get('sort'),'feeAsc');assert.equal(q.get('view'),'list');assert.equal(q.get('max'),null);assert.equal(q.get('status'),'open');
 });
 test('budget zero stays valid and applied chips use source labels',()=>{
  const q=draftParams([['fee','budget'],['max','0'],['eligible','craft'],['region','south']],new URLSearchParams());

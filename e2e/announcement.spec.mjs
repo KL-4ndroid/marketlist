@@ -52,7 +52,7 @@ test('announcement task spans home, filtered directory, detail, calendar and sav
   await page.getByRole('link', { name: /返回/ }).click();
   await expect(page).toHaveURL(/status=announced/);
 
-  await page.goto('/calendar?calDate=2026-12-31');
+  await page.goto('/calendar?calDate=2026-12-31&status=open');
   const toggle = page.getByRole('button', { name: '顯示活動預告' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await toggle.focus();

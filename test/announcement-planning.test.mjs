@@ -9,7 +9,7 @@ const a=event('a'),o=event('o','open'),u=event('u','upcoming');
 const snapshot={events:[a,o,u],labels:{categories:{}}};
 const model=(query='',options={})=>calendarModel(snapshot,params(query),{now,...options});
 const ids=(m,date='2027-01-09')=>(m.index.get(date)||[]).map(r=>r.event.id);
-test('default remains open only; explicit toggle adds announcements',()=>{assert.deepEqual(ids(model()),['o']);assert.deepEqual(ids(model('calAnnounced=1')),['a','o']);assert.equal(announcementCount(model('calAnnounced=1').index.get('2027-01-09')),1)});
+test('default is all; explicit open filter and toggle retain their independent behavior',()=>{assert.deepEqual(ids(model()),['a','o','u']);assert.deepEqual(ids(model('status=open')),['o']);assert.deepEqual(ids(model('status=open&calAnnounced=1')),['a','o']);assert.equal(announcementCount(model('status=open&calAnnounced=1').index.get('2027-01-09')),1)});
 test('all includes announcements by default and can hide them',()=>{assert.equal(showAnnouncements(params('status=all')),true);assert.deepEqual(ids(model('status=all')),['a','o','u']);assert.deepEqual(ids(model('status=all&calAnnounced=0')),['o','u'])});
 test('explicit announcement and upcoming filters stay independent',()=>{assert.deepEqual(ids(model('status=announced&calAnnounced=0')),['a']);assert.deepEqual(ids(model('status=upcoming&calAnnounced=1')),['u'])});
 test('event calendar never fills gaps between real sessions',()=>{const m=model('status=announced');assert.deepEqual([...m.index.keys()],['2027-01-09','2027-01-11']);assert.equal(m.index.get('2027-01-09')[0].sessions[0].state,'announced')});

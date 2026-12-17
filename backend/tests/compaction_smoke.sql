@@ -10,6 +10,15 @@ do $test$
 begin
  if exists(select 1 from expected x cross join fixture f where market_private.active_event_projection(f.payload,x.at_time) is distinct from x.events) then raise exception 'SQL and JS expiry projections differ'; end if;
 end $test$;
+-- Verify future activities survive old deadlines and the private ACL remains closed.
+do $visibility$
+declare e jsonb:='{"application":{"status":"closed","deadlineType":"date","deadlineDate":"2026-12-01"}}'; s jsonb:='{"date":"2027-01-31","endTime":"18:00","endDayOffset":0,"availability":"closed"}';
+begin
+ if not market_private.session_is_active(e,s,'2027-01-10T12:00:00+08:00') then raise exception 'future expired registration removed'; end if;
+ if market_private.session_is_active(e,s,'2027-01-31T18:00:00+08:00') then raise exception 'ended session retained'; end if;
+ if market_private.session_is_active(e,s||'{"availability":"cancelled"}'::jsonb,'2027-01-10T12:00:00+08:00') then raise exception 'cancelled session retained'; end if;
+ if has_function_privilege('anon','market_private.session_is_active(jsonb,jsonb,timestamptz)','EXECUTE') or has_function_privilege('authenticated','market_private.session_is_active(jsonb,jsonb,timestamptz)','EXECUTE') or has_function_privilege('service_role','market_private.session_is_active(jsonb,jsonb,timestamptz)','EXECUTE') then raise exception 'private predicate exposed'; end if;
+end $visibility$;
 -- An intentionally ended source snapshot ensures the actual clock always allows a zero-active publication.
 update fixture f set payload=jsonb_set(f.payload,'{events}',(
  select jsonb_agg(e.value||jsonb_build_object('startsOn','2000-01-01','endsOn','2000-01-01','sessions',(

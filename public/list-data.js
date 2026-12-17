@@ -9,12 +9,13 @@ export function listingFee(event){
  return {main:full,daily:min,comparison:min===null?'不納入每日攤費排序比較':'排序依據：'+money(min)+'／日'};
 }
 export function filterRows(params,labels,statusLabels){
- const keys={q:'關鍵字',region:'地區',city:'縣市',category:'活動類型',eligible:'可報名品類',status:'狀態',from:'起日',to:'迄日',fee:'攤費',max:'每日預算',days:'營業日數'};
- return [...params].filter(([k,v])=>keys[k]&&v&&!(k==='status'&&v==='open')&&!(k==='max'&&params.get('fee')!=='budget')).map(([key,value])=>{
+ const keys={q:'關鍵字',region:'地區',city:'縣市',category:'活動類型',eligible:'可報名品類',status:'狀態',from:'起日',to:'迄日',fee:'攤費',max:'每日預算',days:'營業日數',hideExpired:'報名期限'};
+ return [...params].filter(([k,v])=>keys[k]&&v&&!(k==='status'&&v==='all')&&!(k==='max'&&params.get('fee')!=='budget')).map(([key,value])=>{
  let label=value;
  if(key==='region')label=labels.regions[value]||value;
  if(key==='category'||key==='eligible')label=labels.categories[value]||value;
  if(key==='status')label=value==='all'?'全部狀態':value==='soon'?'即將截止':statusLabels[value]||value;
+ if(key==='hideExpired')label='隱藏報名已過期';
  if(key==='fee')label=new Map(FEE_OPTIONS).get(value)||value;
  if(key==='days')label=value==='4+'?'四日以上':value+' 日';
  if(key==='max')label='NT$'+value;
@@ -23,7 +24,7 @@ export function filterRows(params,labels,statusLabels){
 }
 export function draftParams(entries,current){
  const next=new URLSearchParams();
- for(const [k,v] of entries)if(String(v).trim()&&!(k==='status'&&v==='open'))next.append(k,String(v).trim());
+ for(const [k,v] of entries)if(String(v).trim()&&!(k==='status'&&v==='all'))next.append(k,String(v).trim());
  if(next.get('fee')!=='budget')next.delete('max');
  for(const k of ['sort','view'])if(current.get(k))next.set(k,current.get(k));
  return next;

@@ -48,3 +48,10 @@ test('eligible entries are sourced from explicit vendor eligibility not event ca
   assert.ok(row.count>0);
  }
 });
+
+test('homepage keeps future markets even when all recruitment evidence is stale',()=>{
+ const date=new Date('2026-12-17T10:00:00+08:00'),m=homepageData(snapshot,date);
+ assert.ok(m.visible.length>0);assert.ok(m.visible.some(x=>!m.open.some(y=>y.event.id===x.event.id)));
+ assert.ok(upcomingMarkets(m.visible,'30days',date).total>0);
+ assert.ok(m.urgent.every(x=>m.open.some(y=>y.event.id===x.event.id)));
+});

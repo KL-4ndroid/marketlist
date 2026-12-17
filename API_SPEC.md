@@ -29,3 +29,8 @@ server-side Supabase repository 透過 service-only market_read_bundle RPC 讀�
 ## Backend v0.8 管理工作區
 
 /admin/ 透過獨立管理權杖呼叫 admin/status、imports/{id}/review、admin/versions/{id}、admin/versions/compare、admin/rollback、admin/pause；其餘沿用 v0.7 接收及清理 API。詳見 backend/repository/ADMIN.md。SQL 006 為開發草案，管理 RPC 僅 service_role；回復與控制版本衝突保護。正式後端未啟用。
+
+
+## v1.3 公開顯示規則
+
+公開 snapshot 保留尚未結束且未取消的場次，報名過期不單獨退出公開集合。GET /api/v1/markets 沿用 status=all，可加 hideExpired=1 排除明確過期場次，保留混合活動其他符合條件場次。報名過期及未知期限為讀取端衍生語義，不新增 schema 或儲存狀態。

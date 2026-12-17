@@ -1,7 +1,7 @@
 // Versioned remote-only autonomous policy. Source labels are claims, not independent proof.
 // Deterministic plan: use candidate date for event eligibility; real clock gates automatic publication.
 import {digest,prepareImport,prepareBoundRetainedImport,prepareIndexedImport,validateCandidate,validateRetainedLegacyBaseline,validateIndexedCandidate} from './engine.mjs';
-import {publicSnapshot,todayTW,isPublicSession} from '../../public/data.js';
+import {publicSnapshot,todayTW,isRecruitmentWindowSession} from '../../public/data.js';
 export const RISK_POLICY='risk-v1';
 const officialKinds=new Set(['organizer_announcement','organizer_platform_listing','organizer_form']);
 const evidenceKinds=new Set(['organizer_status','platform_accepting_applications','form_accepting_responses']);
@@ -44,7 +44,7 @@ function eventRisk(e,old,asOf,indexed=false){
   if(!e.sources.some(s=>officialKinds.has(s.kind)&&https(s.url))||!evidenceKinds.has(a.evidence)||e.sources.some(s=>!https(s.url))||a.url!==null&&!https(a.url))reasons.push('source_evidence_insufficient');
   if(!old&&!['open','waitlist','upcoming'].includes(a.status))reasons.push('new_event_not_recruiting');
  }
- if(!old&&!e.sessions.some(s=>isPublicSession(e,s,new Date(asOf+'T00:00:00+08:00'))))reasons.push('new_event_not_active');
+ if(!old&&!e.sessions.some(s=>isRecruitmentWindowSession(e,s,new Date(asOf+'T00:00:00+08:00'))))reasons.push('new_event_not_active');
  if(old){
   if(normalize(old.organizer)!==normalize(e.organizer)||normalize(old.name)!==normalize(e.name)||normalize(old.location.city)!==normalize(e.location.city))reasons.push('identity_changed');
   if(days(old.startsOn,e.startsOn)>14||days(old.endsOn,e.endsOn)>14)reasons.push('large_date_change');

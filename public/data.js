@@ -60,13 +60,24 @@ export function sessionState(e,s,now=new Date()){
  return 'open';
 }
 export function eventState(e,now=new Date()){const states=e.sessions.map(s=>sessionState(e,s,now));return ['open','waitlist','unverified','upcoming','announced','full','cancelled','closed','ended'].find(s=>states.includes(s))||'unverified'}
+// Display-only: an explicit past deadline is different from stale verification or unknown deadline.
+export function registrationExpired(e,s,now=new Date()){
+ return !!deadline(e,s)&&datePassed(deadline(e,s),now)&&!['open','waitlist','upcoming','announced','ended','cancelled'].includes(sessionState(e,s,now));
+}
+export function marketRegistrationExpired(e,now=new Date()){
+ const sessions=e.sessions.filter(s=>isPublicSession(e,s,now));
+ return sessions.length>0&&sessions.every(s=>registrationExpired(e,s,now));
+}
+export function registrationDeadlineUnknown(e,s){return e.application.status!=='announced'&&!deadline(e,s)}
+export function registrationLabel(e,s,now=new Date()){return registrationExpired(e,s,now)?'報名已過期':null}
 export function nextDeadline(e,now=new Date()){return [...new Set(e.sessions.filter(s=>sessionState(e,s,now)==='open').map(s=>deadline(e,s)).filter(Boolean))].sort()[0]||null}
 export const soon=(e,now=new Date())=>{const d=nextDeadline(e,now);return d&&d.slice(0,10)<=addDays(todayTW(now),3)};
 export function feeText(e){let f=e.fees;if(f.visibility!=='published')return f.visibility==='login_required'?'登入後查看':'攤費未公開';let o=f.options||[];if(!o.length)return '攤費未公開';let groups=o.reduce((acc,x)=>{(acc[x.unit]??=[]).push(x);return acc},Object.create(null));return Object.entries(groups).map(([u,x])=>{let a=x.map(v=>v.amountTwd).filter(Number.isFinite);if(!a.length)return '未公開';let min=Math.min(...a),max=Math.max(...a);return (min===max?money(min):money(min)+'–'+money(max))+unit(u)}).join('；')}
 export const dailyMin=e=>{let n=(e.fees.options||[]).filter(x=>x.unit==='per_day'&&Number.isFinite(x.amountTwd)).map(x=>x.amountTwd);return e.fees.visibility==='published'&&n.length?Math.min(...n):null};
 export function matchesSession(e,s,p,now=new Date()){
- const from=p.get('from'),to=p.get('to'),state=p.get('status')||'open',date=publicSessionDay(e,s,now);
+ const from=p.get('from'),to=p.get('to'),state=p.get('status')||'all',date=publicSessionDay(e,s,now);
  if((from&&date<from)||(to&&date>to))return false;
+ if(p.get('hideExpired')==='1'&&registrationExpired(e,s,now))return false;
  if(state==='all')return true;
  if(state==='soon'){const at=deadline(e,s);return sessionState(e,s,now)==='open'&&!!at&&at.slice(0,10)<=addDays(todayTW(now),3)}
  return sessionState(e,s,now)===state;
@@ -77,8 +88,8 @@ export function filterEvents(d,p,now=new Date()){
  if(q&&!q.split(/\s+/).every(term=>normalize(hay).includes(term)))return false;
  for(let [key,val] of [['region',e.location.region],['city',e.location.city]])if(p.getAll(key).length&&!p.getAll(key).includes(val))return false;
  for(let [key,val] of [['category',e.categories],['eligible',e.application.eligibleCategories||[]]])if(p.getAll(key).length&&!p.getAll(key).some(v=>val.includes(v)))return false;
- let state=p.get('status')||'open';if(state!=='all'&&!(state==='soon'?soon(e,now):eventState(e,now)===state))return false;
- let from=p.get('from'),to=p.get('to');if((from||to)&&!e.sessions.some(s=>matchesSession(e,s,p,now)))return false;
+ let state=p.get('status')||'all';if(state!=='all'&&!(state==='soon'?soon(e,now):eventState(e,now)===state))return false;
+ let from=p.get('from'),to=p.get('to');if((from||to||p.get('hideExpired')==='1')&&!e.sessions.some(s=>matchesSession(e,s,p,now)))return false;
  let days=p.get('days');if(days&&(days==='4+'?e.sessions.length<4:e.sessions.length!==Number(days)))return false;
  let f=p.get('fee');let n=dailyMin(e);if(f==='unknown'&&e.fees.visibility!=='unpublished'||f==='login'&&e.fees.visibility!=='login_required')return false;
  if(f==='free'&&n!==0)return false;
@@ -97,7 +108,11 @@ export function publicSessionDay(e,s,now=new Date()){
  const today=todayTW(now);return s.date<today&&sessionEnd(e,s)>+now?today:s.date;
 }
 export function isPublicSession(e,s,now=new Date()){
- if(e.application.status==='cancelled'||s.availability==='cancelled'||sessionEnd(e,s)<=+now)return false;
+ return e.application.status!=='cancelled'&&s.availability!=='cancelled'&&sessionEnd(e,s)>+now;
+}
+// Preserve the existing new-candidate admission window; visibility is not evidence of active recruitment.
+export function isRecruitmentWindowSession(e,s,now=new Date()){
+ if(!isPublicSession(e,s,now))return false;
  const state=sessionState(e,s,now),at=deadline(e,s);
  // An explicit valid waitlist is still an opportunity. Never infer expiry from checkedOn.
  if(state==='waitlist'||state==='open'||state==='upcoming'||!at)return true;
@@ -115,7 +130,7 @@ function rollingSnapshot(snapshot,now){
  });
  const regions=Object.fromEntries(Object.keys(snapshot.labels.regions).map(k=>[k,{events:0,sessionDates:0}]));
  for(const e of events){if(!Object.hasOwn(regions,e.location.region))regions[e.location.region]={events:0,sessionDates:0};regions[e.location.region].events++;regions[e.location.region].sessionDates+=e.sessions.length}
- return {...snapshot,events,coverage:{...snapshot.coverage,type:'rolling_public_snapshot',eventCount:events.length,sessionDateCount:events.reduce((n,e)=>n+e.sessions.length,0),regions,notes:'僅顯示尚未結束、未取消且符合招募期限規則的場次。非全台完整清冊，場次拆列不代表允許單日報名；名額以主辦為準。'}};
+ return {...snapshot,events,coverage:{...snapshot.coverage,type:'rolling_public_snapshot',eventCount:events.length,sessionDateCount:events.reduce((n,e)=>n+e.sessions.length,0),regions,notes:'顯示尚未結束、未取消的場次；報名過期或期限未確認仍可瀏覽。非全台完整清冊，場次拆列不代表允許單日報名；名額以主辦為準。'}};
 }
 
 /* Opt-in same-origin public API, with a separate last verified API cache. */

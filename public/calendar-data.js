@@ -21,7 +21,7 @@ export function shiftCalendar(date,mode,step){
 }
 // Preserve explicit status filters. 'all' includes announcements unless the user hides them.
 export function showAnnouncements(params){
- const status=params.get('status')||'open';
+ const status=params.get('status')||'all';
  return status==='announced'||(['open','all'].includes(status)&&(params.has('calAnnounced')?params.get('calAnnounced')==='1':status==='all'));
 }
 export function calendarModel(snapshot,params,{type='event',favorites=new Set(),savedOnly=false,now=new Date()}={}){
