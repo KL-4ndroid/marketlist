@@ -179,6 +179,7 @@ test('v0.9 detail returns to originating calendar and retains date',async({page}
  await expect(page.getByRole('link',{name:/返回行事曆/})).toHaveAttribute('href','/calendar?status=all&calDate=2026-12-31&calMode=week');
  await page.getByRole('link',{name:/返回行事曆/}).click();expect(page.url()).toBe(url);
  await expect(page.locator('[data-date="2026-12-31"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.cal-entry a[href="/markets/circle-feast-on-wheels-20261231"]')).toBeFocused();
 });
 test('v0.9 filter validation prevents reversed dates',async({page})=>{
  await page.goto('/markets');await page.getByRole('button',{name:/篩選條件/}).click();
@@ -245,6 +246,14 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
  await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
  await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
  await page.goto('/calendar?calDate=2026-12-19&hideExpired=1');await expect(page.locator('#cal-agenda')).toContainText('測試未知期限');await expect(page.locator('#cal-agenda')).not.toContainText('測試已過期');await expect(page.locator('#cal-agenda')).not.toContainText('測試混合期限');
+ await page.goto('/markets/test-expired');await expect(page.locator('.detail-cover-top .status').first()).toHaveText('報名已過期');
+ await expect(page.locator('.detail-action-note')).toContainText('報名已過期');
+ await expect(page.locator('#detail-sources .detail-facts>div').filter({hasText:'本站推算狀態'}).locator('dd')).toHaveText('報名已過期');
+ await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveCount(0);
+ await page.goto('/markets/test-mixed');await expect(page.locator('.detail-cover-top .status').first()).toHaveText('待確認');
+ await expect(page.locator('.detail-session')).toHaveCount(2);
+ await expect(page.locator('.detail-session .detail-state').first()).toHaveText('報名已過期');
+ await expect(page.locator('.detail-session .detail-state').last()).toHaveText('待確認');
 });
 
 test('batch01 P2-02 sort label stays on one line and control fits',async({page},info)=>{
@@ -296,4 +305,46 @@ test('phase 3 five status shortcuts and readable cards at narrow and wide widths
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await info.attach('batch02_phase3_fixture_'+width,{body:await page.screenshot(),contentType:'image/png'});
  }
+});
+
+test('phase 4 detail facts and section focus fit narrow and wide layouts',async({page},info)=>{
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:850});await page.goto('/markets/circle-feast-on-wheels-20261231');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+  const eligibility=page.locator('.detail-decision a[href="#detail-eligibility"]');
+  await expect(eligibility).toHaveCSS('font-size','13px');expect((await eligibility.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('.detail-session-info p').first()).toHaveCSS('font-size','12px');
+  await expect(page.locator('.detail-state').first()).toHaveCSS('font-size','12px');
+  await eligibility.focus();await eligibility.press('Enter');
+  await expect(page.locator('#detail-eligibility')).toBeFocused();
+  await expect(page.locator('#detail-eligibility')).toHaveAttribute('aria-labelledby','detail-eligibility-title');
+  await page.locator('.detail-jump a[href="#detail-sources"]').click();
+  await expect(page.locator('#detail-sources')).toBeFocused();
+  for(const a of await page.locator('#detail-sources .source-list a').all()){expect((await a.boundingBox()).height).toBeGreaterThanOrEqual(44)}
+  await expect(page.getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveAttribute('href','https://circle-market.com/join');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await info.attach('batch02_phase4_fixture_'+width,{body:await page.screenshot(),contentType:'image/png'});
+ }
+});
+test('phase 4 explicit detail return retains listing query and loaded card focus',async({page})=>{
+ await page.setViewportSize({width:390,height:740});await page.goto('/markets?sort=checked&view=list');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ const url=page.url();const initial=await page.locator('.listing-card').count();
+ await page.getByRole('button',{name:/載入更多/}).click();
+ const link=page.locator('.listing-card').nth(initial).locator('h3 a');await expect(link).toBeVisible();
+ const href=await link.getAttribute('href');const count=await page.locator('.listing-card').count();
+ await link.click();await expect(page.locator('.detail-back')).toHaveAttribute('href','/markets?sort=checked&view=list');
+ await page.locator('.detail-back').click();await expect(page).toHaveURL(url);
+ await expect(page.locator('.listing-card')).toHaveCount(count);
+ await expect(page.locator('.listing-card h3 a[href="'+href+'"]')).toBeFocused();
+});
+test('phase 4 home return retains recent period and originating link focus',async({page})=>{
+ await page.setViewportSize({width:390,height:740});await page.goto('/');
+ await page.getByRole('button',{name:'未來 30 天',exact:true}).click();
+ const link=page.locator('#home-recent .home-recent-link').first();await expect(link).toBeVisible();
+ const href=await link.getAttribute('href');await link.click();
+ await expect(page.locator('.detail-back')).toHaveAttribute('href','/');
+ await page.locator('.detail-back').click();
+ await expect(page.locator('[data-home-period="30days"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#home-recent .home-recent-link[href="'+href+'"]')).toBeFocused();
 });
