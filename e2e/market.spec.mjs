@@ -162,7 +162,7 @@ test('v0.8 private planning persists, filters, and cancellation does not delete 
  await dialog.getByLabel('收藏分類').selectOption('priority');
  await dialog.getByLabel('私人備註（最多 500 字）').fill('確認電力 <script>');
  await dialog.getByRole('button',{name:'儲存紀錄'}).click();
- await expect(dialog).not.toBeVisible();await expect(card).toContainText('確認電力 <script>');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([['circle-market-20261211',{stage:'applied',group:'priority',note:'確認電力 <script>'}]]);expect(page.url()).not.toContain('note=');await page.reload();await expect(card).toContainText('確認電力 <script>');await expect(card.locator('.saved-stage')).toHaveText('已報名');
+ await expect(dialog).not.toBeVisible();await expect(card).toContainText('確認電力 <script>');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([['circle-market-20261211',{stage:'applied',group:'priority',note:'確認電力 <script>'}]]);expect(page.url()).not.toContain('note=');await page.reload();await expect(card).toContainText('確認電力 <script>');await expect(card.locator('.saved-stage')).toHaveText('我的進度：已報名');
  await page.locator('[data-saved-filter="applied"]').click();await expect(page.locator('.saved-card')).toHaveCount(1);
  await card.getByRole('button',{name:'編輯出攤紀錄'}).click();await dialog.getByLabel('私人備註（最多 500 字）').fill('不應保存');await dialog.getByRole('button',{name:'取消',exact:true}).click();
  await expect(card).toContainText('確認電力 <script>');
@@ -246,6 +246,8 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
  await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
  await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
  await page.goto('/calendar?calDate=2026-12-19&hideExpired=1');await expect(page.locator('#cal-agenda')).toContainText('測試未知期限');await expect(page.locator('#cal-agenda')).not.toContainText('測試已過期');await expect(page.locator('#cal-agenda')).not.toContainText('測試混合期限');
+ // Local fixture server has no generated pages for intercepted IDs. Mirror the existing Vercel detail rewrite only in this test.
+ await page.route(/\/markets\/test-(expired|mixed)$/,async route=>{const response=await route.fetch({url:new URL('/market-detail.html',route.request().url()).href});expect(response.status()).toBe(200);await route.fulfill({response})});
  await page.goto('/markets/test-expired');await expect(page.locator('.detail-cover-top .status').first()).toHaveText('報名已過期');
  await expect(page.locator('.detail-action-note')).toContainText('報名已過期');
  await expect(page.locator('#detail-sources .detail-facts>div').filter({hasText:'本站推算狀態'}).locator('dd')).toHaveText('報名已過期');
@@ -347,4 +349,38 @@ test('phase 4 home return retains recent period and originating link focus',asyn
  await page.locator('.detail-back').click();
  await expect(page.locator('[data-home-period="30days"]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#home-recent .home-recent-link[href="'+href+'"]')).toBeFocused();
+});
+
+test('phase 5 calendar date picker and clearing filters preserve selected calendar view',async({page},info)=>{
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:850});await page.goto('/calendar?region=south&calDate=2026-12-08&calMode=week&calType=deadline');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+  const picker=page.getByLabel('選擇日期',{exact:true});const box=await picker.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);expect(box.width).toBeGreaterThanOrEqual(44);
+  await picker.fill('2026-12-19');await expect(picker).toHaveValue('2026-12-19');await expect(page).toHaveURL(/calDate=2026-12-19/);
+  await expect(page.locator('[data-date="2026-12-19"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-calmode="week"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-caltype="deadline"]')).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('link',{name:'全部清除',exact:true}).click();await expect(page).not.toHaveURL(/region=/);
+  await expect(picker).toHaveValue('2026-12-19');await expect(page.locator('[data-calmode="week"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('[data-caltype="deadline"]')).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  const dates=await page.locator('.cal-grid button.day').evaluateAll(nodes=>nodes.map(el=>({date:el.dataset.date,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height})));
+  expect(dates.length).toBe(7);
+  await info.attach('batch02_calendar_targets_'+width,{body:JSON.stringify({width,dates},null,2),contentType:'application/json'});
+  await info.attach('batch02_calendar_'+width,{body:await page.screenshot(),contentType:'image/png'});
+ }
+});
+test('phase 5 private notebook detail return preserves filters and query without URL exposure',async({page},info)=>{
+ await page.addInitScript(()=>{if(!localStorage.getItem('test:phase5')){localStorage.setItem('market-days:favorites',JSON.stringify(['circle-market-20261211','missing-id']));localStorage.setItem('market-days:planning:v1',JSON.stringify([['circle-market-20261211',{stage:'applied',group:'priority',note:'私人驗收測試備註'}]]));localStorage.setItem('test:phase5','1')}});
+ await page.setViewportSize({width:320,height:850});await page.goto('/favorites');await expect(page.locator('.saved-card')).toHaveCount(2);
+ await page.locator('#saved-filter').selectOption('applied');await page.locator('#saved-group').selectOption('priority');await page.locator('#saved-sort').selectOption('name');
+ const search=page.getByRole('searchbox',{name:'搜尋收藏'});await search.fill('私人驗收測試備註');await search.press('Enter');
+ await expect(page.locator('#saved-result-count')).toBeFocused();await expect(page.locator('.saved-card')).toHaveCount(1);
+ await expect(page.locator('.saved-stage')).toHaveText('我的進度：已報名');await expect(page.locator('.saved-state-label')).toHaveText('公開招募狀態');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ await info.attach('batch02_saved_320',{body:await page.screenshot(),contentType:'image/png'});
+ const link=page.locator('.saved-card h3 a');await link.click();await expect(page.locator('.detail-back')).toHaveAttribute('href','/favorites');await page.locator('.detail-back').click();
+ await expect(page).toHaveURL(/\/favorites$/);await expect(search).toHaveValue('私人驗收測試備註');await expect(page.locator('#saved-filter')).toHaveValue('applied');await expect(page.locator('#saved-group')).toHaveValue('priority');await expect(page.locator('#saved-sort')).toHaveValue('name');await expect(link).toBeFocused();
+ expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('market:detailReturn')).savedView)).toBeNull();
+ await page.getByRole('button',{name:'清除篩選'}).click();await expect(page.locator('#saved-sort')).toHaveValue('name');await expect(page.locator('#saved-result-count')).toBeFocused();await expect(page.locator('.saved-card')).toHaveCount(2);
+ await expect(page.locator('.saved-card').filter({hasText:'私人驗收測試備註'})).toHaveCount(1);
 });
