@@ -21,3 +21,20 @@ jobs:
           test -f dist/market-detail.html
           test -z "$(find dist/markets -mindepth 1 -type d -print -quit)"
           grep -q 'market-snapshot-api' dist/index.html
+      - name: Live SEO launch gate and build metadata
+        run: |
+          SITE_URL=https://market.example.invalid VERCEL_ENV=production MARKET_SEO_INDEX=0 MARKET_SNAPSHOT_API=/api/v1/snapshot npm run build
+          grep -q 'Disallow: /$' dist/robots.txt
+          grep -q 'noindex,follow' dist/index.html
+          test ! -e dist/sitemap.xml
+          SITE_URL=https://market.example.invalid VERCEL_ENV=production MARKET_SEO_INDEX=1 MARKET_SNAPSHOT_API=/api/v1/snapshot npm run build
+          grep -q 'Sitemap: https://market.example.invalid/sitemap.xml' dist/robots.txt
+          grep -q 'Disallow: /admin/' dist/robots.txt
+          grep -q 'rel="canonical" href="https://market.example.invalid/"' dist/index.html
+          ! grep -q 'noindex,follow' dist/index.html
+          grep -q 'noindex,follow' dist/favorites/index.html
+          test ! -e dist/data/markets.json
+          test ! -e dist/sitemap.xml
+          SITE_URL=https://market.example.invalid VERCEL_ENV=preview MARKET_SEO_INDEX=1 MARKET_SNAPSHOT_API=/api/v1/snapshot npm run build
+          grep -q 'Disallow: /$' dist/robots.txt
+          grep -q 'noindex,follow' dist/index.html
