@@ -38,9 +38,12 @@ export async function loadSnapshot(url='/data/markets.json',fetcher=fetch,{allow
  const r=await fetcher(url,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('資料讀取失敗');
  return (allowAnnouncements?validateDisplaySnapshot:validateSnapshot)(await r.json());
 }
-export const todayTW=(now=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+// Reuse immutable locale/time-zone formatters; never cache today's date or derived state.
+const taipeiDateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
+const taipeiWeekdayFormatter=new Intl.DateTimeFormat('zh-TW',{weekday:'short',timeZone:'Asia/Taipei'});
+export const todayTW=(now=new Date())=>taipeiDateFormatter.format(now);
 export function addDays(date,n){let x=new Date(date+'T12:00:00+08:00');x.setUTCDate(x.getUTCDate()+n);return todayTW(x)}
-export const weekday=d=>new Intl.DateTimeFormat('zh-TW',{weekday:'short',timeZone:'Asia/Taipei'}).format(new Date(d+'T12:00:00+08:00'));
+export const weekday=d=>taipeiWeekdayFormatter.format(new Date(d+'T12:00:00+08:00'));
 export const money=n=>Number.isFinite(n)?'NT$'+n.toLocaleString('zh-TW'):'主辦未公開';
 export const unit=u=>({per_day:'／日',per_event:'／整檔',per_booth:'／攤',two_days:'／兩日'}[u]||'／'+u);
 export const safeURL=u=>{try{let x=new URL(u);return ['https:','http:'].includes(x.protocol)?x.href:null}catch{return null}};
