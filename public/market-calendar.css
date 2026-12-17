@@ -16,3 +16,6 @@
 .cal-type-switch .btn,.cal-view-switch .btn{white-space:normal;overflow-wrap:anywhere}
 .calendar-v07 .applied .chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:430px){.cal-narrow-note{display:block}.cal-period-nav{grid-template-columns:44px minmax(0,1fr) 44px auto}}
+
+/* Batch 02 B02-03: recover calendar width at the 376px breakpoint. */
+@media(min-width:376px) and (max-width:430px){.cal-sheet{padding-inline:8px}}
