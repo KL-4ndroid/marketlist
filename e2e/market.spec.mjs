@@ -528,3 +528,22 @@ test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities sta
  await expect(page.locator('.detail-decision')).not.toContainText('一般報名截止');
  await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toBeVisible();
 });
+
+test('Batch 02 FINAL native confirm safely cancels automatically and respects explicit decisions across home and detail',async({page})=>{
+ await page.goto('/');
+ const original=page.locator('#home-recent .home-recent-row [data-fav]').first();
+ await expect(original).toBeVisible();const id=await original.getAttribute('data-fav');
+ const seed=async()=>page.evaluate(id=>{localStorage.setItem('market-days:favorites',JSON.stringify([id]));localStorage.setItem('market-days:planning:v1',JSON.stringify([[id,{stage:'applied',group:'priority',note:'測試限定備註'}]]))},id);
+ const retained=async()=>expect(await page.evaluate(id=>({saved:JSON.parse(localStorage.getItem('market-days:favorites')).includes(id),plan:JSON.parse(localStorage.getItem('market-days:planning:v1'))}),id)).toEqual({saved:true,plan:[[id,{stage:'applied',group:'priority',note:'測試限定備註'}]]});
+ for(const [url,selector] of [['/','#home-recent [data-fav="'+id+'"]'],['/markets/'+encodeURIComponent(id),'.detail-action-buttons [data-fav="'+id+'"]']]){
+  await seed();await page.goto(url);const button=page.locator(selector).first();
+  await expect(button).toHaveAttribute('aria-pressed','true');
+  // Playwright automatically dismisses an unhandled native dialog. It must not delete private data.
+  await button.click();await expect(button).toHaveAttribute('aria-pressed','true');await retained();
+  let seen=0;page.once('dialog',async dialog=>{expect(dialog.type()).toBe('confirm');expect(dialog.message()).toContain('私人備註');seen++;await dialog.dismiss()});
+  await button.click();expect(seen).toBe(1);await retained();
+  page.once('dialog',async dialog=>{expect(dialog.type()).toBe('confirm');seen++;await dialog.accept()});
+  await button.click();expect(seen).toBe(2);await expect(button).toHaveAttribute('aria-pressed','false');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([]);
+ }
+});
