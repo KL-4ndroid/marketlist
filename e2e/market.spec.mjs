@@ -503,3 +503,28 @@ test('batch02 R07 computed contrast sample evidence on existing surfaces',async(
  console.log('R07 samples '+JSON.stringify({browser:info.project.name,rows}));
  await info.attach('batch02_r07_computed_text_contrast',{body:JSON.stringify({browser:info.project.name,rows},null,2),contentType:'application/json'});
 });
+
+test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities stay distinct',async({page},info)=>{
+ await page.clock.setFixedTime(new Date('2026-12-18T10:00:00+08:00'));
+ await page.setViewportSize({width:390,height:850});
+ await page.goto('/markets/g9-chiayi-2027-good-life');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('.detail-cover-top .status').first()).toHaveText('候補');
+ const cutoff=page.locator('.detail-decision>div').filter({hasText:'一般報名截止'});
+ await expect(cutoff).toContainText('2026/12/13（時刻未公布）');
+ await expect(page.locator('.detail-decision')).toContainText('一般招募 0 筆・候補 2 筆（推算）');
+ await expect(page.locator('.detail-session-summary')).toContainText('一般招募 0 筆・候補 2 筆（推算）');
+ await expect(page.locator('.detail-session .detail-state')).toHaveText(['候補','候補']);
+ for(const entry of await page.locator('.detail-session-info p').all())await expect(entry).toContainText('一般報名期限：2026/12/13');
+ await expect(page.locator('#detail-eligibility')).toContainText('2026-12-14');
+ await expect(page.locator('.detail-action-note')).toContainText('是否仍受理請向主辦確認');
+ await expect(page.locator('.detail-action-panel').getByRole('link',{name:'查看候補資訊 ↗',exact:true})).toHaveAttribute('href','https://forms.gle/GX8gqhtdvcXphgw37');
+ await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveCount(0);
+ await info.attach('batch02_final_waitlist_detail',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
+ await page.clock.setFixedTime(new Date('2026-12-08T10:00:00+08:00'));
+ await page.reload();
+ await expect(page.locator('.detail-cover-top .status').first()).toHaveText('招募中（依查核）');
+ await expect(page.locator('.detail-decision')).toContainText('2 筆場次依查核仍招募');
+ await expect(page.locator('.detail-decision')).not.toContainText('一般報名截止');
+ await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toBeVisible();
+});
