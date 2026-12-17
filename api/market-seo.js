@@ -35,6 +35,13 @@ export function createSeoHandler({env=process.env,fetcher=fetch,now=()=>new Date
    return send(result.status,result.html,'text/html; charset=utf-8',indexable&&result.status===200?{}:{'X-Robots-Tag':'noindex, follow'});
   }catch{
    // A failed read is never an empty sitemap, a missing market or stale static data.
+   let detail=false;try{detail=new URL(req.url,'https://market.invalid').searchParams.get('_seoRoute')==='detail'}catch{}
+   if(detail){
+    try{
+     const html=renderShell(await template(),{title:'市集資訊暫時無法取得｜'+BRAND,desc:'公開資料暫時無法取得，請稍後重試。',body:'<p class="loading" role="status">公開市集資料暫時無法取得，正在嘗試重新讀取…</p>',apiPath:env.MARKET_SNAPSHOT_API==='/api/v1/snapshot'?'/api/v1/snapshot':''});
+     return send(503,html,'text/html; charset=utf-8',{'Retry-After':'60'});
+    }catch{}
+   }
    return send(503,'公開市集資料暫時無法取得，請稍後重試。','text/plain; charset=utf-8',{'Retry-After':'60'});
   }
  };
