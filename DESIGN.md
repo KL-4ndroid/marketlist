@@ -96,3 +96,7 @@ Production 63caafe／2026-12-17 快照：唯讀 lab #1（run 50132569880，artif
 ### 2026-12-18 使用者優先指示：Market Card 視覺細節（提前於 Phase 6）
 
 依使用者正式站近期市集截圖，提前處理四項：NEW 整卡外框過重、與鍵盤焦點雙重框線、桌面橫列資訊集中左側、日期／費用／狀態層級不足。共用 quality.css 移除所有 [data-new-card-until] 的裝飾 outline，保留 72h 首次發布來源屬性、NEW 文字與讀屏文字、到期清除及新增場次日期辨識；較淡的暖紙底配墨綠字，不用外框代表新增。焦點仍由實際可操作元素顯示 3px 可見內縮 outline，首頁收藏與詳情是獨立操作，不用 hover 或顏色取代鍵盤焦點。首頁近期及既有預告共用 identity/facts/state 三組 CSS，900px 起橫向三組，窄幅維持閱讀順序、自然換行；名稱 18px、地點 13px、日期/費用 13–14px、輔助 12px，日期數字 tabular。保持原本日期、費用、公開狀態、NEW 期限、收藏、返回及篩選，無資料或安全改動。並非重建所有卡片：急件、找市集、行事曆與收藏保留任務版型，共用 NEW 樣式。七寬度及長名稱、新增標記、對比、鍵盤焦點、獨立收藏測試需以 CI 判定；實際視覺由 Muse 正式環境補驗，320 月曆例外仍未核准。
+
+## SEO — 公開搜尋可發現性（2026-12-18 使用者新授權，候選）
+
+沿用既有品牌、公開資料契約與人工發布；不為排名虛構日期、費用、來源、主辦者或可報名狀態。正式開放前沿用索引鎖，Production canonical HTTPS SITE_URL + MARKET_SEO_INDEX=1 才允許即時索引；不降低 Deployment Protection。新增唯讀公開 HTML/sitemap adapter，重用既有公開白名單 buildPublicView，正確 404/503、頁面 title/description/canonical/BreadcrumbList 與首頁 WebSite；收藏、回報、管理及非 canonical 動態部署不列 sitemap。攤商報名費不當作活動門票 offers，不未查核宣稱 Event rich result。階段二依 Search Console 真實查詢需求規劃有實質差異的地區/月份內容，避免大量空頁、重複篩選網址及關鍵字堆砌。見 SEO_PLAN.md。尚待完整 CI、Vercel 實際內容/HTTP 驗證、效能重測與使用者正式開放核准；不以測試或 sitemap 宣稱 Google 索引或排名。
