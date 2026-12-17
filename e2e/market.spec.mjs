@@ -212,7 +212,7 @@ test('v1.3 stale recruitment remains visible, default all and hide-expired is ap
  await expect(page.getByLabel('已套用篩選')).toContainText('隱藏報名已過期');
 });
 
-test('v1.3 explicit expired and unknown deadline labels are visible and mixed sessions survive filtering',async({page})=>{
+test('v1.3 explicit expired and unknown deadline labels are visible and mixed sessions survive filtering',async({page},info)=>{
  const now=new Date('2026-12-17T10:00:00+08:00');await page.clock.setFixedTime(now);
  await page.route('**/data/markets.json',async route=>{
   const response=await route.fetch(),snapshot=await response.json(),base=snapshot.events[0];
@@ -225,7 +225,40 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
  await expect(expired.locator('.status')).toHaveText('報名已過期');await expect(unknown.locator('.status')).toContainText(['待確認','未確認報名截止日期']);
  await expect(expired.getByRole('link',{name:/官方報名/})).toHaveCount(0);
  await page.goto('/markets?hideExpired=1');await expect(expired).toHaveCount(0);await expect(unknown).toHaveCount(1);await expect(mixed).toHaveCount(1);await expect(mixed.locator('.listing-session')).toContainText('12/20');await expect(mixed.locator('.listing-session')).not.toContainText('12/19');
+ await page.setViewportSize({width:390,height:850});
  await page.goto('/');await expect(page.locator('#home-recent')).toContainText('報名已過期');await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
- await page.getByRole('button',{name:'隱藏報名已過期'}).click();await expect(page.locator('#home-recent')).not.toContainText('測試已過期');
+ const snapshotCount=page.locator('#home-snapshot .stat').nth(1);
+ const regionTotal=page.locator('#home-regions .region').last().locator('strong');
+ const recentRange=page.locator('#home-recent .home-range');
+ await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
+ await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
+ await info.attach('batch01_p2_01_fixture_off',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
+ const toggle=page.getByRole('button',{name:'隱藏報名已過期'});
+ await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');
+ await expect(snapshotCount.locator('small')).toHaveText('篩選後收錄');await expect(snapshotCount.locator('strong')).toHaveText('2');
+ await expect(regionTotal).toContainText('2 場');await expect(recentRange).toContainText('2 場市集');
+ await expect(page.locator('#home-recent')).not.toContainText('測試已過期');
+ await expect(page.locator('#home-recent')).toContainText('測試未知期限');await expect(page.locator('#home-recent')).toContainText('測試混合期限');
+ await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
+ await info.attach('batch01_p2_01_fixture_on',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
+ await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','false');
+ await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
+ await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
  await page.goto('/calendar?calDate=2026-12-19&hideExpired=1');await expect(page.locator('#cal-agenda')).toContainText('測試未知期限');await expect(page.locator('#cal-agenda')).not.toContainText('測試已過期');await expect(page.locator('#cal-agenda')).not.toContainText('測試混合期限');
+});
+
+test('batch01 P2-02 sort label stays on one line and control fits',async({page},info)=>{
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:850});await page.goto('/markets');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+  const label=page.locator('.market-sort > span'),select=page.getByRole('combobox',{name:'排序',exact:true});
+  await expect(label).toBeVisible();await expect(label).toHaveText('排序');await expect(label).toHaveCSS('white-space','nowrap');
+  const lines=await label.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);return new Set([...range.getClientRects()].map(r=>r.top)).size});
+  expect(lines).toBe(1);
+  const bounds=await select.boundingBox();expect(bounds?.width??0).toBeGreaterThan(60);expect(bounds?.height??0).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await select.selectOption('deadline');await expect(select).toHaveValue('deadline');await expect(page).toHaveURL(/sort=deadline/);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await info.attach('batch01_p2_02_fixture_'+width,{body:await page.screenshot(),contentType:'image/png'});
+ }
 });
