@@ -35,3 +35,37 @@
  .home-quick a{font-size:13px}
  .home-recent-info h3{font-size:16px}
 }
+
+/* Priority refinement: one compact record, three reading groups on wide screens.
+   DOM order remains identity → dates/fee → public state. No new data or action. */
+.home-recent-row{padding:10px 8px;gap:4px;align-items:center}
+.home-recent-link{padding:5px 4px;border-radius:8px;grid-template-columns:53px minmax(0,1fr) 10px;gap:9px}
+.home-recent-link:focus-visible,.home-recent-row .icon-btn:focus-visible{outline:3px solid var(--focus-ring);outline-offset:-3px}
+@media(hover:hover) and (pointer:fine){.home-recent-link:hover{background:#f4f0e4}.home-recent-row .icon-btn:hover:not([aria-pressed=true]){background:#f4f0e4}}
+.home-date-ticket{background:#e7ead7;min-height:58px;border-radius:8px;gap:3px}
+.home-date-ticket strong{font-size:18px;font-variant-numeric:tabular-nums}
+.home-date-ticket small{font-size:12px;line-height:1.4}
+.home-recent-info{display:grid;gap:8px;min-width:0}
+.home-recent-identity,.home-recent-facts,.home-recent-state{display:grid;min-width:0;gap:4px;align-content:start;overflow-wrap:anywhere}
+.home-recent-info h3{font-size:18px;line-height:1.45;letter-spacing:0}
+.home-recent-info .home-recent-place{font-size:13px;line-height:1.6}
+.home-recent-info .home-recent-dates,.home-recent-info .home-recent-fee{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px;font-size:13px;line-height:1.6}
+.home-recent-label{font-size:12px;line-height:1.6;color:var(--muted);font-weight:500}
+.home-recent-facts strong{font-size:13px;line-height:1.6;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.home-recent-state .market-status-group{display:flex;flex-wrap:wrap;gap:4px 9px;margin:0}
+.home-recent-state .status{font-size:12px;font-weight:650;line-height:1.5;letter-spacing:0}
+.home-recent-state .status+.status{font-weight:500}
+.home-recent-state>.home-recent-label{display:none}
+@media(min-width:600px){.home-recent-link{grid-template-columns:68px minmax(0,1fr) 12px;gap:14px;padding:7px 6px}.home-recent-row{padding:10px 12px;gap:8px}.home-recent-info{gap:9px}}
+@media(min-width:900px){
+ .home-recent-row{padding:9px 14px;gap:10px}
+ .home-recent-link{grid-template-columns:68px minmax(0,1fr) 14px;gap:16px;padding:9px 7px}
+ .home-recent-info{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr) minmax(0,.85fr);gap:18px;align-items:center}
+ .home-recent-identity{gap:5px}
+ .home-recent-info .home-recent-dates,.home-recent-info .home-recent-fee{display:grid;gap:0}
+ .home-recent-facts strong{font-size:14px}
+ .home-recent-state>.home-recent-label{display:block}
+ .home-recent-state .market-status-group{flex-direction:column;align-items:flex-start;gap:3px}
+ .home-recent-state .status{font-size:13px}
+ .home-recent-state .status+.status{font-size:12px}
+}
