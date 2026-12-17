@@ -20,3 +20,26 @@
 [data-new-card-until]{outline:2px solid var(--wood,#b89970);outline-offset:-2px}
 .new-collection-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .new-session-summary{display:block;color:var(--ink,#354536);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+
+/* UI/UX 2.0 Phase 1 candidate: existing brand and layout, semantic reading sizes.
+   Keep compact badges and calendar cells unchanged pending narrow-screen testing. */
+:root{
+  --type-support:12px;
+  --type-decision:13px;
+  --leading-support:1.6;
+}
+.detail-decision a{min-height:var(--touch-target);overflow-wrap:anywhere}
+.home-recent-info p,.home-recent-info small,
+.listing-session small,.listing-facts small,.listing-fee-note,
+.detail-trust,.saved-privacy,.saved-facts small,.saved-personal small{
+  font-size:var(--type-support);
+  line-height:var(--leading-support);
+}
+.home-location,.listing-place,.detail-decision span,.detail-decision small,.saved-place{
+  font-size:var(--type-decision);
+  line-height:var(--leading-support);
+}
+.market .date,.home-date-ticket,.listing-session,.listing-facts,
+.detail-decision,.detail-session-date,.detail-fee-row,.cal-day-number,.cal-day-count,.saved-facts{
+  font-variant-numeric:tabular-nums;
+}
