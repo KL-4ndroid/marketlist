@@ -2,17 +2,38 @@ import {operationHealth} from './operation-health.js';
 const $=id=>document.getElementById(id);
 const receiptLabel=r=>r.state==='rejected'&&r.summary?.outcome==='no_change'?'無異動（正常結束）':labels[r.state]||r.state;
 const labels={pending_review:'待審核',stale:'基準已變更',published:'已發布',rejected:'已拒絕',expired:'已過期'};
+let uploading=false,fileCheckSerial=0;
 let token='',controller=new AbortController(),busy=false,status=null,receipts=[],selected=null,comparison=null,cleanupPreview=null,bootstrapDraft=null;
 const set=(id,v)=>{$(id).textContent=v??'—'};
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const displayTime=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'未提供';
 const message=v=>set('message',v);
+function uploadFeedback(value,kind='info'){
+ const el=$('receiptResult');el.textContent=value;el.dataset.kind=kind;
+}
+function syncUploadControls(){
+ const initial=status?.initialized===false;
+ $('uploadButton').disabled=uploading||(initial&&!status.bootstrapEnabled);
+ $('file').disabled=uploading;
+ $('uploadButton').textContent=uploading?'處理中…':initial?'預覽首次初始化':'接收並產生預覽';
+}
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+async function readCandidate(file){
+ if(!file)throw Error('請選擇 JSON 檔案');
+ if(file.size>4*1024*1024)throw Error('檔案超過 4 MiB');
+ let data;try{data=JSON.parse((await file.text()).replace(/^\uFEFF/,''))}catch{throw Error('無法解析 JSON 檔案')}
+ if(!object(data))throw Error('候選 JSON 必須為物件');
+ if(data.uploadReady===false)throw Error('此檔案標示為研究草稿，不能直接上傳；請使用正式候選 JSON');
+ if(data.schemaVersion!=='1.0.0')throw Error('缺少或不支援 schemaVersion，請使用 1.0.0 正式候選 JSON');
+ if(!object(data.labels)||!object(data.coverage)||!Array.isArray(data.events)||!data.events.length||typeof data.asOfDate!=='string'||data.locale!=='zh-TW'||data.timezone!=='Asia/Taipei')throw Error('候選 JSON 缺少必要資料或格式不符（labels、coverage、events、asOfDate、locale、timezone）');
+ return data;
+}
 function clearReview(){selected=null;$('reviewDetail').hidden=true;$('reviewReason').value='';$('diffList').replaceChildren();$('conflicts').replaceChildren();set('diffRaw','');set('reviewTitle','');$('reviewMetrics').replaceChildren()}
 function clearComparison(){comparison=null;$('versionComparison').hidden=true;$('rollbackReason').value='';set('versionDiff','');set('versionSummary','')}
 function clearBootstrap(){bootstrapDraft=null;$('bootstrapApply').disabled=true;$('bootstrapReason').value='';set('bootstrapPreview','')}
 function clearCleanup(){cleanupPreview=null;$('cleanup').disabled=true;set('cleanupResult','')}
 function logout(note='已離開管理中心'){
- controller.abort();controller=new AbortController();token='';status=null;receipts=[];busy=false;
+ controller.abort();controller=new AbortController();token='';status=null;receipts=[];busy=false;uploading=false;fileCheckSerial++;syncUploadControls();uploadFeedback('');
  $('workspace').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('token').value='';$('file').value='';$('controlReason').value='';
  for(const id of ['metrics','receipts','version','history','controlHistory'])$(id).replaceChildren();
  for(const id of ['publication','autoStatus','operationStatus','healthStatus','lastSuccess','retention','retired','receiptResult'])set(id,'');
@@ -56,7 +77,7 @@ function renderReceipts(){
 function renderStatus(){
  const r=status.retention,c=status.counts,initial=status.initialized===false;
  set('publication',initial?'尚未發布第一份市集資料。':'快照 '+status.asOfDate+' · 版本 '+status.version+' · 發布 '+displayTime(status.publishedAt));
- $('bootstrapPanel').hidden=!initial||!status.bootstrapEnabled;$('uploadButton').disabled=initial&&!status.bootstrapEnabled;$('uploadButton').textContent=initial?'預覽首次初始化':'接收並產生預覽';
+ $('bootstrapPanel').hidden=!initial||!status.bootstrapEnabled;syncUploadControls();
  if(initial&&!status.bootstrapEnabled)set('receiptResult','首次初始化需由管理者啟用或透過可信操作端完成。');
  metricList('metrics',[['有效市集',r.activeEvents],['有效場次',r.activeSessions],['待審核',c.pending],['近期隔離',receipts.reduce((n,x)=>n+(x.summary?.quarantined?.length||0),0)],['基準已變更',c.stale],['已退出活動',r.retiredMarkets.length]]);
  set('autoStatus','自動發布：'+(!status.autoEnabled?'環境未啟用':status.autoPaused?'已暫停':'已啟用')+' · '+(status.autoPolicy==='risk-v1'?'風險分級':'保守模式')+'。手動接收一律待審核。');
@@ -105,12 +126,43 @@ $('logout').addEventListener('click',()=>logout());
 $('refresh').addEventListener('click',()=>run(async()=>{await refresh();message('已重新整理')}));
 $('filter').addEventListener('change',()=>{clearReview();renderReceipts()});
 $('uploadButton').addEventListener('click',()=>run(async()=>{
- const session=controller,f=$('file').files[0];if(!f)throw Error('請選擇 JSON 檔案');if(f.size>4*1024*1024)throw Error('檔案超過 4 MiB');let data;try{data=JSON.parse((await f.text()).replace(/^\uFEFF/,''))}catch{throw Error('JSON 格式錯誤')}
- if(session!==controller)throw new DOMException('session ended','AbortError');
- if(status.initialized===false){clearBootstrap();const p=await request('/api/v1/admin/bootstrap',{method:'POST',body:{candidate:data}});if(p.alreadyInitialized){await refresh();message('資料庫已初始化');return}bootstrapDraft={candidate:data,confirmation:p.confirmation};set('bootstrapPreview','資料日期 '+p.asOfDate+' · 有效市集 '+p.activeEvents+' · 有效場次 '+p.activeSessions+'。尚未寫入。');$('bootstrapApply').disabled=false;message('預覽完成，確認資料後填寫理由');return}
- const r=await request('/api/v1/imports',{method:'POST',body:data});set('receiptResult',(r.duplicate?'重複接收':'已接收')+' · '+(labels[r.state]||r.state)+' · '+r.id.slice(0,12));$('file').value='';await refresh();message(r.duplicate?'重複接收，沿用既有狀態：'+(labels[r.state]||r.state):'手動接收完成，尚未發布');const item=receipts.find(x=>x.id===r.id);if(item&&!item.purgedAt)await review(item)
+ const session=controller,f=$('file').files[0];fileCheckSerial++;uploading=true;syncUploadControls();uploadFeedback('正在讀取並檢查候選 JSON…');
+ let received=null,submitted=false;
+ try{
+  const data=await readCandidate(f);
+  if(session!==controller)throw new DOMException('session ended','AbortError');
+  uploadFeedback('正在接收並驗證資料，請勿重複送出…');submitted=true;
+  if(status.initialized===false){
+   clearBootstrap();const p=await request('/api/v1/admin/bootstrap',{method:'POST',body:{candidate:data}});
+   if(p.alreadyInitialized){await refresh();uploadFeedback('資料庫已初始化，請重新選擇候選檔案。');message('資料庫已初始化');return}
+   bootstrapDraft={candidate:data,confirmation:p.confirmation};set('bootstrapPreview','資料日期 '+p.asOfDate+' · 有效市集 '+p.activeEvents+' · 有效場次 '+p.activeSessions+'。尚未寫入。');$('bootstrapApply').disabled=false;uploadFeedback('預覽完成，尚未寫入；確認資料後填寫理由。','success');message('預覽完成，確認資料後填寫理由');return
+  }
+  const r=await request('/api/v1/imports',{method:'POST',body:data});received=r;
+  const label=(labels[r.state]||r.state),summary=(r.duplicate?'重複接收':'已接收')+' · '+label+' · '+r.id.slice(0,12);
+  uploadFeedback(summary,'success');$('file').value='';await refresh();message(r.duplicate?'重複接收，沿用既有狀態：'+label:'手動接收結果：'+label);
+  const item=receipts.find(x=>x.id===r.id);
+  if(item&&!item.purgedAt){$('filter').value='all';renderReceipts();await review(item);$('reviewTitle').focus({preventScroll:true});}
+  else uploadFeedback(summary+'；無法顯示完整預覽，請確認接收與審核紀錄。','info');
+ }catch(e){
+  if(e.name==='AbortError'||session!==controller)return;
+  if(received)uploadFeedback('已接收 '+received.id.slice(0,12)+'，但預覽載入失敗：'+e.message+'。請重新整理審核紀錄，不要重複送出。','error');
+  else if(submitted)uploadFeedback('接收未確認：'+e.message+'。請先確認接收紀錄，再決定是否重試。','error');
+  else uploadFeedback('未送出：'+e.message+'。','error');
+ }finally{
+  if(session===controller){uploading=false;syncUploadControls()}
+ }
 }));
-$('file').addEventListener('change',clearBootstrap);
+$('file').addEventListener('change',async()=>{
+ clearBootstrap();const serial=++fileCheckSerial,session=controller,f=$('file').files[0];
+ if(!f){uploadFeedback('');return}
+ uploadFeedback('正在檢查檔案格式…');
+ try{
+  await readCandidate(f);
+  if(serial===fileCheckSerial&&session===controller)uploadFeedback('基本格式檢查通過，尚未送出；仍須伺服器驗證。','info');
+ }catch(e){
+  if(serial===fileCheckSerial&&session===controller)uploadFeedback('未送出：'+e.message+'。','error');
+ }
+});
 $('bootstrapApply').addEventListener('click',()=>run(async()=>{if(!bootstrapDraft)return;const why=reason('bootstrapReason');if(!confirm('確認首次發布？此操作只適用於尚未初始化的資料庫。'))return;const p=await request('/api/v1/admin/bootstrap',{method:'POST',body:{...bootstrapDraft,reason:why}});$('file').value='';await refresh();message('首次發布已確認，版本 '+p.version)}));
 for(const action of ['publish','reject'])$(action).addEventListener('click',()=>run(async()=>{
  if(!selected)return;const why=reason('reviewReason');if(!confirm(action==='publish'?'確認核准並發布此候選？':'確認拒絕此候選？'))return;
