@@ -17,7 +17,7 @@ async function withServer(extra,fn){
   calls.push({name,args});const r=receipts.get(args.rid);
   if(name==='market_read_bundle')return bundle;
   if(name==='market_admin_status')return bundle?{snapshot:bundle.current,version:bundle.versionId,epoch:bundle.epoch,controlRevision:'0',autoPaused:false,counts:{pending:0},history:[],versions:[],controlHistory:[]}:null;
-  if(name==='market_admin_version')return args.version_id==='1'?base:args.version_id==='2'?candidate():null;
+  if(name==='market_admin_version')return args.version_id==='1'?(extra.TEST_VERSION_ONE??base):args.version_id==='2'?candidate():null;
   if(name==='market_admin_pause')return {autoPaused:args.paused_value,controlRevision:'1'};
   if(name==='market_admin_rollback')return {version:args.target_version,epoch:'3',autoPaused:true};
   if(name==='market_receive'){
@@ -402,7 +402,7 @@ test('explicit PROD bound-3 active publishes same-day indexed records with targe
 const directReviewEnv={...indexedEnv,MARKET_AUTONOMOUS_V10:'review',INTAKE_AUTO_PUBLISH:'false'};
 test('manual upload receives plain candidates, retains indexed history and requires administrator publication',async()=>{
  const {b,d,n}=indexFixture();
- await withServer(directReviewEnv,async({post,call,setBundle,receipts,calls})=>{
+ await withServer({...directReviewEnv,TEST_VERSION_ONE:b},async({post,call,setBundle,receipts,calls})=>{
   setBundle({current:b,versionId:'1',epoch:'1',action:'publish'});
   assert.equal((await post(d,'wrong-token')).status,401);
   assert.equal((await post(d,receiver)).status,403);
@@ -417,6 +417,21 @@ test('manual upload receives plain candidates, retains indexed history and requi
   assert.equal((await call('/api/v1/imports/'+first.data.id+'/status',{key:receiver})).status,403);
   assert.equal((await call('/api/v1/imports/'+first.data.id+'/status',{key:admin})).data.state,'pending_review');
   assert.equal((await call('/api/v1/imports/'+first.data.id+'/review',{key:receiver})).status,403);
+  // Historical baseline has unverified/null checkedOn; review must use actual stored version.
+  assert.throws(()=>validateCandidate(b),/查核日期或期限格式錯誤/);
+  const reviewPath='/api/v1/imports/'+first.data.id+'/review';
+  const review=await call(reviewPath);
+  assert.equal(review.status,200,JSON.stringify(review.data));assert.equal(review.data.state,'pending_review');
+  assert.equal(review.data.diff.fromHash,digest(b));assert.equal(review.data.diff.toHash,digest(p));
+  assert.deepEqual(review.data.diff.counts,{added:1,removed:0,changed:0,rechecked:0,unchanged:b.events.length});
+  assert.deepEqual(review.data.diff.changes.map(x=>x.id),[n.id]);
+  assert.equal(calls.filter(x=>x.name==='market_decide').length,0);
+  // Invalid unknown data still fails comparison, and never publishes.
+  const malformed=receipts.get(first.data.id).proposal.events[0];
+  malformed.application.status='open';
+  assert.equal((await call(reviewPath)).status,503);
+  malformed.application.status='unverified';
+  assert.equal((await call(reviewPath)).status,200);
   const publish='/api/v1/imports/'+first.data.id+'/publish';
   assert.equal((await call(publish,{key:receiver,method:'POST',body:{reason:'test'}})).status,403);
   assert.equal(calls.filter(x=>x.name==='market_decide').length,0);
