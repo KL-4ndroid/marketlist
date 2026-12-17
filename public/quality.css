@@ -43,3 +43,7 @@
 .detail-decision,.detail-session-date,.detail-fee-row,.cal-day-number,.cal-day-count,.saved-facts{
   font-variant-numeric:tabular-nums;
 }
+
+/* Keep the footer outside the initial viewport while the real snapshot loads.
+   No synthetic cards or counts; normal content sizing resumes when aria-busy is false. */
+main[aria-busy="true"]{min-height:calc(100vh - 66px);min-height:calc(100svh - 66px)}
