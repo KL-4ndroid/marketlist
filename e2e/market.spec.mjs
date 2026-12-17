@@ -84,6 +84,11 @@ test('v0.6 detail decision order and persistent official action',async({page})=>
  await page.setViewportSize({width:390,height:740});await page.goto('/markets/circle-feast-on-wheels-20261231');
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('.detail-decision > div')).toHaveCount(4);
+ const eligibilityLink=page.locator('.detail-decision a[href="#detail-eligibility"]');
+ await expect(eligibilityLink).toBeVisible();
+ const target=await eligibilityLink.boundingBox();expect(target?.height??0).toBeGreaterThanOrEqual(44);
+ await expect(page.locator('.detail-decision span').first()).toHaveCSS('font-size','13px');
+ await expect(page.locator('.detail-decision')).toHaveCSS('font-variant-numeric','tabular-nums');
  const order=await page.locator('.detail-content > section').evaluateAll(nodes=>nodes.map(x=>x.id));
  expect(order).toEqual(['detail-eligibility','detail-fees','detail-sessions','detail-location','detail-sources']);
  await expect(page.locator('.detail-session')).toHaveCount(4);
@@ -94,12 +99,13 @@ test('v0.6 detail decision order and persistent official action',async({page})=>
  await page.getByRole('button',{name:/加入收藏/}).click();
  await expect(page.getByRole('button',{name:/取消收藏/})).toHaveAttribute('aria-pressed','true');
 });
-test('expired detail is removed from public results and has no application action',async({page})=>{
+test('ended event is removed from public results and has no application action',async({page})=>{
  await page.clock.setFixedTime(new Date('2027-03-01T10:00:00+08:00'));
  await page.goto('/markets/circle-market-20261211');
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'官方報名 ↗'})).toHaveCount(0);
- await expect(page.getByRole('heading',{name:'此市集已不在有效場次中'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'目前無法取得此市集資訊'})).toBeVisible();
+ await expect(page.locator('main .empty')).not.toContainText('報名期限過期');
  await page.goto('/markets?status=all&from=2026-12-11&to=2026-12-11');
  await expect(page.getByText('0 筆結果')).toBeVisible();
 });
