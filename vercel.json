@@ -42,7 +42,11 @@
     },
     {
       "source": "/markets/:id([A-Za-z0-9_-]+)",
-      "destination": "/market-detail"
+      "destination": "/api/market-seo?_seoRoute=detail&_seoId=:id"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/market-seo?_seoRoute=sitemap"
     }
   ],
   "headers": [
@@ -76,6 +80,11 @@
     "deploymentEnabled": {
       "main": false,
       "ops/market-prod-backup": false
+    }
+  },
+  "functions": {
+    "api/market-seo.js": {
+      "includeFiles": "public/index.html"
     }
   }
 }
