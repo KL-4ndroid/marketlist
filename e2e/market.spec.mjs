@@ -547,3 +547,26 @@ test('Batch 02 FINAL native confirm safely cancels automatically and respects ex
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([]);
  }
 });
+
+test('Batch 02 perf candidate keeps initial loading footer outside viewport and preserves real result count',async({page},info)=>{
+ await page.setViewportSize({width:1438,height:842});
+ let release;const gate=new Promise(resolve=>{release=resolve});
+ await page.route('**/data/markets.json',async route=>{await gate;await route.continue()});
+ try{
+  await page.goto('/markets',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('main')).toHaveAttribute('aria-busy','true');
+  await expect(page.getByRole('status')).toContainText('正在載入市集資料');
+  expect(await page.locator('.footer').evaluate(el=>el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(841);
+  await info.attach('batch02_perf_loading_footer',{body:await page.screenshot(),contentType:'image/png'});
+ }finally{release()}
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ await expect(page.locator('#market-result-count')).toBeVisible();
+ await page.locator('.market-filter-open').click();
+ const dialog=page.locator('#market-filter-dialog');
+ await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ const count=await dialog.locator('#draft-result-count').innerText();
+ expect(count).toMatch(/（\d+ 場）/);
+ await dialog.getByRole('button',{name:/套用篩選/}).click();
+ await expect(page.locator('#market-result-count')).toHaveText(count.match(/\d+/)[0]+' 筆結果');
+ await expect(page.locator('.market-filter-open')).toBeFocused();
+});
