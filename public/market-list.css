@@ -19,3 +19,8 @@
 #market-result-count{scroll-margin-block:12px 90px;font-variant-numeric:tabular-nums}
 .market-results .listing-card h3 a{scroll-margin-block:12px 90px}
 @media(min-width:600px){.market-status-links a{flex-basis:17%}.listing-compact h3{font-size:18px}}
+
+/* Batch 02 B02-04: reserve both Chinese glyphs and the select focus ring. */
+.market-sort{gap:9px}
+.market-sort>span{min-inline-size:2em;flex:0 0 auto;white-space:nowrap}
+.market-sort select:focus-visible{outline-offset:-3px}
