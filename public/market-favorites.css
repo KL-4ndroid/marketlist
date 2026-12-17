@@ -3,3 +3,14 @@
 @media(max-width:375px){.saved-overview{padding:10px}.saved-tabs span{font-size:10px}.saved-tabs strong{font-size:23px}.saved-card{padding:12px}.saved-controls select{font-size:11px}}
 @media(min-width:600px){.saved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.saved-overview{padding:19px}.saved-tabs span{font-size:13px}.saved-tabs strong{font-size:32px}.saved-controls select{font-size:14px;padding:8px}.saved-card h3{font-size:20px}}
 @media(min-width:1100px){.saved-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.saved-card{padding:19px}}
+
+/* Phase 5: personal progress and public recruitment remain visibly separate. */
+.saved-stage-prefix{font-weight:500}
+.saved-stage{font-size:var(--type-support,12px);line-height:1.6;overflow-wrap:anywhere;max-width:100%}
+.saved-source-state{display:grid;gap:4px}
+.saved-state-label{font-size:var(--type-support,12px);line-height:1.6;color:var(--muted)}
+.saved-overview>p,.saved-controls label,.saved-tabs span{font-size:var(--type-support,12px);line-height:1.6}
+.saved-tabs span,.saved-actions .btn{white-space:normal;overflow-wrap:anywhere}
+.saved-result{gap:8px;flex-wrap:wrap}
+.saved-card h3 a{overflow-wrap:anywhere}
+@media(max-width:375px){.saved-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.saved-controls label:last-child{grid-column:1/-1}.saved-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
