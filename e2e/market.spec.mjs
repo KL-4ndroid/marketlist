@@ -54,6 +54,12 @@ test('v0.4 home order, date switch, first-screen controls and eligibility links'
   const box=await link.boundingBox();expect(box?.height??0).toBeGreaterThanOrEqual(44);
  }
  await expect(page.locator('.home-quick a').first()).toHaveCSS('white-space','normal');
+ await expect(page.locator('.home-urgent-card h3').first()).toHaveCSS('font-size','18px');
+ await expect(page.locator('.home-card-facts strong').first()).toHaveCSS('font-size','14px');
+ await expect(page.locator('.home-card-facts small').first()).toHaveCSS('font-size','12px');
+ await expect(page.locator('.home-card-facts small').first()).toHaveCSS('line-height','19.2px');
+ await expect(page.locator('.home-snapshot .snapshot-note')).toHaveCSS('font-size','12px');
+ await expect(page.locator('.home-snapshot .coverage-note')).toHaveCSS('font-size','12px');
 
  await expect(page.locator('#home-eligible .chip').first()).toHaveAttribute('href',/eligible=/);
  await expect(page.getByRole('heading',{name:'最新收錄與異動'})).toHaveCount(0);
@@ -225,6 +231,7 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
  const expired=page.locator('.market').filter({hasText:'測試已過期'}),unknown=page.locator('.market').filter({hasText:'測試未知期限'}),mixed=page.locator('.market').filter({hasText:'測試混合期限'});
  await expect(expired.locator('.status')).toHaveText('報名已過期');await expect(unknown.locator('.status')).toContainText(['待確認','未確認報名截止日期']);
  await expect(expired.getByRole('link',{name:/官方報名/})).toHaveCount(0);
+ await expect(mixed.locator('.listing-facts small')).toContainText(['攤位費用','活動最近可報名場次截止']);
  await page.goto('/markets?hideExpired=1');await expect(expired).toHaveCount(0);await expect(unknown).toHaveCount(1);await expect(mixed).toHaveCount(1);await expect(mixed.locator('.listing-session')).toContainText('12/20');await expect(mixed.locator('.listing-session')).not.toContainText('12/19');
  await page.setViewportSize({width:390,height:850});
  await page.goto('/');await expect(page.locator('#home-recent')).toContainText('報名已過期');await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
@@ -246,6 +253,8 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
  await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
  await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
  await page.goto('/calendar?calDate=2026-12-19&hideExpired=1');await expect(page.locator('#cal-agenda')).toContainText('測試未知期限');await expect(page.locator('#cal-agenda')).not.toContainText('測試已過期');await expect(page.locator('#cal-agenda')).not.toContainText('測試混合期限');
+ await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=event');await expect(page.locator('.cal-stats strong').first()).toHaveText('3');
+ await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=deadline');await expect(page.locator('.cal-undated')).toContainText('另有 2 場');
  // Local fixture server has no generated pages for intercepted IDs. Mirror the existing Vercel detail rewrite only in this test.
  await page.route(/\/markets\/test-(expired|mixed)$/,async route=>{const response=await route.fetch({url:new URL('/market-detail.html',route.request().url()).href});expect(response.status()).toBe(200);await route.fulfill({response})});
  await page.goto('/markets/test-expired');await expect(page.locator('.detail-cover-top .status').first()).toHaveText('報名已過期');
@@ -270,6 +279,13 @@ test('batch01 P2-02 sort label stays on one line and control fits',async({page},
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await select.selectOption('deadline');await expect(select).toHaveValue('deadline');await expect(page).toHaveURL(/sort=deadline/);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await select.focus();
+  const clearance=await label.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const text=range.getBoundingClientRect(),label=el.getBoundingClientRect(),select=el.parentElement.querySelector('select'),box=select.getBoundingClientRect(),style=getComputedStyle(select);return {textWidth:text.width,labelWidth:label.width,textRight:text.right,labelRight:label.right,selectLeft:box.left,gap:box.left-text.right,outlineWidth:parseFloat(style.outlineWidth),outlineOffset:parseFloat(style.outlineOffset)}});
+  expect(clearance.textRight).toBeLessThanOrEqual(clearance.labelRight+0.5);
+  expect(clearance.gap).toBeGreaterThanOrEqual(4);
+  expect(clearance.gap).toBeGreaterThanOrEqual(Math.max(0,clearance.outlineWidth+clearance.outlineOffset));
+  await info.attach('batch02_b02_04_geometry_'+width,{body:JSON.stringify(clearance,null,2),contentType:'application/json'});
+  await info.attach('batch02_b02_04_focused_'+width,{body:await page.screenshot(),contentType:'image/png'});
   await info.attach('batch01_p2_02_fixture_'+width,{body:await page.screenshot(),contentType:'image/png'});
  }
 });
@@ -316,6 +332,7 @@ test('phase 4 detail facts and section focus fit narrow and wide layouts',async(
   const eligibility=page.locator('.detail-decision a[href="#detail-eligibility"]');
   await expect(eligibility).toHaveCSS('font-size','13px');expect((await eligibility.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.detail-session-info p').first()).toHaveCSS('font-size','12px');
+  await expect(page.locator('.detail-session-top strong').first()).toHaveCSS('font-size','15px');
   await expect(page.locator('.detail-state').first()).toHaveCSS('font-size','12px');
   await eligibility.focus();await eligibility.press('Enter');
   await expect(page.locator('#detail-eligibility')).toBeFocused();
@@ -335,10 +352,16 @@ test('phase 4 explicit detail return retains listing query and loaded card focus
  await page.getByRole('button',{name:/載入更多/}).click();
  const link=page.locator('.listing-card').nth(initial).locator('h3 a');await expect(link).toBeVisible();
  const href=await link.getAttribute('href');const count=await page.locator('.listing-card').count();
+ await link.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const beforeScroll=await page.evaluate(()=>scrollY);
  await link.click();await expect(page.locator('.detail-back')).toHaveAttribute('href','/markets?sort=checked&view=list');
  await page.locator('.detail-back').click();await expect(page).toHaveURL(url);
  await expect(page.locator('.listing-card')).toHaveCount(count);
  await expect(page.locator('.listing-card h3 a[href="'+href+'"]')).toBeFocused();
+ const recorded=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('market:detailReturn')).scroll);
+ const afterScroll=await page.evaluate(()=>scrollY);
+ expect(Math.abs(beforeScroll-recorded)).toBeLessThanOrEqual(2);expect(Math.abs(recorded-afterScroll)).toBeLessThanOrEqual(2);
+ console.log('DIR-03 scroll '+JSON.stringify({browser:page.context().browser()?.browserType().name(),beforeScroll,recorded,afterScroll}));
 });
 test('phase 4 home return retains recent period and originating link focus',async({page})=>{
  await page.setViewportSize({width:390,height:740});await page.goto('/');
@@ -401,6 +424,7 @@ test('batch02 B02-03 measure month and week calendar targets at four narrow widt
    expect(dates.length).toBe(mode==='month'?31:7);
    const minWidth=Math.min(...dates.map(x=>x.width)),minHeight=Math.min(...dates.map(x=>x.height));
    expect(minHeight).toBeGreaterThanOrEqual(44);
+   if(width>=375)expect(minWidth).toBeGreaterThanOrEqual(44);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
    const summary={browser:info.project.name,width,mode,minWidth,minHeight,below44:dates.filter(x=>x.width<44).length,dates,picker:{width:pickerBox.width,height:pickerBox.height},list:{width:listBox.width,height:listBox.height}};
    console.log('B02-03 '+JSON.stringify(summary));
@@ -408,4 +432,28 @@ test('batch02 B02-03 measure month and week calendar targets at four narrow widt
    await info.attach('batch02_b02_03_'+mode+'_'+width+'_screen',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
   }
  }
+});
+
+test('batch02 supplemental calendar typography, accessible dates and reduced motion',async({page},info)=>{
+ await page.setViewportSize({width:390,height:850});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/calendar?calDate=2026-12-31&calMode=month&calType=event');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ const row=page.locator('.cal-entry').first();await expect(row).toBeVisible();
+ await expect(row.locator('h3')).toHaveCSS('font-size','18px');
+ await expect(row.locator('.cal-row-time').first()).toHaveCSS('font-size','13px');
+ await expect(row.locator('.cal-entry-fee')).toHaveCSS('font-size','13px');
+ await expect(row.locator('.cal-row-time span').first()).toHaveCSS('font-size','12px');
+ await expect(page.locator('.cal-mode-note').first()).toHaveCSS('line-height','19.2px');
+ const date=page.locator('[data-date="2026-12-31"]');await expect(date).toHaveAccessibleName(/2026-12-31，\d+ 場/);await expect(date).toHaveAttribute('aria-pressed','true');
+ const list=page.locator('[data-calmode="list"]');await list.focus();await expect(list).toHaveCSS('transition-duration','0s');
+ await page.keyboard.press('Tab');await expect(page.locator('#cal-date-picker')).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(list).toBeFocused();
+ await info.attach('batch02_calendar_typography_reduced_motion',{body:await page.screenshot(),contentType:'image/png'});
+});
+test('batch02 supplemental private note 500 character boundary',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('market-days:favorites',JSON.stringify(['circle-market-20261211'])));
+ await page.goto('/favorites');await page.getByRole('button',{name:'編輯出攤紀錄'}).click();
+ const note=page.getByRole('textbox',{name:'私人備註（最多 500 字）'});await expect(note).toHaveAttribute('maxlength','500');
+ await note.fill('字'.repeat(500));await note.press('End');await page.keyboard.insertText('超');
+ await expect(note).toHaveValue('字'.repeat(500));await page.getByRole('button',{name:'儲存紀錄'}).click();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1'))[0][1].note.length)).toBe(500);
 });
