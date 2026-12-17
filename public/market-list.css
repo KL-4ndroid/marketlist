@@ -5,3 +5,17 @@
 @media(min-width:600px){.market-page{gap:16px}.market-search-panel{padding:18px;max-width:760px}.market-control{grid-template-columns:auto minmax(180px,280px) auto;justify-content:start;gap:10px}.market-control .btn{font-size:14px;padding-inline:15px}.market-sort>span{display:block}.market-sort select{font-size:14px;padding:9px}.market-status-links a{font-size:14px}.market-filter-dialog{inset:0;margin:auto;max-height:85dvh;border-radius:18px}.market-filter-form{max-height:85dvh}.listing-card{padding:18px}.listing-card h3{font-size:20px}.listing-compact{padding:14px 18px}.listing-compact .listing-facts{padding:6px 0}}
 
 .market-filter-scroll .checkset input[type=checkbox]{width:18px;height:18px;min-height:18px;flex:0 0 18px;margin:0;accent-color:var(--green)}.market-filter-scroll .checkset label{overflow-wrap:anywhere}.listing-compact .listing-fee-note{display:block}
+
+/* UI/UX 2.0 Phase 3 candidate: directory only; existing brand and data semantics. */
+.market-status-links{display:flex;flex-wrap:wrap;gap:5px}
+.market-status-links a{flex:1 1 30%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.market-page .applied .chip{font-size:var(--type-support,12px);white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.market-results-head small,.market-result-note,.listing-meta small,.listing-details>small{font-size:var(--type-support,12px);line-height:1.6}
+.listing-session>span,.listing-details summary{font-size:var(--type-decision,13px);line-height:1.6}
+.listing-details p{overflow-wrap:anywhere;line-height:1.7}
+.listing-card h3,.listing-facts strong,.listing-session strong{overflow-wrap:anywhere}
+.listing-compact h3{font-size:18px}
+.listing-card .actions .btn{white-space:normal;overflow-wrap:anywhere}
+#market-result-count{scroll-margin-block:12px 90px;font-variant-numeric:tabular-nums}
+.market-results .listing-card h3 a{scroll-margin-block:12px 90px}
+@media(min-width:600px){.market-status-links a{flex-basis:17%}.listing-compact h3{font-size:18px}}
