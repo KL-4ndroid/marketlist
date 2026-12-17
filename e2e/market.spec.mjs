@@ -477,8 +477,9 @@ test('batch02 R07 computed contrast sample evidence on existing surfaces',async(
     const blend=(f,b)=>f.slice(0,3).map((n,i)=>n*f[3]+b[i]*(1-f[3]));
     const lum=c=>c.slice(0,3).map(v=>v/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[0.2126,0.7152,0.0722][i],0);
     const lineage=[];for(let p=el;p;p=p.parentElement)lineage.unshift(p);
-    let bg=[255,255,255],unsupported=false;
-    for(const p of lineage){const s=getComputedStyle(p),c=color(s.backgroundColor);if(s.backgroundImage!=='none'||Number(s.opacity)!==1)unsupported=true;if(c)bg=blend(c,bg)}
+    let bg=[255,255,255],complexBackground=false,complexOpacity=false;
+    for(const p of lineage){const s=getComputedStyle(p),c=color(s.backgroundColor);if(Number(s.opacity)!==1)complexOpacity=true;if(c){bg=blend(c,bg);if(c[3]===1)complexBackground=false}if(s.backgroundImage!=='none')complexBackground=true}
+    const unsupported=complexBackground||complexOpacity;
     const s=getComputedStyle(el),fg=color(s.color);if(!fg||unsupported)return {status:'complex background or color; manual measurement required',color:s.color,background:s.backgroundColor};
     const rendered=blend(fg,bg),a=lum(rendered),b=lum(bg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
     const size=parseFloat(s.fontSize),bold=Number(s.fontWeight)>=700,large=size>=24||(bold&&size>=18.6667),threshold=large?3:4.5;
@@ -487,6 +488,16 @@ test('batch02 R07 computed contrast sample evidence on existing surfaces',async(
    rows.push({url,selector,kind,...m});
   }
  }
+ // Inset sort-select focus indicator: compare its computed outline with the opaque control surface.
+ await page.goto('/markets');await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ const sort=page.getByRole('combobox',{name:'排序',exact:true});await sort.focus();
+ const focus=await sort.evaluate(el=>{
+  const s=getComputedStyle(el),parse=x=>x.match(/[\d.]+/g)?.map(Number),fg=parse(s.outlineColor),bg=parse(s.backgroundColor);
+  const lum=c=>c.slice(0,3).map(v=>v/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[0.2126,0.7152,0.0722][i],0);
+  if(!fg||!bg||(fg[3]??1)!==1||(bg[3]??1)!==1||s.backgroundImage!=='none'||s.outlineStyle==='none'||parseFloat(s.outlineOffset)>=0)return {status:'manual measurement required',color:s.outlineColor,background:s.backgroundColor};
+  const a=lum(fg),b=lum(bg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);return {color:s.outlineColor,background:s.backgroundColor,ratio:Number(ratio.toFixed(3)),threshold:3,status:ratio>=3?'meets sample threshold':'below sample threshold'};
+ });
+ rows.push({url:'/markets',selector:'.market-sort select:focus-visible',kind:'non-text focus indicator',...focus});
  // This records specific computed pairs, not a full WCAG audit. Unmeasurable or failing pairs remain visible in the evidence.
  expect(rows.some(x=>Number.isFinite(x.ratio))).toBeTruthy();
  console.log('R07 samples '+JSON.stringify({browser:info.project.name,rows}));
