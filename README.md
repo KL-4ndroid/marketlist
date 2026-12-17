@@ -26,7 +26,7 @@ npm run data:review -- path/to/candidate.json
 
 ## 發布與 SEO
 
-靜態活動永久路徑、Favicon、網站標題與分享文字 metadata 已建立。正式站必須由管理者指定 SITE_URL（真實 HTTPS origin），才啟用 canonical、sitemap 及搜尋索引；未設定預設禁止索引。收藏與回報頁不列入 sitemap 且 noindex。未提供正式網域時不猜測，也未加入社群分享大圖。Vercel 設定沿用，不檢查部署結果。
+SEO 技術規格與開放檢查見 [SEO_PLAN.md](SEO_PLAN.md)。靜態頁有永久路徑、專屬標題/描述、canonical 及分享 metadata。即時公開 API 模式以既有公開白名單資料模型產生唯讀詳情 HTML 與即時 sitemap；不依 Git 靜態活動副本。正式對外開放前保持禁止索引。即時索引需 Production 環境、管理者確認正式 HTTPS `SITE_URL` 並明確設定 `MARKET_SEO_INDEX=1`；Preview 及非 canonical 動態詳情不索引。收藏、回報、管理頁不列入 sitemap。404 與 503 分開處理。此為候選實作，須通過 CI、實際 Vercel 讀回與開放核准，不能把 sitemap 或結構化資料視為已收錄或排名保證。
 
 ## 資料更新與交接
 
