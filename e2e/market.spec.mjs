@@ -384,3 +384,28 @@ test('phase 5 private notebook detail return preserves filters and query without
  await page.getByRole('button',{name:'清除篩選'}).click();await expect(page.locator('#saved-sort')).toHaveValue('name');await expect(page.locator('#saved-result-count')).toBeFocused();await expect(page.locator('.saved-card')).toHaveCount(2);
  await expect(page.locator('.saved-card').filter({hasText:'私人驗收測試備註'})).toHaveCount(1);
 });
+
+test('batch02 B02-03 measure month and week calendar targets at four narrow widths',async({page},info)=>{
+ test.setTimeout(90000);
+ for(const width of [320,375,390,430]){
+  await page.setViewportSize({width,height:850});
+  for(const mode of ['month','week']){
+   await page.goto('/calendar?calDate=2026-12-19&calMode='+mode+'&calType=event');
+   await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+   const picker=page.getByLabel('選擇日期',{exact:true}), list=page.locator('[data-calmode="list"]');
+   await expect(picker).toBeVisible();await expect(list).toBeVisible();
+   const pickerBox=await picker.boundingBox(),listBox=await list.boundingBox();
+   expect(pickerBox.width).toBeGreaterThanOrEqual(44);expect(pickerBox.height).toBeGreaterThanOrEqual(44);
+   expect(listBox.width).toBeGreaterThanOrEqual(44);expect(listBox.height).toBeGreaterThanOrEqual(44);
+   const dates=await page.locator('.cal-grid button.day').evaluateAll(nodes=>nodes.map(el=>({date:el.dataset.date,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height})));
+   expect(dates.length).toBe(mode==='month'?31:7);
+   const minWidth=Math.min(...dates.map(x=>x.width)),minHeight=Math.min(...dates.map(x=>x.height));
+   expect(minHeight).toBeGreaterThanOrEqual(44);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+   const summary={browser:info.project.name,width,mode,minWidth,minHeight,below44:dates.filter(x=>x.width<44).length,dates,picker:{width:pickerBox.width,height:pickerBox.height},list:{width:listBox.width,height:listBox.height}};
+   console.log('B02-03 '+JSON.stringify(summary));
+   await info.attach('batch02_b02_03_'+mode+'_'+width,{body:JSON.stringify(summary,null,2),contentType:'application/json'});
+   await info.attach('batch02_b02_03_'+mode+'_'+width+'_screen',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
+  }
+ }
+});
