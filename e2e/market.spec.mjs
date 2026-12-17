@@ -262,3 +262,38 @@ test('batch01 P2-02 sort label stays on one line and control fits',async({page},
   await info.attach('batch01_p2_02_fixture_'+width,{body:await page.screenshot(),contentType:'image/png'});
  }
 });
+
+test('phase 3 directory retains keyboard focus and clear keeps sort and view',async({page})=>{
+ await page.setViewportSize({width:390,height:740});await page.goto('/markets?region=south&sort=deadline&view=list');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+ const sort=page.getByRole('combobox',{name:'排序',exact:true});
+ await sort.selectOption('checked');await expect(sort).toBeFocused();await expect(sort).toHaveValue('checked');
+ const region=page.locator('[data-remove-key="region"]');await expect(region).toBeVisible();
+ await expect(page.getByRole('link',{name:'全部清除'})).toHaveAttribute('href','/markets?sort=checked&view=list');
+ await region.focus();await region.press('Enter');
+ await expect(page.locator('.market-filter-open')).toBeFocused();await expect(page).not.toHaveURL(/region=/);await expect(page).toHaveURL(/sort=checked/);await expect(page).toHaveURL(/view=list/);
+ const search=page.getByRole('searchbox',{name:'搜尋市集'});
+ await search.fill('不存在的測試關鍵字 123456789');await search.press('Enter');
+ await expect(page.locator('#market-result-count')).toBeFocused();await expect(page.locator('#market-result-count')).toHaveText('0 筆結果');
+ await expect(page.getByRole('button',{name:'調整篩選'})).toBeVisible();
+ await page.getByRole('link',{name:'清除條件',exact:true}).click();
+ await expect(page).toHaveURL(/sort=checked/);await expect(page).toHaveURL(/view=list/);await expect(page.locator('.listing-card').first()).toBeVisible();
+ const count=await page.locator('.listing-card').count();
+ await expect(page.getByRole('button',{name:/載入更多/})).toBeVisible();
+ await page.getByRole('button',{name:/載入更多/}).press('Enter');
+ await expect(page.locator('.listing-card').nth(count).locator('h3 a')).toBeFocused();
+});
+test('phase 3 five status shortcuts and readable cards at narrow and wide widths',async({page},info)=>{
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:850});await page.goto('/markets');
+  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+  const shortcuts=page.locator('.market-status-links a');await expect(shortcuts).toHaveCount(5);
+  for(const a of await shortcuts.all()){const box=await a.boundingBox();expect(box?.height??0).toBeGreaterThanOrEqual(44);await expect(a).toHaveCSS('white-space','normal')}
+  const card=page.locator('.listing-card').first();await expect(card.locator('.listing-session>span')).toHaveCSS('font-size','13px');
+  await expect(card.locator('.listing-session small')).toHaveCSS('font-size','12px');
+  await expect(card.locator('.listing-facts')).toHaveCSS('font-variant-numeric','tabular-nums');
+  await card.locator('summary').click();await expect(card.locator('details')).toHaveAttribute('open','');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await info.attach('batch02_phase3_fixture_'+width,{body:await page.screenshot(),contentType:'image/png'});
+ }
+});
