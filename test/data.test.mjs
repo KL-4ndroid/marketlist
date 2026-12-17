@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {todayTW,eventState,sessionState,feeText,dailyMin,filterEvents,safeURL,nextDeadline,validateSnapshot,loadSnapshot} from '../public/data.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {todayTW,weekday,addDays,eventState,sessionState,feeText,dailyMin,filterEvents,safeURL,nextDeadline,validateSnapshot,loadSnapshot} from '../public/data.js';
 const d=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));const now=new Date('2026-12-08T01:00:00+08:00');
 test('snapshot counts, unique IDs',()=>{assert.equal(d.events.length,35);assert.equal(d.events.reduce((n,e)=>n+e.sessions.length,0),98);assert.equal(new Set(d.events.map(e=>e.id)).size,35)});
 test('Taipei date and null vs zero',()=>{assert.equal(todayTW(now),'2026-12-08');assert.equal(dailyMin(d.events[0]),null);assert.equal(feeText(d.events[0]),'登入後查看');let e=d.events.find(e=>e.id==='newactive-yilan-library-2027');assert.equal(dailyMin(e),0)});
@@ -17,4 +17,13 @@ test('network and cache share structural validation',async()=>{
  assert.throws(()=>validateSnapshot({...d,events:[{...d.events[0],sessions:[{...d.events[0].sessions[0],date:'2027-02-30'}]}]}));
  assert.equal(await loadSnapshot('/test',async()=>({ok:true,json:async()=>d})),d);
  await assert.rejects(loadSnapshot('/test',async()=>({ok:true,json:async()=>({})})));
+});
+
+test('reused Taipei formatters preserve midnight, year boundary and weekday semantics',()=>{
+ const cases=['2026-12-31T15:59:59Z','2026-12-31T16:00:00Z','2027-01-01T16:00:00Z','2028-02-29T12:00:00+08:00'];
+ for(const iso of [...cases,...cases.toReversed()]){
+  const now=new Date(iso),expected=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  assert.equal(todayTW(now),expected);assert.equal(weekday(expected),new Intl.DateTimeFormat('zh-TW',{weekday:'short',timeZone:'Asia/Taipei'}).format(new Date(expected+'T12:00:00+08:00')));
+ }
+ assert.equal(addDays('2026-12-31',1),'2027-01-01');assert.equal(addDays('2028-02-28',1),'2028-02-29');
 });
