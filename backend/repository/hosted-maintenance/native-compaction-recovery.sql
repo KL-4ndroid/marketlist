@@ -46,7 +46,7 @@ begin
  select coalesce(jsonb_object_agg(k,jsonb_build_object('events',coalesce(c.events,0),'sessionDates',coalesce(c.sessions,0))),'{}'::jsonb) into regions
  from (select jsonb_object_keys(doc#>'{labels,regions}') k union select e#>>'{location,region}' from jsonb_array_elements(ev) e) ks
  left join (select e#>>'{location,region}' k,count(*) events,sum(jsonb_array_length(e->'sessions')) sessions from jsonb_array_elements(ev) e group by 1) c using(k);
- proposal:=doc||jsonb_build_object('events',ev,'coverage',(doc->'coverage')||jsonb_build_object('type','rolling_public_snapshot','eventCount',n,'sessionDateCount',s,'regions',regions,'notes','僅顯示尚未結束、未取消且符合招募期限規則的場次。非全台完整清冊，場次拆列不代表允許單日報名；名額以主辦為準。'));
+ proposal:=doc||jsonb_build_object('events',ev,'coverage',(doc->'coverage')||jsonb_build_object('type','rolling_public_snapshot','eventCount',n,'sessionDateCount',s,'regions',regions,'notes','顯示尚未結束、未取消的場次；報名過期或期限未確認仍可瀏覽。非全台完整清冊，場次拆列不代表允許單日報名；名額以主辦為準。'));
  h:=encode(extensions.digest(convert_to(market_private.canonical_market_json(proposal),'UTF8'),'sha256'),'hex');
  changed:=ev is distinct from doc->'events';
  out_doc:=jsonb_build_object('version',v::text,'epoch',ep::text,'asOfDate',doc->>'asOfDate','changed',changed,'activeEvents',n,'activeSessions',s,'proposalHash',h,'applied',false);
