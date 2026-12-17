@@ -49,7 +49,7 @@ test('v0.4 home order, date switch, first-screen controls and eligibility links'
  const recentRow=page.locator('#home-recent .home-recent-row').first();
  await expect(recentRow.locator('.home-recent-place')).not.toBeEmpty();
  await expect(recentRow.locator('.home-recent-fee')).toContainText('攤位費用：');
- await expect(recentRow.locator('.home-recent-info h3')).toHaveCSS('font-size','15px');
+ await expect(recentRow.locator('.home-recent-info h3')).toHaveCSS('font-size','18px');
  for(const link of await page.locator('.home-v04 .section-head > a').all()){
   const box=await link.boundingBox();expect(box?.height??0).toBeGreaterThanOrEqual(44);
  }
