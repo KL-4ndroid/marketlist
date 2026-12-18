@@ -5,7 +5,7 @@ const eligible=()=>!!selector&&root?.getAttribute('aria-busy')==='false'&&!!root
 const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 async function init(){
  if(!placement||!root)return;
- let cfg;try{const r=await fetch('/monetization-public.json',{credentials:'same-origin'});if(!r.ok)return;cfg=await r.json()}catch{return}
+ let cfg;try{const r=await fetch('/api/v1/advertising',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;cfg=await r.json()}catch{return}
  if(!cfg?.enabled||cfg.origin!==location.origin||!Array.isArray(cfg.partners))return;
  let section=null,partnerKey='',partnerCard=null,googleFrame=null,io=null,adObserver=null,timeout=null,requested=false,failed=false;
  const google=googleSlot(cfg,placement);
