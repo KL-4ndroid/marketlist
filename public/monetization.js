@@ -12,7 +12,8 @@ async function init(){
  function render(){
   if(!eligible()){document.getElementById('market-commercial')?.remove();return}
   if(mounted)return;
-  const partner=activePartner(cfg,placement);
+  const candidate=activePartner(cfg,placement);
+  let partner=null;try{if(candidate&&new URL(candidate.url).protocol==='https:')partner=candidate}catch{}
   // One manual Google display unit per content page; no auto-refresh or Auto Ads code.
   const google=['home','markets'].includes(placement)&&/^ca-pub-\d{16}$/.test(cfg.google?.client||'')&&/^\d{10}$/.test(cfg.google?.slot||'')?cfg.google:null;
   if(!partner&&!google)return;
