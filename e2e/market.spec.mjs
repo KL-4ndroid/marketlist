@@ -159,19 +159,19 @@ test('v0.7 calendar filter uses draft and keeps mode',async({page})=>{
  await expect(page.locator('[data-caltype="deadline"]')).toHaveAttribute('aria-pressed','true');
 });
 
-test('v0.8 private planning persists, filters, and cancellation does not delete notes',async({page})=>{
+test('v0.8 structured planning persists, filters, and cancellation preserves records',async({page})=>{
  await page.addInitScript(()=>{if(!localStorage.getItem('test:v08')){localStorage.setItem('market-days:favorites',JSON.stringify(['circle-market-20261211','missing-id']));localStorage.setItem('test:v08','1')}});
  await page.goto('/favorites');await expect(page.locator('.saved-card')).toHaveCount(2);
  const card=page.locator('.saved-card').filter({has:page.locator('a[href="/markets/circle-market-20261211"]')});
  await card.getByRole('button',{name:'編輯出攤紀錄'}).click();const dialog=page.getByRole('dialog');
  await dialog.getByLabel('我的出攤進度').selectOption('applied');
  await dialog.getByLabel('收藏分類').selectOption('priority');
- await dialog.getByLabel('私人備註（最多 500 字）').fill('確認電力 <script>');
+ await expect(dialog.locator('textarea')).toHaveCount(0);
  await dialog.getByRole('button',{name:'儲存紀錄'}).click();
- await expect(dialog).not.toBeVisible();await expect(card).toContainText('確認電力 <script>');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([['circle-market-20261211',{stage:'applied',group:'priority',note:'確認電力 <script>'}]]);expect(page.url()).not.toContain('note=');await page.reload();await expect(card).toContainText('確認電力 <script>');await expect(card.locator('.saved-stage')).toHaveText('我的進度：已報名');
+ await expect(dialog).not.toBeVisible();await expect(card).toContainText('優先考慮');expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([['circle-market-20261211',{stage:'applied',group:'priority'}]]);expect(page.url()).not.toContain('note=');await page.reload();await expect(card).toContainText('優先考慮');await expect(card.locator('.saved-stage')).toHaveText('我的進度：已報名');
  await page.locator('[data-saved-filter="applied"]').click();await expect(page.locator('.saved-card')).toHaveCount(1);
- await card.getByRole('button',{name:'編輯出攤紀錄'}).click();await dialog.getByLabel('私人備註（最多 500 字）').fill('不應保存');await dialog.getByRole('button',{name:'取消',exact:true}).click();
- await expect(card).toContainText('確認電力 <script>');
+ await card.getByRole('button',{name:'編輯出攤紀錄'}).click();await dialog.getByLabel('收藏分類').selectOption('later');await dialog.getByRole('button',{name:'取消',exact:true}).click();
+ await expect(card).toContainText('優先考慮');
  page.once('dialog',d=>d.dismiss());await card.getByRole('button',{name:/取消收藏/}).click();await expect(card).toBeVisible();
  page.once('dialog',d=>d.accept());await card.getByRole('button',{name:/取消收藏/}).click();await expect(card).toHaveCount(0);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([]);
@@ -396,16 +396,16 @@ test('phase 5 private notebook detail return preserves filters and query without
  await page.addInitScript(()=>{if(!localStorage.getItem('test:phase5')){localStorage.setItem('market-days:favorites',JSON.stringify(['circle-market-20261211','missing-id']));localStorage.setItem('market-days:planning:v1',JSON.stringify([['circle-market-20261211',{stage:'applied',group:'priority',note:'私人驗收測試備註'}]]));localStorage.setItem('test:phase5','1')}});
  await page.setViewportSize({width:320,height:850});await page.goto('/favorites');await expect(page.locator('.saved-card')).toHaveCount(2);
  await page.locator('#saved-filter').selectOption('applied');await page.locator('#saved-group').selectOption('priority');await page.locator('#saved-sort').selectOption('name');
- const search=page.getByRole('searchbox',{name:'搜尋收藏'});await search.fill('私人驗收測試備註');await search.press('Enter');
+ const search=page.getByRole('searchbox',{name:'搜尋收藏'});await search.fill('circle-market-20261211');await search.press('Enter');
  await expect(page.locator('#saved-result-count')).toBeFocused();await expect(page.locator('.saved-card')).toHaveCount(1);
  await expect(page.locator('.saved-stage')).toHaveText('我的進度：已報名');await expect(page.locator('.saved-state-label')).toHaveText('公開招募狀態');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
  await info.attach('batch02_saved_320',{body:await page.screenshot(),contentType:'image/png'});
  const link=page.locator('.saved-card h3 a');await link.click();await expect(page.locator('.detail-back')).toHaveAttribute('href','/favorites');await page.locator('.detail-back').click();
- await expect(page).toHaveURL(/\/favorites$/);await expect(search).toHaveValue('私人驗收測試備註');await expect(page.locator('#saved-filter')).toHaveValue('applied');await expect(page.locator('#saved-group')).toHaveValue('priority');await expect(page.locator('#saved-sort')).toHaveValue('name');await expect(link).toBeFocused();
+ await expect(page).toHaveURL(/\/favorites$/);await expect(search).toHaveValue('circle-market-20261211');await expect(page.locator('#saved-filter')).toHaveValue('applied');await expect(page.locator('#saved-group')).toHaveValue('priority');await expect(page.locator('#saved-sort')).toHaveValue('name');await expect(link).toBeFocused();
  expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('market:detailReturn')).savedView)).toBeNull();
  await page.getByRole('button',{name:'清除篩選'}).click();await expect(page.locator('#saved-sort')).toHaveValue('name');await expect(page.locator('#saved-result-count')).toBeFocused();await expect(page.locator('.saved-card')).toHaveCount(2);
- await expect(page.locator('.saved-card').filter({hasText:'私人驗收測試備註'})).toHaveCount(1);
+ await expect(page.locator('.saved-card').filter({hasText:'私人驗收測試備註'})).toHaveCount(0);
 });
 
 test('batch02 B02-03 measure month and week calendar targets at four narrow widths',async({page},info)=>{
@@ -449,13 +449,15 @@ test('batch02 supplemental calendar typography, accessible dates and reduced mot
  await page.keyboard.press('Tab');await expect(page.locator('#cal-date-picker')).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(list).toBeFocused();
  await info.attach('batch02_calendar_typography_reduced_motion',{body:await page.screenshot(),contentType:'image/png'});
 });
-test('batch02 supplemental private note 500 character boundary',async({page})=>{
- await page.addInitScript(()=>localStorage.setItem('market-days:favorites',JSON.stringify(['circle-market-20261211'])));
- await page.goto('/favorites');await page.getByRole('button',{name:'編輯出攤紀錄'}).click();
- const note=page.getByRole('textbox',{name:'私人備註（最多 500 字）'});await expect(note).toHaveAttribute('maxlength','500');
- await note.fill('字'.repeat(500));await note.press('End');await page.keyboard.insertText('超');
- await expect(note).toHaveValue('字'.repeat(500));await page.getByRole('button',{name:'儲存紀錄'}).click();
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1'))[0][1].note.length)).toBe(500);
+test('legacy note cleanup is explicit and keeps structured plans',async({page})=>{
+ await page.addInitScript(()=>{if(!localStorage.getItem('test:legacy')){localStorage.setItem('market-days:favorites',JSON.stringify(['circle-market-20261211']));localStorage.setItem('market-days:planning:v1',JSON.stringify([['circle-market-20261211',{stage:'applied',group:'priority',note:'legacy-only-private'}]]));localStorage.setItem('test:legacy','1')}});
+ await page.goto('/favorites');await expect(page.locator('.saved-card')).toHaveCount(1);await expect(page.locator('main')).not.toContainText('legacy-only-private');
+ await expect(page.getByRole('button',{name:'下載舊備註'})).toBeVisible();
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'下載舊備註'}).click()]);expect(download.suggestedFilename()).toBe('market-days-legacy-notes.json');
+ page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'移除舊備註'}).click();await expect(page.getByRole('button',{name:'移除舊備註'})).toBeVisible();
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'移除舊備註'}).click();await expect(page.getByRole('button',{name:'移除舊備註'})).toHaveCount(0);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([['circle-market-20261211',{stage:'applied',group:'priority'}]]);
+ await expect(page.locator('.saved-card')).toContainText('已報名');
 });
 
 test('batch02 R07 computed contrast sample evidence on existing surfaces',async({page},info)=>{
@@ -540,11 +542,11 @@ test('Batch 02 FINAL native confirm safely cancels automatically and respects ex
   await expect(button).toHaveAttribute('aria-pressed','true');
   // Playwright automatically dismisses an unhandled native dialog. It must not delete private data.
   await button.click();await expect(button).toHaveAttribute('aria-pressed','true');await retained();
-  let seen=0;page.once('dialog',async dialog=>{expect(dialog.type()).toBe('confirm');expect(dialog.message()).toContain('私人備註');seen++;await dialog.dismiss()});
+  let seen=0;page.once('dialog',async dialog=>{expect(dialog.type()).toBe('confirm');expect(dialog.message()).toContain('舊版備註');seen++;await dialog.dismiss()});
   await button.click();expect(seen).toBe(1);await retained();
   page.once('dialog',async dialog=>{expect(dialog.type()).toBe('confirm');seen++;await dialog.accept()});
   await button.click();expect(seen).toBe(2);await expect(button).toHaveAttribute('aria-pressed','false');
-  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([]);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1')))).toEqual([[id,{stage:'interested',group:'',note:'測試限定備註'}]]);
  }
 });
 
