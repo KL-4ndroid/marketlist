@@ -74,6 +74,28 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
     const d=await input(req);
     if(!d||Object.keys(d).some(k=>!['expectedRevision','settings'].includes(k))||typeof d.expectedRevision!=='string'||!/^(0|[1-9]\d{0,18})$/.test(d.expectedRevision)||BigInt(d.expectedRevision)>9223372036854775807n)fail(422,'設定版本不符');
     const settings=normalizeAdsSettings(d.settings);
+    // Validate every newly referenced asset, including draft materials. Existing
+    // references may be retained while the service is locked, so emergency stop
+    // and unrelated settings edits remain possible during a storage outage.
+    if(settings.banners.length){
+     const previous=await rpc('market_ads_read');
+     if(previous?.revision!==d.expectedRevision)fail(409,'stale_base');
+     const old=normalizeAdsSettings(previous.settings);
+     const known=new Set(old.banners.flatMap(b=>[b.desktop,b.mobile]).filter(Boolean));
+     const refs=[...new Set(settings.banners.flatMap(b=>[b.desktop,b.mobile]).filter(Boolean))];
+     const newlyEnabled=settings.banners.filter(b=>settings.enabled&&b.enabled&&(!old.enabled||!old.banners.some(p=>p.id===b.id&&p.enabled&&p.desktop===b.desktop&&p.mobile===b.mobile)));
+     const check=new Set([...refs.filter(id=>!known.has(id)),...newlyEnabled.flatMap(b=>[b.desktop,b.mobile]).filter(Boolean)]);
+     if(check.size){
+      if(env.MARKET_BANNER_ASSETS_READY!=='1')fail(422,'素材服務尚未開放，無法新增素材或啟用自營廣告');
+      const storage=injectedStorage||createBannerStorage({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+      // Bound concurrency to avoid allocating all images simultaneously.
+      const ids=[...check];
+      for(let i=0;i<ids.length;i+=2){
+       const found=await Promise.all(ids.slice(i,i+2).map(id=>storage.read(id)));
+       if(found.some(bytes=>!bytes))fail(422,'找不到廣告素材，請重新匯入圖片');
+      }
+     }
+    }
     const result=await rpc('market_ads_save',{expected_revision:d.expectedRevision,new_settings:settings});
     if(result?.error==='stale_base')fail(409,'stale_base');
     return send(200,adsAdminView(env,result));
