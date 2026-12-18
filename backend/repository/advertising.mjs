@@ -39,5 +39,5 @@ export function adsProjection(env,record){
 export function adsAdminView(env,record){
  if(!record||typeof record.revision!=='string'||!/^\d+$/.test(record.revision)||!isObject(record.settings))throw Error('advertising storage unavailable');
  const settings=normalizeAdsSettings(record.settings),cfg=adsProjection(env,record);
- return {revision:record.revision,settings,updatedAt:record.updatedAt||null,publicEnabled:cfg.enabled,production:env.VERCEL_ENV==='production',indexEnabled:env.MARKET_SEO_INDEX==='1',origin:env.SITE_URL||null};
+ return {revision:record.revision,settings,updatedAt:record.updatedAt||null,publicEnabled:cfg.enabled,production:env.VERCEL_ENV==='production',indexEnabled:env.MARKET_SEO_INDEX==='1',origin:env.SITE_URL||null,history:(Array.isArray(record.history)?record.history:[]).slice(0,10).map(a=>({revision:String(a.revision),changedAt:a.changed_at,enabled:a.enabled===true,googleEnabled:a.google_enabled===true,partnerCount:a.partner_count}))};
 }
