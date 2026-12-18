@@ -41,8 +41,9 @@ export function createAdvertisingPanel({request,run}){
   for(const [k,id] of Object.entries(texts))$(id).value=value(r.settings[k]);
   list.replaceChildren();for(const p of r.settings.partners||[])row(p);
   form.hidden=false;sync();
+  $('adsGoogleSafety').hidden=r.googleDeliveryBlocked!==true;
   const history=$('adsHistory');history.replaceChildren();for(const a of r.history||[]){const at=Date.parse(a.changedAt);history.append(el('p','版本 '+a.revision+' · '+(Number.isFinite(at)?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(at)):'時間未提供')+' · 全站 '+(a.enabled?'啟用':'停用')+' · AdSense '+(a.googleEnabled?'啟用':'停用')+' · 合作 '+a.partnerCount+' 筆'))}if(!history.children.length)history.append(el('p','尚無修改紀錄。'));
-  announce('設定版本 '+r.revision+' · '+(r.production?'正式環境':'非正式環境')+' · '+(r.indexEnabled?'索引已開放':'索引尚未開放')+' · '+(r.publicEnabled?'投放總開關條件已滿足，實際曝光仍依平台及版位':'公開廣告停用')+(r.updatedAt?' · 更新 '+r.updatedAt:''));
+  announce('設定版本 '+r.revision+' · '+(r.production?'正式環境':'非正式環境')+' · '+(r.indexEnabled?'索引已開放':'索引尚未開放')+' · '+(r.publicEnabled?'合作連結投放總開關條件已滿足，Google 投放仍受安全鎖限制':'公開廣告停用')+(r.updatedAt?' · 更新 '+r.updatedAt:''));
  }
  function clear(){
   serial++;record=null;dirty=false;form.reset();$('adsHistory').replaceChildren();$('adsHistory').append(el('p','尚未讀取。'));list.replaceChildren();form.hidden=true;fields.disabled=false;$('adsLoad').disabled=false;$('adsSave').disabled=false;$('adsDisable').disabled=false;announce('尚未讀取廣告設定。');
