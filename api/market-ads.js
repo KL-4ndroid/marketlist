@@ -1,0 +1,68 @@
+import {createRemoteRpc} from '../backend/repository/remote-intake.mjs';
+import {normalizeAdsSettings,adsAdminView,adsProjection} from '../backend/repository/advertising.mjs';
+import {adsTxt,disabledConfig} from '../public/monetization-config.js';
+import {timingSafeEqual} from 'node:crypto';
+const disabled=()=>({...disabledConfig(),privacy:null});
+const tokenMatches=(req,env)=>{
+ const t=env.INTAKE_ADMIN_TOKEN;
+ if(typeof t!=='string'||t.length<32||t===env.INTAKE_TOKEN)return false;
+ const a=Buffer.from(req.headers?.authorization||''),b=Buffer.from('Bearer '+t);
+ return a.length===b.length&&timingSafeEqual(a,b);
+};
+const originOK=(req,env)=>{
+ try{const u=new URL(env.SITE_URL);return u.protocol==='https:'&&u.origin===env.SITE_URL&&req.headers?.host===u.host}catch{return false}
+};
+const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
+async function input(req){
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))fail(415,'需要 application/json');
+ const max=32768;
+ if(Number(req.headers?.['content-length'])>max)fail(413,'設定過大');
+ let raw;
+ if(req.body!==undefined)raw=typeof req.body==='string'?req.body:Buffer.isBuffer(req.body)?req.body.toString('utf8'):JSON.stringify(req.body);
+ else{const parts=[];let bytes=0;for await(const c of req){const b=Buffer.from(c);bytes+=b.length;if(bytes>max)fail(413,'設定過大');parts.push(b)}raw=Buffer.concat(parts).toString('utf8')}
+ if(Buffer.byteLength(raw)>max)fail(413,'設定過大');
+ try{return JSON.parse(raw)}catch{fail(400,'JSON 格式錯誤')}
+}
+export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected}={}){
+ return async(req,res)=>{
+  const send=(status,body,type='application/json; charset=utf-8',extra={})=>{
+   res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow',...extra});
+   res.end(req.method==='HEAD'?undefined:type.startsWith('application/json')?JSON.stringify(body):body)
+  };
+  let route;
+  try{
+   if(typeof req.url!=='string'||req.url.length>4096)return send(414,{error:'request_uri_too_long'});
+   const u=new URL(req.url,'https://market.invalid');route=u.searchParams.get('_adsRoute');
+   if(!['admin','public','txt'].includes(route))return send(404,{error:'not_found'});
+   const admin=route==='admin';
+   if(!(admin?['GET','POST']:['GET','HEAD']).includes(req.method))return send(405,{error:'method_not_allowed'},'application/json; charset=utf-8',{Allow:admin?'GET, POST':'GET, HEAD'});
+   if(admin&&!tokenMatches(req,env))return send(401,{error:'unauthorized'});
+   if(admin&&req.method==='POST'&&(req.headers?.['sec-fetch-site']==='cross-site'||(req.headers?.origin&&req.headers.origin!=='https://'+req.headers.host)))return send(403,{error:'origin_refused'});
+   if(env.MARKET_DATA_BACKEND!=='supabase'){
+    if(admin)return send(503,{error:'廣告資料庫尚未啟用'});
+    return route==='txt'?send(404,'Not configured','text/plain; charset=utf-8'):send(200,disabled());
+   }
+   if(!admin&&(env.VERCEL_ENV!=='production'||!originOK(req,env)))return route==='txt'?send(404,'Not configured','text/plain; charset=utf-8'):send(200,disabled());
+   const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+   if(admin&&req.method==='POST'){
+    const d=await input(req);
+    if(!d||Object.keys(d).some(k=>!['expectedRevision','settings'].includes(k))||typeof d.expectedRevision!=='string'||!/^(0|[1-9]\d{0,18})$/.test(d.expectedRevision)||BigInt(d.expectedRevision)>9223372036854775807n)fail(422,'設定版本不符');
+    const settings=normalizeAdsSettings(d.settings);
+    const result=await rpc('market_ads_save',{expected_revision:d.expectedRevision,new_settings:settings});
+    if(result?.error==='stale_base')fail(409,'stale_base');
+    return send(200,adsAdminView(env,result));
+   }
+   const record=await rpc('market_ads_read');
+   if(admin)return send(200,adsAdminView(env,record));
+   const cfg=adsProjection(env,record);
+   if(route==='txt'){const value=adsTxt(cfg);return value?send(200,value,'text/plain; charset=utf-8'):send(404,'Not configured','text/plain; charset=utf-8')}
+   return send(200,cfg);
+  }catch(e){
+   if(res.headersSent)return res.end();
+   if(route==='admin')return send(e.status||503,{error:e.status===409?'stale_base':e.status===422||e.status===400||e.status===413||e.status===415?e.message:'廣告設定服務暫時不可用'});
+   if(route==='txt')return send(503,'Temporarily unavailable','text/plain; charset=utf-8',{'Retry-After':'60'});
+   return send(200,disabled());
+  }
+ };
+}
+export default createAdsHandler();
