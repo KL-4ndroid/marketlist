@@ -5,6 +5,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/v1/admin/advertising/assets",
+      "destination": "/api/market-ads?_adsRoute=asset"
+    },
+    {
       "source": "/api/v1/advertising/image/:asset",
       "destination": "/api/market-ads?_adsRoute=image&_asset=:asset"
     },
