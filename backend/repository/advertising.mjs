@@ -33,11 +33,13 @@ export function adsEnvironment(env,s){
 export function adsProjection(env,record){
  try{
   const s=normalizeAdsSettings(record.settings),cfg=publicConfig(adsEnvironment(env,s));
-  return {...cfg,privacy:privacyContact(adsEnvironment(env,s))};
+  // An operator assertion is not a technical privacy boundary. Do not deliver executable
+  // advertising configuration on the same origin as private planning storage until reviewed.
+  return {...cfg,google:null,privacy:s.privacyReady?privacyContact(adsEnvironment(env,s)):null};
  }catch{return {...disabledConfig(),privacy:null}}
 }
 export function adsAdminView(env,record){
  if(!record||typeof record.revision!=='string'||!/^\d+$/.test(record.revision)||!isObject(record.settings))throw Error('advertising storage unavailable');
  const settings=normalizeAdsSettings(record.settings),cfg=adsProjection(env,record);
- return {revision:record.revision,settings,updatedAt:record.updatedAt||null,publicEnabled:cfg.enabled,production:env.VERCEL_ENV==='production',indexEnabled:env.MARKET_SEO_INDEX==='1',origin:env.SITE_URL||null,history:(Array.isArray(record.history)?record.history:[]).slice(0,10).map(a=>({revision:String(a.revision),changedAt:a.changed_at,enabled:a.enabled===true,googleEnabled:a.google_enabled===true,partnerCount:a.partner_count}))};
+ return {revision:record.revision,settings,updatedAt:record.updatedAt||null,publicEnabled:cfg.enabled,googleDeliveryBlocked:true,production:env.VERCEL_ENV==='production',indexEnabled:env.MARKET_SEO_INDEX==='1',origin:env.SITE_URL||null,history:(Array.isArray(record.history)?record.history:[]).slice(0,10).map(a=>({revision:String(a.revision),changedAt:a.changed_at,enabled:a.enabled===true,googleEnabled:a.google_enabled===true,partnerCount:a.partner_count}))};
 }
