@@ -3,7 +3,8 @@ import {createRemoteRpc} from '../backend/repository/remote-intake.mjs';
 import {normalizeAdsSettings,adsAdminView,adsProjection} from '../backend/repository/advertising.mjs';
 import {adsTxt,disabledConfig} from '../public/monetization-config.js';
 import {timingSafeEqual} from 'node:crypto';
-import {createBannerStorage,validAsset} from '../backend/repository/banner-storage.mjs';
+import {canonicalImage,importImage} from '../backend/repository/banner-image.mjs';
+import {createBannerStorage,validAsset,MAX_ASSET} from '../backend/repository/banner-storage.mjs';
 const escapeHtml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const privacyTemplate=()=>readFile(new URL('../public/privacy/index.html',import.meta.url),'utf8');
 const disabled=()=>({...disabledConfig(),banners:[],privacy:null});
@@ -17,9 +18,8 @@ const originOK=(req,env)=>{
  try{const u=new URL(env.SITE_URL);return u.protocol==='https:'&&u.origin===env.SITE_URL&&req.headers?.host===u.host}catch{return false}
 };
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
-async function input(req){
+async function input(req,max=32768){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))fail(415,'需要 application/json');
- const max=32768;
  if(Number(req.headers?.['content-length'])>max)fail(413,'設定過大');
  let raw;
  if(req.body!==undefined)raw=typeof req.body==='string'?req.body:Buffer.isBuffer(req.body)?req.body.toString('utf8'):JSON.stringify(req.body);
@@ -27,7 +27,7 @@ async function input(req){
  if(Buffer.byteLength(raw)>max)fail(413,'設定過大');
  try{return JSON.parse(raw)}catch{fail(400,'JSON 格式錯誤')}
 }
-export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,storage:injectedStorage,template=privacyTemplate}={}){
+export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,storage:injectedStorage,convert=canonicalImage,download=importImage,template=privacyTemplate}={}){
  return async(req,res)=>{
   const send=(status,body,type='application/json; charset=utf-8',extra={})=>{
    res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow',...extra});
@@ -39,8 +39,8 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
    const u=new URL(req.url,'https://market.invalid');route=u.searchParams.get('_adsRoute');
    const directImage=u.pathname.match(/^\/api\/v1\/advertising\/image\/([a-f0-9]{64}\.webp)$/);
    if(directImage)route='image';
-   if(!['admin','public','txt','privacy','image'].includes(route))return send(404,{error:'not_found'});
-   const admin=route==='admin';
+   if(!['admin','public','txt','privacy','image','asset'].includes(route))return send(404,{error:'not_found'});
+   const admin=route==='admin'||route==='asset';
    const imageId=directImage?.[1]||u.searchParams.get('_asset');
    if(route==='image'&&!validAsset(imageId))return send(404,'Not found','text/plain; charset=utf-8');
    const privacy=async contact=>send(200,(await template()).replace('<!--PUBLIC_PRIVACY_CONTACT-->',contact?'<p>營運者：'+escapeHtml(contact.name)+'；隱私聯絡：<a href="mailto:'+escapeHtml(contact.email)+'">'+escapeHtml(contact.email)+'</a></p>':'<p>公開聯絡資料目前未提供。</p>'),'text/html; charset=utf-8');
@@ -53,6 +53,22 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
     return route==='privacy'?await privacy(null):route==='txt'?send(404,'Not configured','text/plain; charset=utf-8'):send(200,disabled());
    }
    if(!admin&&(env.VERCEL_ENV!=='production'||!originOK(req,env)))return route==='privacy'?await privacy(null):route==='txt'?send(404,'Not configured','text/plain; charset=utf-8'):send(200,disabled());
+   if(route==='asset'){
+    if(env.MARKET_BANNER_ASSETS_READY!=='1')return send(503,{error:'素材服務尚未開放'});
+    const storage=injectedStorage||createBannerStorage({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+    if(req.method==='GET'){
+     if(!validAsset(imageId))return send(404,{error:'not_found'});
+     const bytes=await storage.read(imageId);return bytes?send(200,{id:imageId,base64:bytes.toString('base64')}):send(404,{error:'not_found'});
+    }
+    const d=await input(req,Math.ceil(MAX_ASSET/3)*4+1024);
+    if(!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).some(k=>!['url','base64'].includes(k))||Object.keys(d).length!==1)fail(422,'請選擇一種圖片來源');
+    let bytes;
+    if(typeof d.url==='string')bytes=await download(d.url);
+    else if(typeof d.base64==='string'&&d.base64.length<=Math.ceil(MAX_ASSET/3)*4&&/^[A-Za-z0-9+/]+={0,2}$/.test(d.base64)){bytes=Buffer.from(d.base64,'base64');if(bytes.toString('base64')!==d.base64)fail(422,'圖片編碼格式錯誤')}
+    else fail(422,'圖片格式錯誤');
+    const canonical=await convert(bytes);const id=await storage.putCanonical(canonical);
+    return send(201,{id,base64:canonical.toString('base64')});
+   }
    const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
    if(admin&&req.method==='POST'){
     const d=await input(req);
@@ -76,7 +92,7 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
    return send(200,cfg);
   }catch(e){
    if(res.headersSent)return res.end();
-   if(route==='admin')return send(e.status||503,{error:e.status===409?'stale_base':e.status===422||e.status===400||e.status===413||e.status===415?e.message:'廣告設定服務暫時不可用'});
+   if(route==='admin'||route==='asset')return send(e.status||503,{error:e.status===409?'stale_base':e.status===422||e.status===400||e.status===413||e.status===415?e.message:'廣告設定服務暫時不可用'});
    if(route==='privacy')return send(503,'隱私資訊暫時無法讀取，請稍後重試。','text/plain; charset=utf-8',{'Retry-After':'60'});
    if(route==='image')return send(503,'Temporarily unavailable','text/plain; charset=utf-8',{'Retry-After':'60'});
    if(route==='txt')return send(503,'Temporarily unavailable','text/plain; charset=utf-8',{'Retry-After':'60'});
