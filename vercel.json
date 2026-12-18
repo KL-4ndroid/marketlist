@@ -5,6 +5,18 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/v1/admin/advertising",
+      "destination": "/api/market-ads?_adsRoute=admin"
+    },
+    {
+      "source": "/api/v1/advertising",
+      "destination": "/api/market-ads?_adsRoute=public"
+    },
+    {
+      "source": "/ads.txt",
+      "destination": "/api/market-ads?_adsRoute=txt"
+    },
+    {
       "source": "/api/v1/admin/versions/:id",
       "destination": "/api/market-intake?_marketRoute=/admin/versions/:id"
     },
