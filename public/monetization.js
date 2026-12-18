@@ -1,3 +1,4 @@
+import {selectBanner,bannerAssetPath} from './banner-config.js';
 import {routePlacement,activePartner,googleSlot} from './monetization-config.js';
 const root=document.querySelector('main'),placement=routePlacement(location.pathname);
 const selector={home:'.home-v04',markets:'.market-results .listing-card',detail:'.detail-cover',calendar:'.cal-entry'}[placement];
@@ -9,6 +10,23 @@ async function init(){
  if(!cfg?.enabled||cfg.origin!==location.origin||!Array.isArray(cfg.partners))return;
  let section=null,partnerKey='',partnerCard=null,googleFrame=null,io=null,adObserver=null,timeout=null,requested=false,failed=false;
  const google=googleSlot(cfg,placement);
+ let banner=null,bannerKey='',failedBanner='';
+ function dropBanner(){banner?.remove();banner=null;bannerKey=''}
+ function syncBanner(){
+  const b=selectBanner(cfg.banners,placement),key=b?JSON.stringify(b):'';
+  let anchor=placement==='home'?(root.querySelector('#home-urgent')||root.querySelector('#home-regions')):placement==='markets'?root.querySelectorAll('.market-results .listing-card')[5]:placement==='detail'?root.querySelector('.detail-v06'):null;
+  if(!b||!anchor||key===failedBanner){dropBanner();return false}
+  if(banner?.isConnected&&bannerKey===key&&anchor.nextElementSibling===banner)return true;
+  dropBanner();
+  const box=node('aside');box.className='market-direct-banner';box.setAttribute('aria-label','廣告 · '+b.brand);box.dataset.placement=b.placements.find(p=>p==={home:'HOME-D01',markets:'LIST-D01',detail:'DETAIL-D01'}[placement]);
+  box.append(node('small','廣告 · '+b.brand));
+  const picture=node('picture');
+  if(b.mobile){const source=node('source');source.media='(max-width: 599px)';source.srcset=bannerAssetPath(b.mobile);picture.append(source)}
+  const img=node('img');img.alt=b.alt;img.src=bannerAssetPath(b.desktop);img.loading='lazy';img.decoding='async';img.width=1200;img.height=300;
+  img.addEventListener('error',()=>{failedBanner=key;dropBanner();render()},{once:true});picture.append(img);
+  if(b.url){const a=node('a');a.href=b.url;a.target='_blank';a.rel='sponsored noopener noreferrer';a.append(picture);box.append(a)}else box.append(picture);
+  banner=box;bannerKey=key;anchor.after(box);return true;
+ }
  function tidy(){
   if(section&&!section.children.length){section.remove();section=null}
  }
@@ -19,7 +37,7 @@ async function init(){
  function dropGoogle(){
   stopPending();googleFrame?.remove();googleFrame=null;tidy();
  }
- function failGoogle(){failed=true;dropGoogle()}
+ function failGoogle(){failed=true;dropGoogle();render()}
  function getSection(){
   if(!section){section=node('section');section.id='market-commercial';section.className='market-commercial';section.setAttribute('aria-label','廣告與商業合作');root.after(section)}
   return section;
@@ -62,9 +80,14 @@ async function init(){
  }
  function render(){
   if(!eligible()){
-   dropGoogle();partnerCard?.remove();partnerCard=null;partnerKey='';tidy();return;
+   dropBanner();dropGoogle();partnerCard?.remove();partnerCard=null;partnerKey='';tidy();return;
   }
-  syncPartner();mountGoogle();tidy();
+  const direct=syncBanner();
+  // Detail has a single commercial slot; home/list have at most two.
+  if(direct&&placement==='detail'){dropGoogle();partnerCard?.remove();partnerCard=null;partnerKey=''}
+  else if(google&&!failed){partnerCard?.remove();partnerCard=null;partnerKey='';mountGoogle()}
+  else syncPartner();
+  tidy();
  }
  const observer=new MutationObserver(render);
  observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-busy']});
