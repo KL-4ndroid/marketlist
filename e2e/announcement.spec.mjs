@@ -67,11 +67,15 @@ test('announcement task spans home, filtered directory, detail, calendar and sav
     localStorage.setItem('market-days:planning:v1', JSON.stringify([[id, { stage: 'reserved', group: 'priority', note: '測試私人備註' }]]));
   }, { id });
   await page.goto('/favorites');
-  await expect(page.locator('.saved-card')).toContainText('測試私人備註');
+  await expect(page.locator('.saved-card')).toContainText('預留日期／準備報名');
+  await expect(page.locator('main')).not.toContainText('測試私人備註');
+  await expect(page.getByRole('button', { name: '下載舊備註' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '移除舊備註' })).toBeVisible();
   const edit = page.getByRole('button', { name: '編輯出攤紀錄' });
   await edit.click();
   const dialog = page.getByRole('dialog', { name: '編輯出攤紀錄' });
   await expect(dialog.getByLabel('我的出攤進度')).toHaveValue('planning');
+  await expect(dialog.locator('textarea')).toHaveCount(0);
   await dialog.getByRole('button', { name: '儲存紀錄' }).click();
   await expect(edit).toBeFocused();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('market-days:planning:v1')));
