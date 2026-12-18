@@ -1,3 +1,4 @@
+import {createBannerEditor} from './banner-editor.js';
 // Advertising form uses the existing memory-only administrator request and session.
 export function createAdvertisingPanel({request,run}){
  const $=id=>document.getElementById(id);
@@ -6,6 +7,7 @@ export function createAdvertisingPanel({request,run}){
  const texts={googleClient:'adsClient',homeSlot:'adsHomeSlot',marketsSlot:'adsMarketsSlot',operator:'adsOperator',contact:'adsContact'};
  const api='/api/v1/admin/advertising';
  let record=null,serial=0,dirty=false;
+ const banners=createBannerEditor({request,run,onDirty:()=>{dirty=true}});
  const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x};
  const announce=s=>{$('adsStatus').textContent=s};
  const value=(s)=>typeof s==='string'?s:'';
@@ -40,18 +42,20 @@ export function createAdvertisingPanel({request,run}){
   for(const [k,id] of Object.entries(toggles))$(id).checked=r.settings[k]===true;
   for(const [k,id] of Object.entries(texts))$(id).value=value(r.settings[k]);
   list.replaceChildren();for(const p of r.settings.partners||[])row(p);
+  banners.paint(r.settings.banners,r.bannerAssetsReady);
   form.hidden=false;sync();
   $('adsGoogleSafety').hidden=r.googleDeliveryBlocked!==true;
   const history=$('adsHistory');history.replaceChildren();for(const a of r.history||[]){const at=Date.parse(a.changedAt);history.append(el('p','版本 '+a.revision+' · '+(Number.isFinite(at)?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(at)):'時間未提供')+' · 全站 '+(a.enabled?'啟用':'停用')+' · AdSense '+(a.googleEnabled?'啟用':'停用')+' · 合作 '+a.partnerCount+' 筆'))}if(!history.children.length)history.append(el('p','尚無修改紀錄。'));
   announce('設定版本 '+r.revision+' · '+(r.production?'正式環境':'非正式環境')+' · '+(r.indexEnabled?'索引已開放':'索引尚未開放')+' · '+(r.publicEnabled?'合作連結投放總開關條件已滿足，Google 投放仍受安全鎖限制':'公開廣告停用')+(r.updatedAt?' · 更新 '+r.updatedAt:''));
  }
  function clear(){
-  serial++;record=null;dirty=false;form.reset();$('adsHistory').replaceChildren();$('adsHistory').append(el('p','尚未讀取。'));list.replaceChildren();form.hidden=true;fields.disabled=false;$('adsLoad').disabled=false;$('adsSave').disabled=false;$('adsDisable').disabled=false;announce('尚未讀取廣告設定。');
+  serial++;record=null;dirty=false;banners.clear();form.reset();$('adsHistory').replaceChildren();$('adsHistory').append(el('p','尚未讀取。'));list.replaceChildren();form.hidden=true;fields.disabled=false;$('adsLoad').disabled=false;$('adsSave').disabled=false;$('adsDisable').disabled=false;announce('尚未讀取廣告設定。');
  }
  function collect(){
   const d={};for(const [k,id] of Object.entries(toggles))d[k]=$(id).checked;
   for(const [k,id] of Object.entries(texts))d[k]=$(id).value.trim();
   d.partners=[...list.children].map(box=>{const p={};for(const input of box.querySelectorAll('[data-field]')){const k=input.dataset.field;if(k==='from'&&!input.value)continue;p[k]=input.type==='checkbox'?input.checked:input.value.trim()}return p});
+  d.banners=banners.collect();
   return d;
  }
  async function perform(action){
@@ -64,7 +68,7 @@ export function createAdvertisingPanel({request,run}){
  $('adsAdd').addEventListener('click',()=>{if(list.children.length>=12)return;dirty=true;row().querySelector('[data-field="provider"]').focus()});
  form.addEventListener('input',()=>{dirty=true});
  form.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
-  if(!record)return;const settings=collect();
+  if(!record)return;let settings;try{settings=collect()}catch(e){announce(e.message);return}
   if(!confirm(settings.enabled?'確認儲存並允許符合條件的廣告投放？':'確認儲存廣告設定（總開關關閉）？'))return;
   await perform(()=>request(api,{method:'POST',body:{expectedRevision:record.revision,settings}}));
  })});
