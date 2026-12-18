@@ -6,7 +6,7 @@ export function publicConfig(env,{fixture=false}={}){
  const client=/^ca-pub-\d{16}$/.test(env.MARKET_ADS_GOOGLE_CLIENT||'')?env.MARKET_ADS_GOOGLE_CLIENT:null;
  const approved=env.MARKET_ADS_GOOGLE_READY==='1'&&env.MARKET_ADS_CMP_READY==='1';
  const slot=/^\d{10}$/.test(env.MARKET_ADS_GOOGLE_SLOT||'')?env.MARKET_ADS_GOOGLE_SLOT:null;
- const enabled=env.MARKET_ADS_ENABLED==='1';
+ const enabled=env.MARKET_ADS_ENABLED==='1'&&env.MARKET_ADS_PRIVACY_READY==='1';
  const partners=[];
  if(enabled){
   let rows;try{rows=JSON.parse(env.MARKET_ADS_PARTNERS||'[]')}catch{rows=[]}
@@ -15,7 +15,7 @@ export function publicConfig(env,{fixture=false}={}){
    let u;try{u=new URL(row.url);if(u.protocol!=='https:'||u.username||u.password)continue}catch{continue}
    if(row.provider==='shopee'&&!/(^|\.)shopee\.tw$/.test(u.hostname))continue;
    // iChannels and sponsor URLs can be merchant-specific; operator must verify the exact destination.
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(row.until||'')||Number.isNaN(Date.parse(row.until+'T23:59:59+08:00')))continue;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(row.until||'')||Number.isNaN(Date.parse(row.until+'T00:00:00Z'))||new Date(row.until+'T00:00:00Z').toISOString().slice(0,10)!==row.until)continue;
    if(!['home','markets','detail','calendar'].includes(row.placement))continue;
    partners.push({provider:row.provider,title:row.title.trim(),url:u.href,until:row.until,placement:row.placement});
   }
