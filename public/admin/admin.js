@@ -1,4 +1,5 @@
 import {operationHealth} from './operation-health.js';
+import {createAdvertisingPanel} from './advertising.js';
 const $=id=>document.getElementById(id);
 const receiptLabel=r=>r.state==='rejected'&&r.summary?.outcome==='no_change'?'無異動（正常結束）':labels[r.state]||r.state;
 const labels={pending_review:'待審核',stale:'基準已變更',published:'已發布',rejected:'已拒絕',expired:'已過期'};
@@ -37,7 +38,7 @@ function logout(note='已離開管理中心'){
  $('workspace').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('token').value='';$('file').value='';$('controlReason').value='';
  for(const id of ['metrics','receipts','version','history','controlHistory'])$(id).replaceChildren();
  for(const id of ['publication','autoStatus','operationStatus','healthStatus','lastSuccess','retention','retired','receiptResult'])set(id,'');
- clearReview();clearComparison();clearCleanup();clearBootstrap();message(note);$('token').focus();
+ advertisingPanel.clear();clearReview();clearComparison();clearCleanup();clearBootstrap();message(note);$('token').focus();
 }
 async function request(path,{method='GET',body}={}){
  const session=controller,headers={Authorization:'Bearer '+token,Accept:'application/json'};
@@ -121,6 +122,7 @@ async function review(r){
 }
 function reason(id){const v=$(id).value.trim();if(!v||v.length>500)throw Error('請填寫 1–500 字理由');return v}
 function download(doc,filename){const url=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));const a=node('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+const advertisingPanel=createAdvertisingPanel({request,run});
 $('loginForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{token=$('token').value.trim();try{await refresh()}catch(e){token='';$('token').value='';throw e}$('token').value='';$('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;message('管理權限驗證成功')})});
 $('logout').addEventListener('click',()=>logout());
 $('refresh').addEventListener('click',()=>run(async()=>{await refresh();message('已重新整理')}));
