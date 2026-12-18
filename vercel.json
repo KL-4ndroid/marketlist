@@ -5,6 +5,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/privacy",
+      "destination": "/api/market-ads?_adsRoute=privacy"
+    },
+    {
       "source": "/api/v1/admin/advertising",
       "destination": "/api/market-ads?_adsRoute=admin"
     },
@@ -97,6 +101,9 @@
   "functions": {
     "api/market-seo.js": {
       "includeFiles": "public/index.html"
+    },
+    "api/market-ads.js": {
+      "includeFiles": "public/privacy/index.html"
     }
   }
 }
