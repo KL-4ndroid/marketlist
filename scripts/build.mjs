@@ -1,7 +1,6 @@
 import {readFile,mkdir,cp,writeFile,rm} from 'node:fs/promises';
 import {feeText,safeURL,validateSnapshot,publicSnapshot} from '../public/data.js';
 import {pageMeta,seoOrigin,liveIndexEnabled,websiteSchema} from '../backend/public/seo.mjs';
-import {publicConfig,adsTxt,privacyContact} from '../public/monetization-config.js';
 const fixture=process.argv.includes('--fixture'),out=fixture?'dist-test':'dist';
 const source=validateSnapshot(JSON.parse(await readFile(fixture?'test/fixtures/markets-2026-12-07.json':'public/data/markets.json','utf8'))),d=fixture?source:publicSnapshot(source),template=await readFile('public/index.html','utf8');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,15 +20,6 @@ function eventBody(e){
  const apply=safeURL(e.application.url);return '<article class="panel"><h1>'+esc(e.name)+'</h1><p>'+esc(e.organizer)+' · '+esc(e.location.city)+' · '+esc(e.location.venue)+'</p><p>攤位費用：'+esc(feeText(e))+'</p><p>來源查核日期：'+esc(e.application.checkedOn)+'；資料快照非即時名額，最新狀態請向主辦方確認。</p><h2>實際營業日期</h2><ul>'+sessions+'</ul><p>分列日期不代表允許單日報名。</p><h2>來源</h2><ul>'+sources+'</ul>'+(apply?'<a class="btn" href="'+esc(apply)+'" rel="noopener noreferrer">查看官方招募資訊</a>':'')+'</article>';
 }
 await rm(out,{recursive:true,force:true});await cp('public',out,{recursive:true});
-const commercial=publicConfig(process.env,{fixture});
-await writeFile(out+'/monetization-public.json',JSON.stringify(commercial));
-const sellers=adsTxt(commercial);if(sellers)await writeFile(out+'/ads.txt',sellers);
-const contact=!fixture&&process.env.VERCEL_ENV==='production'?privacyContact(process.env):null;
-if(contact){
- const path=out+'/privacy/index.html',privacy=await readFile(path,'utf8');
- await writeFile(path,privacy.replace('<!--PUBLIC_PRIVACY_CONTACT-->','<p>營運者：'+esc(contact.name)+'；隱私聯絡：<a href="mailto:'+esc(contact.email)+'">'+esc(contact.email)+'</a></p>'));
-}
-
 if(apiPath)await rm(out+'/data/markets.json',{force:true});else await writeFile(out+'/data/markets.json',JSON.stringify(d));
 for(const route of routes){
  if(route&&!/^[a-zA-Z0-9_/-]+$/.test(route))throw Error('Unsafe route');
