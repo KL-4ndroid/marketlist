@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {publicConfig,adsTxt,routePlacement,activePartner} from '../public/monetization-config.js';
-const env={VERCEL_ENV:'production',SITE_URL:'https://marketlist-beta.vercel.app',MARKET_SEO_INDEX:'1',MARKET_ADS_ENABLED:'1',MARKET_ADS_GOOGLE_READY:'1',MARKET_ADS_CMP_READY:'1',MARKET_ADS_GOOGLE_CLIENT:'ca-pub-0000000000000001',MARKET_ADS_GOOGLE_SLOT:'0000000001',SECRET_KEY:'must-not-appear'};
+const env={VERCEL_ENV:'production',SITE_URL:'https://marketlist-beta.vercel.app',MARKET_SEO_INDEX:'1',MARKET_ADS_ENABLED:'1',MARKET_ADS_PRIVACY_READY:'1',MARKET_ADS_GOOGLE_READY:'1',MARKET_ADS_CMP_READY:'1',MARKET_ADS_GOOGLE_CLIENT:'ca-pub-0000000000000001',MARKET_ADS_GOOGLE_SLOT:'0000000001',SECRET_KEY:'must-not-appear'};
 const cfg=publicConfig(env);
 test('monetization defaults off and cannot run in Preview, fixture or SEO-locked Production',()=>{
  for(const [v,o] of [[{},{}],[{...env,VERCEL_ENV:'preview'},{}],[env,{fixture:true}],[{...env,MARKET_SEO_INDEX:'0'},{}]]){
@@ -11,7 +11,7 @@ test('monetization defaults off and cannot run in Preview, fixture or SEO-locked
 test('AdSense only accepts public IDs, approval and CMP gates; ads.txt uses publisher ID',()=>{
  assert.deepEqual(cfg.google,{client:env.MARKET_ADS_GOOGLE_CLIENT,slot:env.MARKET_ADS_GOOGLE_SLOT});
  assert.equal(adsTxt(cfg),'google.com, pub-0000000000000001, DIRECT, f08c47fec0942fa0\n');
- for(const patch of [{MARKET_ADS_GOOGLE_READY:'0'},{MARKET_ADS_CMP_READY:'0'},{MARKET_ADS_ENABLED:'0'},{MARKET_ADS_GOOGLE_SLOT:'bad'},{MARKET_ADS_GOOGLE_CLIENT:'bad'}])assert.equal(publicConfig({...env,...patch}).google,null);
+ for(const patch of [{MARKET_ADS_GOOGLE_READY:'0'},{MARKET_ADS_CMP_READY:'0'},{MARKET_ADS_ENABLED:'0'},{MARKET_ADS_PRIVACY_READY:'0'},{MARKET_ADS_GOOGLE_SLOT:'bad'},{MARKET_ADS_GOOGLE_CLIENT:'bad'}])assert.equal(publicConfig({...env,...patch}).google,null);
  assert.equal(JSON.stringify(cfg).includes(env.SECRET_KEY),false);
 });
 test('commercial routes exclude private, admin, report and unknown pages',()=>{
