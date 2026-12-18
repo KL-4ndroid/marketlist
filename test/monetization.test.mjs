@@ -9,7 +9,7 @@ test('monetization defaults off and cannot run in Preview, fixture or SEO-locked
  }
 });
 test('AdSense only accepts public IDs, approval and CMP gates; ads.txt uses publisher ID',()=>{
- assert.deepEqual(cfg.google,{client:env.MARKET_ADS_GOOGLE_CLIENT,slot:env.MARKET_ADS_GOOGLE_SLOT});
+ assert.deepEqual(cfg.google,{client:env.MARKET_ADS_GOOGLE_CLIENT,slots:{home:env.MARKET_ADS_GOOGLE_SLOT,markets:env.MARKET_ADS_GOOGLE_SLOT}});
  assert.equal(adsTxt(cfg),'google.com, pub-0000000000000001, DIRECT, f08c47fec0942fa0\n');
  for(const patch of [{MARKET_ADS_GOOGLE_READY:'0'},{MARKET_ADS_CMP_READY:'0'},{MARKET_ADS_ENABLED:'0'},{MARKET_ADS_PRIVACY_READY:'0'},{MARKET_ADS_PRIVACY_CONTACT:''},{MARKET_ADS_PRIVACY_OPERATOR:''},{MARKET_ADS_GOOGLE_SLOT:'bad'},{MARKET_ADS_GOOGLE_CLIENT:'bad'}])assert.equal(publicConfig({...env,...patch}).google,null);
  assert.equal(JSON.stringify(cfg).includes(env.SECRET_KEY),false);
