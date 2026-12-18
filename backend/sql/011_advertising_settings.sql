@@ -25,7 +25,7 @@ revoke all on market_private.advertising_audit from public,anon,authenticated,se
 grant select,insert on market_private.advertising_audit to service_role;
 create function public.market_ads_read() returns jsonb
 language sql stable security invoker set search_path=pg_catalog as $read$
- select jsonb_build_object('revision',revision::text,'settings',settings,'updatedAt',updated_at,'history',coalesce((select jsonb_agg(to_jsonb(a) order by a.revision desc) from (select revision,changed_at,enabled,google_enabled,partner_count from market_private.advertising_audit order by revision desc limit 10) a),'[]'::jsonb))
+ select jsonb_build_object('revision',revision::text,'settings',settings,'updatedAt',updated_at,'history',coalesce((select jsonb_agg(to_jsonb(a) order by a.revision desc) from (select revision::text as revision,changed_at,enabled,google_enabled,partner_count from market_private.advertising_audit order by advertising_audit.revision desc limit 10) a),'[]'::jsonb))
  from market_private.advertising_settings where singleton;
 $read$;
 create function public.market_ads_save(expected_revision bigint,new_settings jsonb) returns jsonb
@@ -42,7 +42,7 @@ begin
  if result is null then return jsonb_build_object('error','stale_base'); end if;
  insert into market_private.advertising_audit(revision,changed_at,enabled,google_enabled,partner_count)
  values((result->>'revision')::bigint,(result->>'updatedAt')::timestamptz,coalesce((new_settings->>'enabled')::boolean,false),coalesce((new_settings->>'googleEnabled')::boolean,false),jsonb_array_length(coalesce(new_settings->'partners','[]'::jsonb)));
- return public.market_ads_read();
+ return result || jsonb_build_object('history',coalesce((select jsonb_agg(to_jsonb(a) order by a.revision desc) from (select revision::text as revision,changed_at,enabled,google_enabled,partner_count from market_private.advertising_audit order by advertising_audit.revision desc limit 10) a),'[]'::jsonb));
 end $save$;
 revoke all on function public.market_ads_read() from public,anon,authenticated,service_role;
 revoke all on function public.market_ads_save(bigint,jsonb) from public,anon,authenticated,service_role;
