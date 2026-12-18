@@ -5,6 +5,30 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/v1/admin/advertising/assets",
+      "destination": "/api/market-ads?_adsRoute=asset"
+    },
+    {
+      "source": "/api/v1/advertising/image/:asset",
+      "destination": "/api/market-ads?_adsRoute=image&_asset=:asset"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/market-ads?_adsRoute=privacy"
+    },
+    {
+      "source": "/api/v1/admin/advertising",
+      "destination": "/api/market-ads?_adsRoute=admin"
+    },
+    {
+      "source": "/api/v1/advertising",
+      "destination": "/api/market-ads?_adsRoute=public"
+    },
+    {
+      "source": "/ads.txt",
+      "destination": "/api/market-ads?_adsRoute=txt"
+    },
+    {
       "source": "/api/v1/admin/versions/:id",
       "destination": "/api/market-intake?_marketRoute=/admin/versions/:id"
     },
@@ -71,7 +95,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         }
       ]
     }
@@ -85,6 +109,9 @@
   "functions": {
     "api/market-seo.js": {
       "includeFiles": "public/index.html"
+    },
+    "api/market-ads.js": {
+      "includeFiles": "public/privacy/index.html"
     }
   }
 }

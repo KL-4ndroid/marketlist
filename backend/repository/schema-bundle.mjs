@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-export const schemaFiles=['001_initial_schema.sql','002_publication.sql','003_history.sql','004_repository.sql','005_remote_intake.sql','006_admin.sql','007_compaction.sql','008_history_retention.sql','009_admin_bootstrap.sql','010_public_visibility.sql'];
+export const schemaFiles=['001_initial_schema.sql','002_publication.sql','003_history.sql','004_repository.sql','005_remote_intake.sql','006_admin.sql','007_compaction.sql','008_history_retention.sql','009_admin_bootstrap.sql','010_public_visibility.sql','011_advertising_settings.sql'];
 export async function schemaBundle(read=name=>readFile(new URL('../sql/'+name,import.meta.url),'utf8')){
  const entries=[];
  for(const name of schemaFiles){

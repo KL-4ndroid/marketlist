@@ -25,7 +25,7 @@ export function createRemoteRpc({url,secretKey,fetcher=fetch}){
  let u;try{u=new URL(url)}catch{throw Error('database configuration invalid')}
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||typeof secretKey!=='string'||!secretKey.startsWith('sb_secret_'))throw Error('database configuration invalid');
  return async(name,args={})=>{
-  if(!['market_read_bundle','market_receive','market_receipt','market_receipt_list','market_decide','market_cleanup_receipts','market_admin_status','market_admin_version','market_admin_rollback','market_admin_pause','market_bootstrap'].includes(name))throw Error('unsupported database operation');
+  if(!['market_read_bundle','market_receive','market_receipt','market_receipt_list','market_decide','market_cleanup_receipts','market_admin_status','market_admin_version','market_admin_rollback','market_admin_pause','market_bootstrap','market_ads_read','market_ads_save'].includes(name))throw Error('unsupported database operation');
   const r=await fetcher(u.origin+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:secretKey,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(15000),redirect:'error',cache:'no-store'});
   if(!r.ok)fail(503,'資料庫操作未確認成功，請查詢接收紀錄後重試');
   const data=await r.json();

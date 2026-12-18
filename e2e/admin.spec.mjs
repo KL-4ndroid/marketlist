@@ -10,7 +10,7 @@ test('management workspace login, file intake, review, controls and logout',asyn
  const receipt={id:rid,mode:'manual',state:'pending_review',receivedAt:'2026-12-08T10:00:00+08:00',summary:{counts:{added:1,changed:0},held:[]}};
  // Use a real loopback HTTP gate instead of Playwright route header inspection:
  // WebKit's intercepted request headers may omit browser-managed cookies.
- const assets={'/admin/':['admin/index.html','text/html; charset=utf-8'],'/admin/admin.js':['admin/admin.js','text/javascript; charset=utf-8'],'/admin/operation-health.js':['admin/operation-health.js','text/javascript; charset=utf-8'],'/admin/admin.css':['admin/admin.css','text/css; charset=utf-8'],'/favicon.svg':['favicon.svg','image/svg+xml']};
+ const assets={'/admin/':['admin/index.html','text/html; charset=utf-8'],'/admin/admin.js':['admin/admin.js','text/javascript; charset=utf-8'],'/admin/operation-health.js':['admin/operation-health.js','text/javascript; charset=utf-8'],'/admin/advertising.js':['admin/advertising.js','text/javascript; charset=utf-8'],'/admin/banner-editor.js':['admin/banner-editor.js','text/javascript; charset=utf-8'],'/banner-config.js':['banner-config.js','text/javascript; charset=utf-8'],'/admin/admin.css':['admin/admin.css','text/css; charset=utf-8'],'/favicon.svg':['favicon.svg','image/svg+xml']};
  const server=createServer(async(req,res)=>{
   try{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
@@ -41,7 +41,7 @@ test('management workspace login, file intake, review, controls and logout',asyn
  // Even the correct bearer must fail when the browser omits the deployment cookie.
  const denied=await page.evaluate(async key=>(await fetch('/api/v1/admin/status',{headers:{Authorization:'Bearer '+key},credentials:'omit'})).status,admin);
  expect(denied).toBe(403);
- await page.locator('#token').fill('incorrect-but-long-enough-1234567890123');await page.getByRole('button',{name:'驗證並進入管理中心'}).click();await expect(page.getByRole('status')).toContainText('管理權限驗證失敗');
+ await page.locator('#token').fill('incorrect-but-long-enough-1234567890123');await page.getByRole('button',{name:'驗證並進入管理中心'}).click();await expect(page.locator('#message')).toContainText('管理權限驗證失敗');
  await page.locator('#token').fill(admin);await page.getByRole('button',{name:'驗證並進入管理中心'}).click();
  await expect(page.locator('#workspace')).toBeVisible();await expect(page.locator('#token')).toHaveValue('');
  await expect(page.locator('#metrics')).toContainText('98');
@@ -52,10 +52,10 @@ test('management workspace login, file intake, review, controls and logout',asyn
  await expect(page.locator('#receiptResult')).toContainText('不支援的資料格式');await expect(page.locator('#uploadButton')).toBeEnabled();expect(posts).toBe(1);
  await page.locator('#file').setInputFiles({name:'candidate.json',mimeType:'application/json',buffer:candidate()});await expect(page.locator('#receiptResult')).toContainText('基本格式檢查通過');await page.locator('#uploadButton').click();
  await expect(page.locator('#reviewDetail')).toBeVisible();await expect(page.locator('#diffList')).toContainText('測試市集');await expect(page.locator('#receiptResult')).toContainText('待審核');await expect(page.locator('#reviewTitle')).toBeFocused();expect(posts).toBe(2);
- await page.locator('#reviewReason').fill('核對測試來源');page.once('dialog',d=>d.accept());await page.locator('#publish').click();await expect(page.getByRole('status')).toContainText('已發布');
+ await page.locator('#reviewReason').fill('核對測試來源');page.once('dialog',d=>d.accept());await page.locator('#publish').click();await expect(page.locator('#message')).toContainText('已發布');
  await page.locator('#controlReason').fill('暫停測試');page.once('dialog',d=>d.accept());await page.locator('#pause').click();await expect(page.locator('#autoStatus')).toContainText('已暫停');expect(paused).toBeTruthy();
  await page.locator('#compareVersion').click();await expect(page.locator('#versionComparison')).toBeVisible();
- await page.locator('#previewCleanup').click();await expect(page.locator('#cleanupResult')).toContainText('1 筆');page.once('dialog',d=>d.accept());await page.locator('#cleanup').click();await expect(page.getByRole('status')).toContainText('已清理 1 筆');expect(cleaned).toBeTruthy();
+ await page.locator('#previewCleanup').click();await expect(page.locator('#cleanupResult')).toContainText('1 筆');page.once('dialog',d=>d.accept());await page.locator('#cleanup').click();await expect(page.locator('#message')).toContainText('已清理 1 筆');expect(cleaned).toBeTruthy();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(admin);
  await page.getByRole('button',{name:'離開管理'}).click();await expect(page.locator('#workspace')).toBeHidden();await expect(page.locator('#receipts')).toBeEmpty();await expect(page.locator('#token')).toHaveValue('');
@@ -80,7 +80,7 @@ test('empty database initialization and isolated receipt inspection',async({page
  await page.locator('#file').setInputFiles({name:'candidate.json',mimeType:'application/json',buffer:candidate()});await page.locator('#uploadButton').click();
  await expect(page.locator('#bootstrapPreview')).toContainText('尚未寫入');expect(applied).toBe(0);
  await page.locator('#bootstrapReason').fill('確認測試來源');page.once('dialog',d=>d.accept());await page.locator('#bootstrapApply').click();
- await expect(page.getByRole('status')).toContainText('首次發布已確認');expect(applied).toBe(1);
+ await expect(page.locator('#message')).toContainText('首次發布已確認');expect(applied).toBe(1);
  await expect(page.locator('#bootstrapPanel')).toBeHidden();
  await expect(page.locator('#operationStatus')).toContainText('隔離 1 筆');
  await page.locator('#filter').selectOption('quarantined');await page.getByRole('button',{name:'查看審核差異'}).click();
