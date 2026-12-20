@@ -272,8 +272,14 @@ function scheduleCollectionExpiry(){
 }
 new MutationObserver(scheduleCollectionExpiry).observe(main,{childList:true,subtree:true});
 addEventListener('pageshow',ev=>{if(!ev.persisted)return;try{const ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY));if(rawSnapshot)render()}catch{}void refreshLive({force:true})});
+function loadingShell(){
+ const title=path==='/calendar'?'市集行事曆':path==='/favorites'?'我的收藏':path==='/'?'找一個適合你的市集日。':path.startsWith('/markets/')?'市集詳情':'找市集';
+ const placeholder=(height)=>'<div class="panel" style="min-height:'+height+'px;background:var(--paper,#f5f3ed)"></div>';
+ const layout=path==='/calendar'?'<div class="panel">'+Array.from({length:5},()=>'<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:4px">'+Array.from({length:7},()=>placeholder(36)).join('')+'</div>').join('')+'</div>':path.startsWith('/markets/')?placeholder(180)+placeholder(240):path==='/'?placeholder(160)+'<div class="grid">'+placeholder(100)+placeholder(100)+'</div>':'<div class="grid">'+Array.from({length:3},()=>placeholder(180)).join('')+'</div>';
+ return heading('MARKET DAYS',title,'正在取得最新公開資訊。')+((path==='/'||path==='/markets')?'<form action="/markets" method="get" role="search"><label class="field">搜尋市集<input name="q" value="'+esc(p.get('q')||'')+'" placeholder="市集名稱、地點"></label><button class="btn primary" type="submit">搜尋</button></form>':'')+'<section class="section" aria-label="資料載入"><p role="status">正在載入市集資料…</p><div aria-hidden="true">'+layout+'</div></section>';
+}
 async function init(){
- const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}if(staticRoute){render();return}main.setAttribute('aria-busy','true');main.innerHTML=heading('MARKET DAYS',path==='/calendar'?'市集行事曆':path==='/favorites'?'我的收藏':path==='/'?'找一個適合你的市集日。':'找市集','正在取得最新公開資訊。')+'<section class="section" aria-label="資料載入"><p role="status">正在載入市集資料…</p><div class="grid" aria-hidden="true">'+Array.from({length:3},()=>'<div class="panel" style="min-height:120px;background:var(--paper,#f5f3ed)"></div>').join('')+'</div></section>';
+ const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}if(staticRoute){render();return}main.setAttribute('aria-busy','true');main.innerHTML=loadingShell();
  try{
   const result=await M.loadMarketSnapshot({apiPath,requireLive:!!apiPath,allowAnnouncements:true});
   if(generation!==initGeneration)return;rawSnapshot=result.snapshot;lastLiveRead=Date.now();snapshotWarning('');
