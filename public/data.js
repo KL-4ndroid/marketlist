@@ -82,6 +82,19 @@ export function nextDeadline(e,now=new Date()){return [...new Set(e.sessions.fil
 export const soon=(e,now=new Date())=>{const d=nextDeadline(e,now);return d&&d.slice(0,10)<=addDays(todayTW(now),3)};
 export function feeText(e){let f=e.fees;if(f.visibility!=='published')return f.visibility==='login_required'?'登入後查看':'攤費未公開';let o=f.options||[];if(!o.length)return '攤費未公開';let groups=o.reduce((acc,x)=>{(acc[x.unit]??=[]).push(x);return acc},Object.create(null));return Object.entries(groups).map(([u,x])=>{let a=x.map(v=>v.amountTwd).filter(Number.isFinite);if(!a.length)return '未公開';let min=Math.min(...a),max=Math.max(...a);return (min===max?money(min):money(min)+'–'+money(max))+unit(u)}).join('；')}
 export const dailyMin=e=>{let n=(e.fees.options||[]).filter(x=>x.unit==='per_day'&&Number.isFinite(x.amountTwd)).map(x=>x.amountTwd);return e.fees.visibility==='published'&&n.length?Math.min(...n):null};
+
+/* Display counts: distinct markets, market/date pairs, and source sessions. */
+export function marketCounts(rows){
+ const markets=new Set(),days=new Map(),sessions=new Set();
+ for(const {event,sessions:matched} of rows){
+  if(!matched.length)continue;
+  markets.add(event.id);
+  if(!days.has(event.id))days.set(event.id,new Set());
+  for(const s of matched){days.get(event.id).add(s.date);sessions.add(s.id)}
+ }
+ return {markets:markets.size,operatingDays:[...days.values()].reduce((n,x)=>n+x.size,0),sessions:sessions.size};
+}
+
 export function matchesSession(e,s,p,now=new Date()){
  const from=p.get('from'),to=p.get('to'),state=p.get('status')||'all',date=publicSessionDay(e,s,now);
  if((from&&date<from)||(to&&date>to))return false;
