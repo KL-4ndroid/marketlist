@@ -95,10 +95,14 @@ export function marketCounts(rows){
  return {markets:markets.size,operatingDays:[...days.values()].reduce((n,x)=>n+x.size,0),sessions:sessions.size};
 }
 
+export function hideExpiredByDefault(p){
+ if(p.has('hideExpired'))return p.get('hideExpired')==='1';
+ return !p.has('status')&&p.get('calSaved')!=='1';
+}
 export function matchesSession(e,s,p,now=new Date()){
  const from=p.get('from'),to=p.get('to'),state=p.get('status')||'all',date=publicSessionDay(e,s,now);
  if((from&&date<from)||(to&&date>to))return false;
- if(p.get('hideExpired')==='1'&&registrationExpired(e,s,now))return false;
+ if(hideExpiredByDefault(p)&&registrationExpired(e,s,now))return false;
  if(state==='all')return true;
  if(state==='soon'){const at=deadline(e,s);return sessionState(e,s,now)==='open'&&!!at&&at.slice(0,10)<=addDays(todayTW(now),3)}
  return sessionState(e,s,now)===state;
@@ -110,7 +114,7 @@ export function filterEvents(d,p,now=new Date()){
  if(!matchesGeography(e.location,p))return false;
  for(let [key,val] of [['category',e.categories],['eligible',e.application.eligibleCategories||[]]])if(p.getAll(key).length&&!p.getAll(key).some(v=>val.includes(v)))return false;
  let state=p.get('status')||'all';if(state!=='all'&&!(state==='soon'?soon(e,now):eventState(e,now)===state))return false;
- let from=p.get('from'),to=p.get('to');if((from||to||p.get('hideExpired')==='1')&&!e.sessions.some(s=>matchesSession(e,s,p,now)))return false;
+ if(!e.sessions.some(s=>matchesSession(e,s,p,now)))return false;
  let days=p.get('days'),dayCount=new Set(e.sessions.map(s=>s.date)).size;if(days&&(days==='4+'?dayCount<4:dayCount!==Number(days)))return false;
  let f=p.get('fee');let n=dailyMin(e);if(f==='unknown'&&e.fees.visibility!=='unpublished'||f==='login'&&e.fees.visibility!=='login_required')return false;
  if(f==='free'&&n!==0)return false;
