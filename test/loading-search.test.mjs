@@ -35,3 +35,22 @@ test('loading transition waits for composition to finish',async()=>{
  await Promise.resolve();assert.equal(finished,false);
  context.loadingComposing=false;release();await pending;assert.equal(finished,true);
 });
+
+test('composition wait expires after five seconds without compositionend',async()=>{
+ const helper=source.slice(source.indexOf('async function waitLoadingComposition(){'),source.indexOf('function preserveLoadingSearch(draw)'));
+ let now=0;
+ const context={loadingComposing:true,Date:{now:()=>now},setTimeout(fn,ms){now+=ms;fn()}};
+ await vm.runInNewContext(helper+'\nwaitLoadingComposition()',context);
+ assert.equal(now,5000);assert.equal(context.loadingComposing,false);
+});
+test('loading search blur resets composition flag',()=>{
+ const start=source.indexOf("main.addEventListener('blur',ev=>{if(ev.target.matches('#loading-search");
+ assert.ok(start>=0);
+ const handler=source.slice(start,source.indexOf('\n',start));
+ let listener,capture;
+ const context={loadingComposing:true,main:{addEventListener(type,fn,c){assert.equal(type,'blur');listener=fn;capture=c}}};
+ vm.runInNewContext(handler,context);
+ assert.equal(capture,true);
+ listener({target:{matches:()=>false}});assert.equal(context.loadingComposing,true);
+ listener({target:{matches:()=>true}});assert.equal(context.loadingComposing,false);
+});
