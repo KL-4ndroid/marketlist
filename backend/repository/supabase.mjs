@@ -1,7 +1,9 @@
+import {checkDatabaseBinding} from './database-binding.mjs';
 import {validateSnapshot,validateDisplaySnapshot} from '../../public/data.js';
 import {digest} from '../intake/engine.mjs';
 // Only instantiated on the server. Never accept URL/key from an HTTP request.
-export function createSupabaseRepository({url,secretKey,fetcher=fetch,timeoutMs=8000,allowAnnouncements=false}={}){
+export function createSupabaseRepository({environment,url,secretKey,fetcher=fetch,timeoutMs=8000,allowAnnouncements=false}={}){
+ if(!checkDatabaseBinding({VERCEL_ENV:environment,SUPABASE_URL:url,SUPABASE_SECRET_KEY:secretKey}).ok)throw Error('database binding invalid');
  let u;try{u=new URL(url)}catch{throw Error('Supabase configuration missing')}
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||typeof secretKey!=='string'||!secretKey.startsWith('sb_secret_'))throw Error('Supabase server configuration invalid');
  return {async read(){

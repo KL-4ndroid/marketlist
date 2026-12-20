@@ -147,7 +147,7 @@ test('both headers expose 409 and 503 safely; retained review rejects a differen
     assert.equal(calls.length, 7);
     assert.ok(calls.every(call => call.url.endsWith('/market_read_bundle')));
   });
-  for (const environment of [{ VERCEL_ENV: 'production' }, { MARKET_ANNOUNCEMENT_PREFLIGHT: '0' }]) {
+  for (const environment of [{ VERCEL_ENV: 'production', SUPABASE_URL: 'https://fvdufmvoaiypgaxnuixz.supabase.co' }, { MARKET_ANNOUNCEMENT_PREFLIGHT: '0' }]) {
     await withServer(async ({ call, calls }) => {
       for (const mode of modes) assert.deepEqual(await call(mode), { status: 503, data: { error: 'announcement_preview_disabled' } });
       assert.deepEqual(calls, []);

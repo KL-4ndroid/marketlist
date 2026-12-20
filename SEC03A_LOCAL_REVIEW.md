@@ -1,0 +1,6 @@
+# SEC-03A AUTH-01 local review
+IDEF Lite Rev.013 / project embedded. Base archive 6e19b86b1df158cc8e7f5d78af65efc684cb7de9 plus frozen Final Closure (SHA256 9c2db21660df262602ad4b3802a74fa274d5da8b776c35703ef5b9dd9a5ce8f7). Remote tree not verified.
+
+Exact environment/project pairing is enforced before public, SEO, intake and advertising I/O and again at all three adapter constructors. Constructor environment is required; all in-tree production call sites updated. Existing announcement DEV-only guard remains unchanged. Hosted preflight checks binding; offline SQL CLI behavior remains unchanged. Public error HEAD is bodyless; SEO failures explicitly noindex. Existing feature gates and authorization remain intact. Test fixtures now supply explicit fake credentials and matching origins. No frontend, SQL, dependency or deployment changes.
+
+Node 22.16.0: 12/12 matrix, 344/344 full Node suite, build 33 routes. Tests use injected adapters and loopback HTTP only; process environment cleared and Node socket guard blocks non-loopback connections. No native Sharp installation or browser/hosted verification. Independent Muse review pending. Credential syntax is not proof of validity. SEC-03A LOCAL PASS / AUTH-02 pending; SEC-03 runtime blocked; all HOLDs retained. No C-B implementation.

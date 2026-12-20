@@ -1,0 +1,25 @@
+/* Commercial content remains outside the market list and all decision controls. */
+.market-commercial{max-width:1120px;margin:32px auto;padding:0 16px;display:grid;gap:16px;box-sizing:border-box}
+.market-commercial[hidden],.market-commercial [hidden]{display:none!important}
+.market-partner,.market-google{min-width:0;padding:16px;border:1px solid #d7d0bf;border-radius:12px;background:#fffaf0;color:#354536}
+.market-commercial small{display:block;margin:0 0 12px;font-size:12px;line-height:1.6;color:#4b6549}
+.market-partner p{margin:0 0 8px;overflow-wrap:anywhere}
+.market-partner a{display:inline-flex;align-items:center;min-height:44px;color:#354536;text-decoration:underline;text-underline-offset:3px}
+.market-google{min-height:300px}
+@media(max-width:599px){.market-commercial{margin:24px auto;padding:0 12px}.market-partner,.market-google{padding:12px}}
+
+/* Direct banners are commercial sections, never market cards or search results. */
+.market-direct-banner{box-sizing:border-box;min-width:0;grid-column:1/-1;margin:24px 0;padding:12px;border:1px solid #d7d0bf;border-radius:12px;background:#fffaf0;color:#354536;overflow-wrap:anywhere}
+.market-direct-banner>small{display:block;font-size:12px;line-height:1.6;margin-bottom:8px;color:#4b6549}
+.market-direct-banner picture,.market-direct-banner img{display:block;width:100%;max-width:100%}
+.market-direct-banner img{height:auto;aspect-ratio:4/1;object-fit:contain;background:#f4f0e4;border-radius:6px}
+.market-direct-banner>a{display:block;min-height:44px;border-radius:6px}
+.market-direct-banner>a:focus-visible{outline:3px solid #354536;outline-offset:3px}
+.market-results>.market-direct-banner{margin:4px 0}
+@media(max-width:599px){.market-direct-banner{padding:8px;margin:16px 0}.market-direct-banner picture:has(source) img{aspect-ratio:2/1}}
+/* A focused fallback heading remains visible after commercial withdrawal. */
+main h1[tabindex="-1"]:focus,main h2[tabindex="-1"]:focus,main h3[tabindex="-1"]:focus{outline:3px solid #354536;outline-offset:3px}
+/* Reserve the actual image ratio while loading, not empty advertising slots. */
+.market-direct-banner picture{aspect-ratio:4/1}
+.market-direct-banner picture img{height:100%}
+@media(max-width:599px){.market-direct-banner picture:has(source){aspect-ratio:2/1}}

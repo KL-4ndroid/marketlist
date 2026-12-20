@@ -1,3 +1,4 @@
+import {checkDatabaseBinding} from '../backend/repository/database-binding.mjs';
 // Read-only rendering adapter over the existing public view. No new storage or writes.
 import {readFile} from 'node:fs/promises';
 import {createSupabaseRepository} from '../backend/repository/supabase.mjs';
@@ -8,7 +9,7 @@ const getTemplate=()=>readFile(new URL('../public/index.html',import.meta.url),'
 export function createSeoHandler({env=process.env,fetcher=fetch,now=()=>new Date(),template=getTemplate,readPublicSnapshot}={}){
  const readSnapshot=readPublicSnapshot|| (async time=>{
   const allowAnnouncements=env.MARKET_ANNOUNCEMENT_READ==='1';
-  const store=createSupabaseRepository({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher,allowAnnouncements});
+  const store=createSupabaseRepository({environment:env.VERCEL_ENV,url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher,allowAnnouncements});
   return buildPublicView(await store.read(),time,{allowAnnouncements}).snapshot;
  });
  return async(req,res)=>{
@@ -29,6 +30,7 @@ export function createSeoHandler({env=process.env,fetcher=fetch,now=()=>new Date
     const html=renderShell(await template(),{title:'市集資訊｜'+BRAND,desc:'查看市集日期、費用及原始招募資訊。',head:'<meta name="robots" content="noindex,follow">'});
     return send(200,html,'text/html; charset=utf-8',{'X-Robots-Tag':'noindex, follow'});
    }
+   if(!checkDatabaseBinding(env).ok)throw Error('database binding invalid');
    const time=now(),snapshot=await readSnapshot(time);
    if(route==='sitemap')return send(200,sitemapXml(origin,snapshot.events),'application/xml; charset=utf-8');
    const result=renderLiveDetail(await template(),snapshot,id,time,{origin,indexable});
@@ -39,10 +41,10 @@ export function createSeoHandler({env=process.env,fetcher=fetch,now=()=>new Date
    if(detail){
     try{
      const html=renderShell(await template(),{title:'市集資訊暫時無法取得｜'+BRAND,desc:'公開資料暫時無法取得，請稍後重試。',body:'<p class="loading" role="status">公開市集資料暫時無法取得，正在嘗試重新讀取…</p>',apiPath:env.MARKET_SNAPSHOT_API==='/api/v1/snapshot'?'/api/v1/snapshot':''});
-     return send(503,html,'text/html; charset=utf-8',{'Retry-After':'60'});
+     return send(503,html,'text/html; charset=utf-8',{'Retry-After':'60','X-Robots-Tag':'noindex'});
     }catch{}
    }
-   return send(503,'公開市集資料暫時無法取得，請稍後重試。','text/plain; charset=utf-8',{'Retry-After':'60'});
+   return send(503,'公開市集資料暫時無法取得，請稍後重試。','text/plain; charset=utf-8',{'Retry-After':'60','X-Robots-Tag':'noindex'});
   }
  };
 }
