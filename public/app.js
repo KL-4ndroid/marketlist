@@ -206,7 +206,16 @@ function openSavedPlan(id){
  document.getElementById('saved-plan-name').textContent=d.events.find(e=>e.id===id)?.name||id;
  document.getElementById('saved-plan-dialog').showModal();
 }
-function about(){main.innerHTML=heading('ABOUT MARKET DAYS','關於市集日和','為攤商整理公開市集招募資訊，減少搜尋、比較及規劃的時間。')+`<section class="section panel"><h2>資料範圍與可信度</h2><p>市集資料依公開來源整理，最新收錄資訊請至市集列表查看。</p><p>本站不是主辦方，不接受站內報名或付款。已結束或取消的場次立即移出；尚未結束的市集即使報名已過期仍可瀏覽，並可自行隱藏。超過七天未查核不代表過期，仍標為待確認；未知期限不推定截止日。</p><p>未知費用、時間及資格不會推定。NEW 代表首次公開收錄後 72 小時內的市集或場次；歷史時間未知時不顯示，不代表剛開放報名。</p><a href="/feedback" class="btn">資訊錯誤回報</a></section>`}
+async function loadAboutStats(){
+ const target=document.getElementById('about-snapshot');
+ if(!target)return;
+ try{
+  const {snapshot}=await M.loadMarketSnapshot({apiPath,requireLive:!!apiPath,allowAnnouncements:true});
+  const current=M.publicDisplaySnapshot(snapshot);
+  target.textContent='資料快照：'+current.asOfDate+'；公開收錄 '+current.events.length+' 筆活動、'+current.events.reduce((n,e)=>n+e.sessions.length,0)+' 筆營業場次。'+(current.coverage?.notes||'');
+ }catch{target.textContent='目前無法取得最新收錄統計，不影響本頁說明。'}
+}
+function about(){main.innerHTML=heading('ABOUT MARKET DAYS','關於市集日和','為攤商整理公開市集招募資訊，減少搜尋、比較及規劃的時間。')+`<section class="section panel"><h2>資料範圍與可信度</h2><p>市集資料依公開來源整理，最新收錄資訊請至市集列表查看。</p><div id="about-snapshot" role="status">正在取得最新收錄統計…</div><p>本站不是主辦方，不接受站內報名或付款。已結束或取消的場次立即移出；尚未結束的市集即使報名已過期仍可瀏覽，並可自行隱藏。超過七天未查核不代表過期，仍標為待確認；未知期限不推定截止日。</p><p>未知費用、時間及資格不會推定。NEW 代表首次公開收錄後 72 小時內的市集或場次；歷史時間未知時不顯示，不代表剛開放報名。</p><a href="/feedback" class="btn">資訊錯誤回報</a></section>`}
 function feedback(){main.innerHTML=heading('REPORT AN ISSUE','資訊錯誤回報','請補充可查核的官方資訊。')+`<form class="form section panel" id="report"><p class="notice">目前尚無回報後端。可下載回報內容自行保留，不會傳送至平台。</p><label class="field">活動 ID<input name="marketId" value="${esc(p.get('id')||'')}"></label><label class="field">問題類型<select name="type">${['報名連結失效','市集已截止','攤費錯誤','日期錯誤','地點錯誤','活動取消','重複活動','其他問題'].map(x=>`<option>${x}</option>`).join('')}</select></label><label class="field">問題說明<textarea required name="description" rows="4"></textarea></label><label class="field">正確資訊<textarea name="correction" rows="3"></textarea></label><label class="field">官方來源網址<input type="url" name="source"></label><button class="btn primary">下載回報草稿</button><p id="report-status" role="status"></p></form>`}
 function render(){if(rawSnapshot){const now=new Date();d=M.publicDisplaySnapshot(rawSnapshot,now);renderedSignature=availabilitySignature(d,now)}main.setAttribute('aria-busy','false');if(path==='/')home();else if(path==='/markets')markets();else if(path.startsWith('/markets/'))detail(d.events.find(e=>e.id===decodeURIComponent(path.split('/')[2])));else if(path==='/calendar')calendar();else if(path==='/favorites')favoritesPage();else if(path==='/about')about();else if(path==='/feedback')feedback();else main.innerHTML=empty('找不到頁面');document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')===path||path.startsWith('/markets/')&&a.getAttribute('href')==='/markets')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 function setQuery(key,value){if(value)p.set(key,value);else p.delete(key);history.replaceState(null,'',path+(p.size?'?'+p:''));page=1;render()}
@@ -279,7 +288,7 @@ function loadingShell(){
  return heading('MARKET DAYS',title,'正在取得最新公開資訊。')+((path==='/'||path==='/markets')?'<form action="/markets" method="get" role="search"><label class="field">搜尋市集<input name="q" value="'+esc(p.get('q')||'')+'" placeholder="市集名稱、地點"></label><button class="btn primary" type="submit">搜尋</button></form>':'')+'<section class="section" aria-label="資料載入"><p role="status">正在載入市集資料…</p><div aria-hidden="true">'+layout+'</div></section>';
 }
 async function init(){
- const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}if(staticRoute){render();return}main.setAttribute('aria-busy','true');main.innerHTML=loadingShell();
+ const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}if(staticRoute){render();if(path==='/about')void loadAboutStats();return}main.setAttribute('aria-busy','true');main.innerHTML=loadingShell();
  try{
   const result=await M.loadMarketSnapshot({apiPath,requireLive:!!apiPath,allowAnnouncements:true});
   if(generation!==initGeneration)return;rawSnapshot=result.snapshot;lastLiveRead=Date.now();snapshotWarning('');
