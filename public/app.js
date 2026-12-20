@@ -1,5 +1,6 @@
 import {CITY_GROUPS,selectedCities} from './geo-filter.js';
 import * as M from './data.js';
+import * as Cache from './snapshot-cache.js';
 import * as H from './home-data.js';
 import * as L from './list-data.js';
 import * as T from './detail-data.js';
@@ -9,7 +10,7 @@ import {announcementHome,announcementDetail} from './announcement-view.js';
 import {newBadge,newCardAttr,expireCollectionMarks,newSessionSummary} from './new-collection.js';
 (function app(M){
 const {loadSnapshot,todayTW,addDays,weekday,money,unit,safeURL,deadline,sessionState,eventState,nextDeadline,soon,feeText,filterEvents,matchesSession}=M;
-const main=document.querySelector('main'),apiPath=document.querySelector('meta[name=market-snapshot-api]')?.content||'';let renderedSignature='',refreshing=false,lastLiveRead=0,initGeneration=0;let d, rawSnapshot, favorites=new Set(), page=1, calDate=todayTW(), calMonth=calDate.slice(0,7), calMode='month', calType='event';
+const main=document.querySelector('main'),apiPath=document.querySelector('meta[name=market-snapshot-api]')?.content||'';let renderedSignature='',refreshing=false,lastLiveRead=0,initGeneration=0,cacheRecord=null,pendingRecord=null;let d, rawSnapshot, favorites=new Set(), page=1, calDate=todayTW(), calMonth=calDate.slice(0,7), calMode='month', calType='event';
 const path=location.pathname.replace(/\/+$/,'')||'/';
 if(path==='/')document.body.classList.add('home-route');
 const p=new URLSearchParams(location.search);
@@ -210,7 +211,10 @@ async function loadAboutStats(){
  const target=document.getElementById('about-snapshot');
  if(!target)return;
  try{
-  const {snapshot}=await M.loadMarketSnapshot({apiPath,requireLive:!!apiPath,allowAnnouncements:true});
+  const record=await initialRecord();
+  const {snapshot}=record;
+  cacheRecord=record;rawSnapshot=snapshot;updateCacheStatus();
+  if(apiPath&&!Cache.isFresh(record))void refreshLive();
   const current=M.publicDisplaySnapshot(snapshot);
   target.textContent='資料快照：'+current.asOfDate+'；公開收錄 '+current.events.length+' 個市集、'+M.marketCounts(current.events.map(event=>({event,sessions:event.sessions}))).operatingDays+' 個營業日。'+(current.coverage?.notes||'');
  }catch{target.textContent='目前無法取得最新收錄統計，不影響本頁說明。'}
@@ -254,24 +258,60 @@ function refreshAvailability(){
  const now=new Date(),next=M.publicDisplaySnapshot(rawSnapshot,now);
  if(availabilitySignature(next,now)!==renderedSignature)render();
 }
+async function fetchRecord(){
+ const result=await M.loadMarketSnapshot({apiPath,requireLive:!!apiPath,allowAnnouncements:true});
+ const record=Cache.makeRecord(result.snapshot);
+ if(apiPath)void Cache.writeCache(record);
+ return record;
+}
+async function initialRecord(){
+ if(apiPath){const cached=await Cache.readCache();if(cached)return cached}
+ return fetchRecord();
+}
+function updateCacheStatus(message=''){
+ if(!apiPath||path==='/feedback')return;
+ let bar=document.querySelector('[data-cache-status]');
+ if(!bar){
+  bar=document.createElement('div');bar.dataset.cacheStatus='';bar.className='notice';
+  const label=document.createElement('span');label.setAttribute('role','status');bar.append(label);
+  const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='更新資料';button.addEventListener('click',()=>void refreshLive({force:true}));bar.append(button);
+  document.querySelector('.header')?.after(bar);
+ }
+ const time=cacheRecord?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(cacheRecord.fetchedAt):'尚未取得';
+ bar.querySelector('span').textContent='資料更新於 '+time+'（取得時間，非主辦查核）'+(message?'；'+message:'');
+ bar.querySelector('button').disabled=refreshing;
+}
+function applyPending(){
+ if(!pendingRecord||!canRefresh())return;
+ const record=pendingRecord;pendingRecord=null;cacheRecord=record;rawSnapshot=record.snapshot;
+ if(path==='/about'){
+  const target=document.getElementById('about-snapshot'),current=M.publicDisplaySnapshot(rawSnapshot);
+  if(target)target.textContent='資料快照：'+current.asOfDate+'；公開收錄 '+current.events.length+' 個市集、'+M.marketCounts(current.events.map(event=>({event,sessions:event.sessions}))).operatingDays+' 個營業日。'+(current.coverage?.notes||'');
+ }else{
+  const now=new Date(),next=M.publicDisplaySnapshot(rawSnapshot,now);
+  if(!d||availabilitySignature(next,now)!==renderedSignature)render();
+ }
+ snapshotWarning('');updateCacheStatus();
+}
 async function refreshLive({force=false}={}){
- if(loadingTransition||staticRoute||!apiPath||refreshing||!canRefresh()||(!force&&Date.now()-lastLiveRead<60000))return;
- refreshing=true;lastLiveRead=Date.now();const generation=initGeneration;
+ if(loadingTransition||path==='/feedback'||!apiPath||refreshing)return;
+ applyPending();
+ if(pendingRecord||(!force&&(!canRefresh()||Cache.isFresh(cacheRecord)||Date.now()-lastLiveRead<60000)))return;
+ refreshing=true;lastLiveRead=Date.now();const generation=initGeneration;updateCacheStatus('更新中…');
+ let message='';
  try{
-  const result=await M.loadMarketSnapshot({apiPath,requireLive:true,allowAnnouncements:true});
+  const record=await fetchRecord();
   if(generation!==initGeneration)return;
-  // Never interrupt an edit. Retry after focus or dialog clears instead of using a stale response.
-  if(!canRefresh()){lastLiveRead=0;return}
-  const now=new Date(),next=M.publicDisplaySnapshot(result.snapshot,now),changed=availabilitySignature(next,now)!==renderedSignature;
-  rawSnapshot=result.snapshot;snapshotWarning('');
-  if(changed||!d)render();
+  pendingRecord=record;applyPending();
+  if(pendingRecord)message='已取得新資料，操作結束後更新';
  }catch{
   if(generation!==initGeneration)return;
-  if(canRefresh())unavailable();else{lastLiveRead=0;snapshotWarning('最新資料連線中斷；結束目前操作後將重新取得。')}
- }finally{refreshing=false}
+  message=rawSnapshot?'暫時無法更新，顯示上次取得的資料':'暫時無法取得資料，請重試';
+ }finally{refreshing=false;updateCacheStatus(message)}
 }
-document.addEventListener('visibilitychange',()=>{refreshAvailability();void refreshLive({force:true})});
-setInterval(()=>{refreshAvailability();void refreshLive({force:true})},60000);
+document.addEventListener('visibilitychange',()=>{if(!staticRoute)refreshAvailability();void refreshLive()});
+setInterval(()=>{if(!staticRoute)refreshAvailability();void refreshLive()},60000);
+document.addEventListener('focusout',()=>setTimeout(applyPending,0));
 // Expire decorations without redrawing forms, focus, or saved state.
 let collectionExpiryTimer;
 function scheduleCollectionExpiry(){
@@ -280,7 +320,7 @@ function scheduleCollectionExpiry(){
  if(Number.isFinite(next))collectionExpiryTimer=setTimeout(scheduleCollectionExpiry,Math.max(1,next-now));
 }
 new MutationObserver(scheduleCollectionExpiry).observe(main,{childList:true,subtree:true});
-addEventListener('pageshow',ev=>{if(!ev.persisted)return;try{const ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY));if(rawSnapshot&&!loadingTransition)render()}catch{}void refreshLive({force:true})});
+addEventListener('pageshow',ev=>{if(!ev.persisted)return;try{const ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY));if(rawSnapshot&&!loadingTransition)render()}catch{}void refreshLive()});
 let loadingComposing=false,loadingTransition=false;
 main.addEventListener('compositionstart',ev=>{if(ev.target.matches('#loading-search input[name="q"]'))loadingComposing=true});
 main.addEventListener('compositionend',ev=>{if(ev.target.matches('#loading-search input[name="q"]'))loadingComposing=false});
@@ -305,8 +345,8 @@ function loadingShell(){
 async function init(){
  const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}if(staticRoute){render();if(path==='/about')void loadAboutStats();return}loadingTransition=true;preserveLoadingSearch(()=>{main.setAttribute('aria-busy','true');main.innerHTML=loadingShell();});
  try{
-  const result=await M.loadMarketSnapshot({apiPath,requireLive:!!apiPath,allowAnnouncements:true});
-  if(generation!==initGeneration)return;rawSnapshot=result.snapshot;lastLiveRead=Date.now();snapshotWarning('');
+  const record=await initialRecord();
+  if(generation!==initGeneration)return;cacheRecord=record;rawSnapshot=record.snapshot;snapshotWarning('');
   if(!apiPath)try{localStorage.setItem('market-days:last-static-snapshot',JSON.stringify(rawSnapshot))}catch{}
  }catch{
   if(generation!==initGeneration)return;
@@ -330,6 +370,7 @@ async function init(){
   if(target){target.value=loadingDraft.value;if(loadingDraft.focused){target.focus({preventScroll:true});if(loadingDraft.start!==null&&loadingDraft.end!==null)target.setSelectionRange(loadingDraft.start,loadingDraft.end)}}
  }
  loadingTransition=false;
+ updateCacheStatus();if(apiPath&&!Cache.isFresh(cacheRecord))void refreshLive();
  if(returning&&!loadingDraft?.focused){requestAnimationFrame(()=>{const url='/markets/'+encodeURIComponent(returning.id);const links=[...main.querySelectorAll('a[href]')].filter(x=>x.getAttribute('href')===url);const target=links[returning.linkIndex]||links[0];if(target){scrollTo(0,Number(returning.scroll)||0);target.focus({preventScroll:true});const rect=target.getBoundingClientRect();if(rect.top<0||rect.bottom>innerHeight-75)target.scrollIntoView({block:'center'})}else{(document.getElementById('market-result-count')||document.getElementById('saved-result-count')||document.getElementById('cal-agenda')||main).focus()}})}
  else if(path==='/markets')try{if(location.search===sessionStorage.getItem('market:lastQuery'))requestAnimationFrame(()=>scrollTo(0,Number(sessionStorage.getItem('market:scroll')||0)))}catch{}
 }
