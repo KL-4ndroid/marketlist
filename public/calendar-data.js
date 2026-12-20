@@ -58,5 +58,5 @@ export function calendarModel(snapshot,params,{type='event',favorites=new Set(),
 export const announcementCount=rows=>rows.filter(r=>r.event.application.status==='announced').length;
 export function periodStats(model,range,favorites){
  const rows=range.dates.flatMap(date=>model.index.get(date)||[]);
- return {days:range.dates.filter(date=>model.index.has(date)).length,events:new Set(rows.map(r=>r.event.id)).size,saved:new Set(rows.filter(r=>favorites.has(r.event.id)).map(r=>r.event.id)).size};
+ return {marketDates:rows.length,days:range.dates.filter(date=>model.index.has(date)).length,events:new Set(rows.map(r=>r.event.id)).size,saved:new Set(rows.filter(r=>favorites.has(r.event.id)).map(r=>r.event.id)).size};
 }
