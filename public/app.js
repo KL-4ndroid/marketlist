@@ -250,12 +250,12 @@ function unavailable(){
 }
 function refreshAvailability(){
  expireCollectionMarks(main);
- if(!rawSnapshot||!canRefresh())return;
+ if(loadingTransition||!rawSnapshot||!canRefresh())return;
  const now=new Date(),next=M.publicDisplaySnapshot(rawSnapshot,now);
  if(availabilitySignature(next,now)!==renderedSignature)render();
 }
 async function refreshLive({force=false}={}){
- if(staticRoute||!apiPath||refreshing||!canRefresh()||(!force&&Date.now()-lastLiveRead<60000))return;
+ if(loadingTransition||staticRoute||!apiPath||refreshing||!canRefresh()||(!force&&Date.now()-lastLiveRead<60000))return;
  refreshing=true;lastLiveRead=Date.now();const generation=initGeneration;
  try{
   const result=await M.loadMarketSnapshot({apiPath,requireLive:true,allowAnnouncements:true});
@@ -280,7 +280,19 @@ function scheduleCollectionExpiry(){
  if(Number.isFinite(next))collectionExpiryTimer=setTimeout(scheduleCollectionExpiry,Math.max(1,next-now));
 }
 new MutationObserver(scheduleCollectionExpiry).observe(main,{childList:true,subtree:true});
-addEventListener('pageshow',ev=>{if(!ev.persisted)return;try{const ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY));if(rawSnapshot)render()}catch{}void refreshLive({force:true})});
+addEventListener('pageshow',ev=>{if(!ev.persisted)return;try{const ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY));if(rawSnapshot&&!loadingTransition)render()}catch{}void refreshLive({force:true})});
+let loadingComposing=false,loadingTransition=false;
+main.addEventListener('compositionstart',ev=>{if(ev.target.matches('#loading-search input[name="q"]'))loadingComposing=true});
+main.addEventListener('compositionend',ev=>{if(ev.target.matches('#loading-search input[name="q"]'))loadingComposing=false});
+async function waitLoadingComposition(){
+ while(loadingComposing)await new Promise(resolve=>setTimeout(resolve,50));
+}
+function preserveLoadingSearch(draw){
+ const form=main.querySelector('#loading-search');
+ if(form)form.remove();
+ draw();
+ if(form){main.querySelector('#loading-search')?.remove();main.prepend(form);}
+}
 function loadingShell(){
  const title=path==='/calendar'?'市集行事曆':path==='/favorites'?'我的收藏':path==='/'?'找一個適合你的市集日。':path.startsWith('/markets/')?'市集詳情':'找市集';
  const placeholder=(height)=>'<div class="panel" style="min-height:'+height+'px;background:var(--paper,#f5f3ed)"></div>';
@@ -288,16 +300,16 @@ function loadingShell(){
  return heading('MARKET DAYS',title,'正在取得最新公開資訊。')+((path==='/'||path==='/markets')?'<form id="loading-search" action="/markets" method="get" role="search">'+[...p].filter(([k])=>k!=='q').map(([k,v])=>'<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">').join('')+'<label class="field">搜尋市集<input type="search" name="q" value="'+esc(p.get('q')||'')+'" placeholder="市集名稱、地點"></label><button class="btn primary" type="submit">搜尋</button></form>':'')+'<section class="section" aria-label="資料載入"><p role="status">正在載入市集資料…</p><div aria-hidden="true">'+layout+'</div></section>';
 }
 async function init(){
- const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}if(staticRoute){render();if(path==='/about')void loadAboutStats();return}main.setAttribute('aria-busy','true');main.innerHTML=loadingShell();
+ const generation=++initGeneration;try{let ids=JSON.parse(localStorage.getItem('market-days:favorites')||'[]');if(Array.isArray(ids))favorites=new Set(ids.filter(v=>typeof v==='string'));plans=F.readPlans(localStorage.getItem(F.STORAGE_KEY))}catch{}if(staticRoute){render();if(path==='/about')void loadAboutStats();return}loadingTransition=true;preserveLoadingSearch(()=>{main.setAttribute('aria-busy','true');main.innerHTML=loadingShell();});
  try{
   const result=await M.loadMarketSnapshot({apiPath,requireLive:!!apiPath,allowAnnouncements:true});
   if(generation!==initGeneration)return;rawSnapshot=result.snapshot;lastLiveRead=Date.now();snapshotWarning('');
   if(!apiPath)try{localStorage.setItem('market-days:last-static-snapshot',JSON.stringify(rawSnapshot))}catch{}
  }catch{
   if(generation!==initGeneration)return;
-  if(apiPath){lastLiveRead=Date.now();snapshotWarning('');unavailable();return}
+  if(apiPath){lastLiveRead=Date.now();snapshotWarning('');await waitLoadingComposition();if(generation!==initGeneration)return;preserveLoadingSearch(unavailable);loadingTransition=false;return}
   try{rawSnapshot=M.validateSnapshot(JSON.parse(localStorage.getItem('market-days:last-static-snapshot')||'null'))}catch{rawSnapshot=null}
-  if(!rawSnapshot){unavailable();return}
+  if(!rawSnapshot){await waitLoadingComposition();if(generation!==initGeneration)return;preserveLoadingSearch(unavailable);loadingTransition=false;return}
   snapshotWarning('無法取得資料，正在顯示靜態快取版本 '+rawSnapshot.asOfDate+'。');
  }
  d=M.publicDisplaySnapshot(rawSnapshot);
@@ -306,6 +318,7 @@ async function init(){
  if(path==='/markets')try{if(location.search===sessionStorage.getItem('market:lastQuery'))page=Math.min(Math.max(1,Math.ceil(d.events.length/12)),Math.max(1,Number(sessionStorage.getItem('market:page'))||1))}catch{}
  let returning=null;
  try{const r=JSON.parse(sessionStorage.getItem('market:detailReturn')||'null');if(r?.returning&&r.path===path&&r.query===location.search){returning=r;sessionStorage.setItem('market:detailReturn',JSON.stringify({...r,returning:false}));if(path==='/'&&H.PERIODS.some(([k])=>k===r.homePeriod))homePeriod=r.homePeriod;if(path==='/favorites'&&r.savedView){const v=r.savedView;savedFilter=['all','urgent','missing',...F.STAGES.map(([k])=>k)].includes(v.filter)?v.filter:'all';savedGroup=['ungrouped',...F.GROUPS.map(([k])=>k)].includes(v.group)?v.group:'';savedSort=['deadline','date','name'].includes(v.sort)?v.sort:'deadline';savedQuery=typeof v.query==='string'?v.query:'';sessionStorage.setItem('market:detailReturn',JSON.stringify({...r,returning:false,savedView:null}))}}}catch{}
+ await waitLoadingComposition();if(generation!==initGeneration)return;
  const loadingInput=document.querySelector('#loading-search input[name="q"]');
  const loadingDraft=loadingInput?{value:loadingInput.value,focused:document.activeElement===loadingInput,start:loadingInput.selectionStart,end:loadingInput.selectionEnd}:null;
  render();
@@ -313,6 +326,7 @@ async function init(){
   const target=main.querySelector('input[name="q"]:not([type="hidden"])');
   if(target){target.value=loadingDraft.value;if(loadingDraft.focused){target.focus({preventScroll:true});if(loadingDraft.start!==null&&loadingDraft.end!==null)target.setSelectionRange(loadingDraft.start,loadingDraft.end)}}
  }
+ loadingTransition=false;
  if(returning&&!loadingDraft?.focused){requestAnimationFrame(()=>{const url='/markets/'+encodeURIComponent(returning.id);const links=[...main.querySelectorAll('a[href]')].filter(x=>x.getAttribute('href')===url);const target=links[returning.linkIndex]||links[0];if(target){scrollTo(0,Number(returning.scroll)||0);target.focus({preventScroll:true});const rect=target.getBoundingClientRect();if(rect.top<0||rect.bottom>innerHeight-75)target.scrollIntoView({block:'center'})}else{(document.getElementById('market-result-count')||document.getElementById('saved-result-count')||document.getElementById('cal-agenda')||main).focus()}})}
  else if(path==='/markets')try{if(location.search===sessionStorage.getItem('market:lastQuery'))requestAnimationFrame(()=>scrollTo(0,Number(sessionStorage.getItem('market:scroll')||0)))}catch{}
 }
