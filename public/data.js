@@ -50,19 +50,23 @@ export const unit=u=>({per_day:'／日',per_event:'／整檔',per_booth:'／攤'
 export const safeURL=u=>{try{let x=new URL(u);return ['https:','http:'].includes(x.protocol)?x.href:null}catch{return null}};
 export function deadline(e,s){if(e.application.status==='announced')return null;return s?.applicationDeadlineAt||((e.application.deadlineType==='per_session')?null:e.application.deadlineAt||e.application.deadlineDate)||null}
 export function datePassed(d,now=new Date()){return d?d.length===10?d<todayTW(now):new Date(d).getTime()<now.getTime():false}
-export function sessionState(e,s,now=new Date()){
+export function sessionDecision(e,s,now=new Date(),freshnessDays=7){
  const a=e.application,t=todayTW(now);
- if(s.endTime?new Date(addDays(s.date,s.endDayOffset||0)+'T'+s.endTime+':00+08:00')<now:s.date<t)return 'ended';
- if(['closed','cancelled','full'].includes(a.status))return a.status;
- if(s.availability==='full'||s.availability==='closed'||s.availability==='cancelled')return s.availability;
- if(a.status==='announced')return 'announced';
- if(a.waitlistFrom&&t>=a.waitlistFrom)return 'waitlist';
- if(datePassed(deadline(e,s),now))return 'closed';
- if(a.status==='waitlist')return 'waitlist';
- if(a.status==='upcoming')return 'upcoming';
- if(a.status!=='open'||!a.checkedOn||addDays(a.checkedOn,7)<t)return 'unverified';
- return 'open';
+ const result=(state,reason)=>({state,reason});
+ if(s.endTime?new Date(addDays(s.date,s.endDayOffset||0)+'T'+s.endTime+':00+08:00')<now:s.date<t)return result('ended','session_ended');
+ if(['closed','cancelled','full'].includes(a.status))return result(a.status,'source_status');
+ if(s.availability==='full'||s.availability==='closed'||s.availability==='cancelled')return result(s.availability,'session_availability');
+ if(a.status==='announced')return result('announced','source_status');
+ if(a.waitlistFrom&&t>=a.waitlistFrom)return result('waitlist','waitlist_started');
+ if(datePassed(deadline(e,s),now))return result('closed','deadline_passed');
+ if(a.status==='waitlist')return result('waitlist','source_status');
+ if(a.status==='upcoming')return result('upcoming','source_status');
+ if(a.status!=='open')return result('unverified','source_not_open');
+ if(!a.checkedOn)return result('unverified','missing_check');
+ if(addDays(a.checkedOn,freshnessDays)<t)return result('unverified','stale_check');
+ return result('open','fresh_check');
 }
+export function sessionState(e,s,now=new Date()){return sessionDecision(e,s,now,7).state}
 export function eventState(e,now=new Date()){const states=e.sessions.map(s=>sessionState(e,s,now));return ['open','waitlist','unverified','upcoming','announced','full','cancelled','closed','ended'].find(s=>states.includes(s))||'unverified'}
 // Display-only: an explicit past deadline is different from stale verification or unknown deadline.
 export function registrationExpired(e,s,now=new Date()){
