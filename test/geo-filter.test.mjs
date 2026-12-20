@@ -31,3 +31,24 @@ test('unrestricted retains unknown geography, explicit cities do not',()=>{
  assert.equal(matchesGeography(location,p),false);
  assert.deepEqual(selectedCities(q('')),[]);
 });
+
+import {draftParams} from '../public/list-data.js';
+test('untouched legacy geography survives draft apply, including contradictory and unknown values',()=>{
+ const original=q('region=north&city=台南市&city=未知&sort=date&view=week');
+ const next=draftParams([...original].filter(([k])=>k==='region'||k==='city').concat([['fee','free']]),original);
+ assert.deepEqual(next.getAll('region'),['north']);
+ assert.deepEqual(next.getAll('city'),['台南市','未知']);
+ assert.equal(next.get('fee'),'free');
+ assert.equal(next.get('sort'),'date');
+ assert.equal(next.get('view'),'week');
+ assert.equal(matchesGeography({region:'south',city:'台南市'},next),false);
+});
+test('edited geography replaces legacy intersection without losing other draft filters',()=>{
+ const original=q('region=north&city=台南市&sort=date');
+ const next=draftParams([['city','台南市'],['city','台中市'],['fee','free']],original);
+ assert.equal(next.has('region'),false);
+ assert.ok(matchesGeography({region:'south',city:'台南市'},next));
+ assert.ok(matchesGeography({region:'central',city:'台中市'},next));
+ assert.equal(next.get('fee'),'free');
+ assert.equal(next.get('sort'),'date');
+});
