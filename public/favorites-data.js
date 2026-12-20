@@ -39,3 +39,5 @@ export function legacyNotes(raw){
 export function mergeLegacyNotes(plans,raw){
  const rows=new Map(JSON.parse(writePlans(plans)));for(const {marketId,note} of legacyNotes(raw)){const plan=rows.get(marketId);if(plan)rows.set(marketId,{...plan,note});else rows.set(marketId,{...normalizePlan(null),note})}return JSON.stringify([...rows]);
 }
+
+export function needsUnfavoriteConfirmation(plan,raw,id){return hasPersonalPlan(plan)||legacyNotes(raw).some(n=>n.marketId===id)}

@@ -572,3 +572,11 @@ test('Batch 02 perf candidate keeps initial loading footer outside viewport and 
  await expect(page.locator('#market-result-count')).toHaveText(count.match(/\d+/)[0]+' 筆結果');
  await expect(page.locator('.market-filter-open')).toBeFocused();
 });
+
+test('legacy-only favorite confirms cancellation and retains downloadable note',async({page})=>{
+ const id='circle-market-20261211';await page.addInitScript(id=>{if(!localStorage.getItem('test:legacy-only')){localStorage.setItem('market-days:favorites',JSON.stringify([id]));localStorage.setItem('market-days:planning:v1',JSON.stringify([[id,{note:'legacy-only'}]]));localStorage.setItem('test:legacy-only','1')}},id);
+ await page.goto('/favorites');const button=page.locator('.saved-card [data-fav]');
+ page.once('dialog',d=>d.dismiss());await button.click();await expect(button).toBeVisible();
+ page.once('dialog',d=>d.accept());await button.click();await expect(button).toHaveCount(0);await expect(page.getByRole('button',{name:'下載舊備註'})).toBeVisible();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('market-days:planning:v1'))[0][1].note)).toBe('legacy-only');
+});

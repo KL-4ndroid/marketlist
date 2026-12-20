@@ -166,3 +166,7 @@
 - 修正手帳回歸的過時欄位名稱及網址，補活動預告的雙瀏覽器五頁與七寬度測試。
 
 - 加深首頁快照與詳情小字的既有色系。Chromium 在兩種寬度、五頁共十個組合驗證對比修正。
+
+## STATE 04B — local draft, 2026-12-20
+- Archive baseline 6e19b86; local advertising API exact bound-3 review gate; 320 Node tests passed (mocked remote operations).
+- Sharp registry DNS unavailable; dependency and lockfile unresolved. No remote changes, deployment or browser acceptance. Existing privacy regression remains unresolved.

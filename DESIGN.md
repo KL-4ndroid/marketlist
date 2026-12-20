@@ -100,3 +100,7 @@ Production 63caafe／2026-12-17 快照：唯讀 lab #1（run 50132569880，artif
 ## SEO — 公開搜尋可發現性（2026-12-18 使用者新授權，候選）
 
 沿用既有品牌、公開資料契約與人工發布；不為排名虛構日期、費用、來源、主辦者或可報名狀態。正式開放前沿用索引鎖，Production canonical HTTPS SITE_URL + MARKET_SEO_INDEX=1 才允許即時索引；不降低 Deployment Protection。新增唯讀公開 HTML/sitemap adapter，重用既有公開白名單 buildPublicView，正確 404/503、頁面 title/description/canonical/BreadcrumbList 與首頁 WebSite；收藏、回報、管理及非 canonical 動態部署不列 sitemap。攤商報名費不當作活動門票 offers，不未查核宣稱 Event rich result。階段二依 Search Console 真實查詢需求規劃有實質差異的地區/月份內容，避免大量空頁、重複篩選網址及關鍵字堆砌。見 SEO_PLAN.md。尚待完整 CI、Vercel 實際內容/HTTP 驗證、效能重測與使用者正式開放核准；不以測試或 sitemap 宣稱 Google 索引或排名。
+
+
+## 2026-12-20 核准修訂（STATE 04B，未部署）
+使用者接受自由文字備註功能退化；本條優先於前文歷史備註功能規格／測試。C09/C10 保留舊資料與使用者控制：停止新增、編輯、顯示、搜尋，舊備註本機唯讀保存及 JSON 下載，獨立確認才永久移除。取消收藏若有分類、進度或僅舊備註均須確認；取消收藏不刪舊備註。保留結構化進度、分類、ID、儲存鍵；不得上傳。驗收須覆蓋取消／確認、下載、獨立移除及無編輯入口；瀏覽器證據待 Muse。其他安全條款不變。

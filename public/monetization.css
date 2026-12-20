@@ -17,3 +17,9 @@
 .market-direct-banner>a:focus-visible{outline:3px solid #354536;outline-offset:3px}
 .market-results>.market-direct-banner{margin:4px 0}
 @media(max-width:599px){.market-direct-banner{padding:8px;margin:16px 0}.market-direct-banner picture:has(source) img{aspect-ratio:2/1}}
+/* A focused fallback heading remains visible after commercial withdrawal. */
+main h1[tabindex="-1"]:focus,main h2[tabindex="-1"]:focus,main h3[tabindex="-1"]:focus{outline:3px solid #354536;outline-offset:3px}
+/* Reserve the actual image ratio while loading, not empty advertising slots. */
+.market-direct-banner picture{aspect-ratio:4/1}
+.market-direct-banner picture img{height:100%}
+@media(max-width:599px){.market-direct-banner picture:has(source){aspect-ratio:2/1}}

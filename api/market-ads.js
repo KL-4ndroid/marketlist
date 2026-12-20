@@ -2,6 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {createRemoteRpc} from '../backend/repository/remote-intake.mjs';
 import {normalizeAdsSettings,adsAdminView,adsProjection} from '../backend/repository/advertising.mjs';
 import {adsTxt,disabledConfig} from '../public/monetization-config.js';
+import {autonomousContract,INDEXED_AUTONOMOUS_CONTRACT} from '../backend/repository/autonomous-intake.mjs';
 import {timingSafeEqual} from 'node:crypto';
 import {canonicalImage,importImage} from '../backend/repository/banner-image.mjs';
 import {createBannerStorage,validAsset,MAX_ASSET} from '../backend/repository/banner-storage.mjs';
@@ -17,6 +18,8 @@ const tokenMatches=(req,env)=>{
 const originOK=(req,env)=>{
  try{const u=new URL(env.SITE_URL);return u.protocol==='https:'&&u.origin===env.SITE_URL&&req.headers?.host===u.host}catch{return false}
 };
+// Reuse the existing exact environment/project binding; never trust request headers.
+const boundEnvironment=env=>env.MARKET_DATA_BACKEND==='supabase'&&env.MARKET_AUTONOMOUS_V10==='review'&&env.INTAKE_AUTO_PUBLISH==='false'&&env.INTAKE_AUTO_POLICY==='risk-v1'&&autonomousContract(env)===INDEXED_AUTONOMOUS_CONTRACT;
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 async function input(req,max=32768){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))fail(415,'需要 application/json');
@@ -36,20 +39,28 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
   let route;
   try{
    if(typeof req.url!=='string'||req.url.length>4096)return send(414,{error:'request_uri_too_long'});
-   const u=new URL(req.url,'https://market.invalid');route=u.searchParams.get('_adsRoute');
+   const u=new URL(req.url,'https://market.invalid');
+   const routes=u.searchParams.getAll('_adsRoute'),assets=u.searchParams.getAll('_asset');
+   if(routes.length>1||assets.length>1)return send(400,{error:'ambiguous_route'});
    const directImage=u.pathname.match(/^\/api\/v1\/advertising\/image\/([a-f0-9]{64}\.webp)$/);
-   if(directImage)route='image';
+   const pathRoute=directImage?'image':new Map([['/api/v1/admin/advertising','admin'],['/api/v1/admin/advertising/assets','asset'],['/api/v1/advertising','public'],['/privacy','privacy'],['/ads.txt','txt']]).get(u.pathname);
+   if(u.pathname!=='/api/market-ads'&&!pathRoute)return send(404,{error:'not_found'});
+   if(pathRoute&&routes.length&&routes[0]!==pathRoute)return send(400,{error:'ambiguous_route'});
+   if(directImage&&assets.length&&assets[0]!==directImage[1])return send(400,{error:'ambiguous_route'});
+   route=pathRoute||routes[0];
    if(!['admin','public','txt','privacy','image','asset'].includes(route))return send(404,{error:'not_found'});
+   if(assets.length&&!['image','asset'].includes(route))return send(400,{error:'unexpected_asset'});
    const admin=route==='admin'||route==='asset';
-   const imageId=directImage?.[1]||u.searchParams.get('_asset');
+   const imageId=directImage?.[1]||assets[0];
    if(route==='image'&&!validAsset(imageId))return send(404,'Not found','text/plain; charset=utf-8');
    const privacy=async contact=>send(200,(await template()).replace('<!--PUBLIC_PRIVACY_CONTACT-->',contact?'<p>營運者：'+escapeHtml(contact.name)+'；隱私聯絡：<a href="mailto:'+escapeHtml(contact.email)+'">'+escapeHtml(contact.email)+'</a></p>':'<p>公開聯絡資料目前未提供。</p>'),'text/html; charset=utf-8');
    if(!(admin?['GET','POST']:['GET','HEAD']).includes(req.method))return send(405,{error:'method_not_allowed'},'application/json; charset=utf-8',{Allow:admin?'GET, POST':'GET, HEAD'});
    if(admin&&!tokenMatches(req,env))return send(401,{error:'unauthorized'});
    if(admin&&req.method==='POST'&&(req.headers?.['sec-fetch-site']==='cross-site'||(req.headers?.origin&&req.headers.origin!=='https://'+req.headers.host)))return send(403,{error:'origin_refused'});
    if(route==='image'&&(env.MARKET_BANNER_ASSETS_READY!=='1'||env.MARKET_DATA_BACKEND!=='supabase'||env.VERCEL_ENV!=='production'||env.MARKET_SEO_INDEX!=='1'||!originOK(req,env)))return send(404,'Not found','text/plain; charset=utf-8');
-   if(env.MARKET_DATA_BACKEND!=='supabase'){ 
+   if(!boundEnvironment(env)){
     if(admin)return send(503,{error:'廣告資料庫尚未啟用'});
+    if(route==='image')return send(404,'Not found','text/plain; charset=utf-8');
     return route==='privacy'?await privacy(null):route==='txt'?send(404,'Not configured','text/plain; charset=utf-8'):send(200,disabled());
    }
    if(!admin&&(env.VERCEL_ENV!=='production'||!originOK(req,env)))return route==='privacy'?await privacy(null):route==='txt'?send(404,'Not configured','text/plain; charset=utf-8'):send(200,disabled());

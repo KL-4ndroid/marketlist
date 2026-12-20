@@ -1,4 +1,20 @@
 import {createBannerEditor} from './banner-editor.js';
+// Read the latest saved settings; never overwrite another administrator's changes.
+export async function disableLatestAdvertising(request,api='/api/v1/admin/advertising'){
+ const latest=await request(api);
+ if(!latest||typeof latest.revision!=='string'||!/^\d+$/.test(latest.revision)||!latest.settings||typeof latest.settings.enabled!=='boolean')throw Error('廣告設定回應不完整');
+ if(!latest.settings.enabled)return latest;
+ return request(api,{method:'POST',body:{expectedRevision:latest.revision,settings:{...latest.settings,enabled:false}}});
+}
+// Confirm the actual parsed destination, not the advertiser's display name.
+export function destinationConfirmation(settings){
+ const rows=[...(settings.partners||[]).map(p=>({label:'合作',url:p.url})),...(settings.banners||[]).filter(b=>b.url).map(b=>({label:'圖片廣告',url:b.url}))];
+ return rows.map(({label,url})=>{
+  let u;try{u=new URL(url)}catch{throw Error('請確認公開 HTTPS 推廣網址')}
+  if(u.protocol!=='https:'||u.username||u.password||u.port)throw Error('請確認公開 HTTPS 推廣網址（不得含帳密或非預設連接埠）');
+  return label+'：'+u.hostname+'\n'+u.href;
+ }).join('\n\n');
+}
 // Advertising form uses the existing memory-only administrator request and session.
 export function createAdvertisingPanel({request,run}){
  const $=id=>document.getElementById(id);
@@ -44,8 +60,8 @@ export function createAdvertisingPanel({request,run}){
   list.replaceChildren();for(const p of r.settings.partners||[])row(p);
   banners.paint(r.settings.banners,r.bannerAssetsReady);
   form.hidden=false;sync();
-  $('adsGoogleSafety').hidden=r.googleDeliveryBlocked!==true;
-  const history=$('adsHistory');history.replaceChildren();for(const a of r.history||[]){const at=Date.parse(a.changedAt);history.append(el('p','版本 '+a.revision+' · '+(Number.isFinite(at)?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(at)):'時間未提供')+' · 全站 '+(a.enabled?'啟用':'停用')+' · AdSense '+(a.googleEnabled?'啟用':'停用')+' · 合作 '+a.partnerCount+' 筆'))}if(!history.children.length)history.append(el('p','尚無修改紀錄。'));
+  $('adsGoogleSafety').hidden=false;
+  const history=$('adsHistory');history.replaceChildren();for(const a of r.history||[]){const at=Date.parse(a.changedAt);history.append(el('p','版本 '+a.revision+' · '+(Number.isFinite(at)?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(at)):'時間未提供')+' · 全站 '+(a.enabled?'啟用':'停用')+' · AdSense 設定：'+(a.googleEnabled?'開啟':'關閉')+' · 合作 '+a.partnerCount+' 筆'))}if(!history.children.length)history.append(el('p','尚無修改紀錄。'));
   announce('設定版本 '+r.revision+' · '+(r.production?'正式環境':'非正式環境')+' · '+(r.indexEnabled?'索引已開放':'索引尚未開放')+' · '+(r.publicEnabled?'合作連結投放總開關條件已滿足，Google 投放仍受安全鎖限制':'公開廣告停用')+(r.updatedAt?' · 更新 '+r.updatedAt:''));
  }
  function clear(){
@@ -68,13 +84,13 @@ export function createAdvertisingPanel({request,run}){
  $('adsAdd').addEventListener('click',()=>{if(list.children.length>=12)return;dirty=true;row().querySelector('[data-field="provider"]').focus()});
  form.addEventListener('input',()=>{dirty=true});
  form.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
-  if(!record)return;let settings;try{settings=collect()}catch(e){announce(e.message);return}
-  if(!confirm(settings.enabled?'確認儲存並允許符合條件的廣告投放？':'確認儲存廣告設定（總開關關閉）？'))return;
+  if(!record)return;let settings,destinations;try{settings=collect();destinations=destinationConfirmation(settings)}catch(e){announce(e.message);return}
+  if(!confirm((settings.enabled?'確認儲存並允許符合條件的自營廣告與合作連結投放？':'確認儲存廣告設定（總開關關閉）？')+'\nGoogle 實際投放仍受安全鎖阻擋。'+(destinations?'\n\n請核對以下目的地網址（未驗證轉址或網站可信度）：\n'+destinations:'')))return;
   await perform(()=>request(api,{method:'POST',body:{expectedRevision:record.revision,settings}}));
  })});
  $('adsDisable').addEventListener('click',()=>run(async()=>{
   if(!record||!confirm('停用全部廣告？保留已儲存設定；尚未儲存的表單修改將捨棄。'))return;
-  await perform(()=>request(api,{method:'POST',body:{expectedRevision:record.revision,settings:{...record.settings,enabled:false}}}));
+  await perform(()=>disableLatestAdvertising(request,api));
  }));
  return {clear};
 }

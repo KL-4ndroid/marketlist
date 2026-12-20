@@ -18,5 +18,11 @@
     "data:bootstrap": "node backend/repository/bootstrap.mjs",
     "data:maintain": "node backend/repository/maintain.mjs",
     "data:send": "node scripts/send-market-json.mjs"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
   }
 }

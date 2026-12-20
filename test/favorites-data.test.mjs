@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalizePlan,readPlans,writePlans,hasPersonalPlan,savedModel,savedCounts,selectSaved,legacyNotes,mergeLegacyNotes} from '../public/favorites-data.js';
+import {normalizePlan,readPlans,writePlans,hasPersonalPlan,savedModel,savedCounts,selectSaved,legacyNotes,mergeLegacyNotes,needsUnfavoriteConfirmation} from '../public/favorites-data.js';
 const snapshot=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8')),now=new Date('2026-12-08T10:00:00+08:00');
 test('legacy favorites default to interested and missing IDs remain editable',()=>{
  const rows=savedModel(snapshot,new Set([snapshot.events[0].id,'missing-id']),new Map(),now);
@@ -38,4 +38,9 @@ test('legacy notes remain exportable until explicit removal; active model exclud
  plans.set('a',{stage:'confirmed',group:'compare'});plans.delete('b');
  const retained=mergeLegacyNotes(plans,raw);assert.deepEqual(legacyNotes(retained),legacyNotes(raw));assert.equal(readPlans(retained).get('a').stage,'confirmed');
  const cleaned=writePlans(readPlans(retained));assert.deepEqual(legacyNotes(cleaned),[]);assert.equal(readPlans(cleaned).get('a').group,'compare');
+});
+
+test('unfavorite confirms structured or legacy-only records and preserves notes',()=>{
+ const raw=JSON.stringify([['a',{note:'legacy'}],['b',{stage:'applied'}]]);
+ const plans=readPlans(raw);assert.equal(needsUnfavoriteConfirmation(plans.get('a'),raw,'a'),true);assert.equal(needsUnfavoriteConfirmation(plans.get('b'),raw,'b'),true);assert.equal(needsUnfavoriteConfirmation(null,raw,'c'),false);plans.delete('a');assert.deepEqual(legacyNotes(mergeLegacyNotes(plans,raw)),[{marketId:'a',note:'legacy'}]);
 });

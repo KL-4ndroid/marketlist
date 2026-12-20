@@ -101,3 +101,7 @@ GitHub Actions 使用 Supabase Session pooler 與私人 Google Drive。首輪手
 ## v1.1 活動預告 DEV 集中驗收
 
 Node 22、雙瀏覽器及獨立 PostgreSQL 回歸進展見 [DEV 集中驗收](docs/DEV_ANNOUNCEMENT_ACCEPTANCE.md)。可信歷史保留及操作員發布候選已完成隔離演練。線上發布鎖維持。待核准契約及取得現行 GAS／Drive 後，補 DEV 持久收件、基準交接及一次實際定時觸發。
+
+## STATE 04B — local draft, 2026-12-20
+- Archive baseline 6e19b86; local advertising API exact bound-3 review gate; 320 Node tests passed (mocked remote operations).
+- Sharp registry DNS unavailable; dependency and lockfile unresolved. No remote changes, deployment or browser acceptance. Existing privacy regression remains unresolved.
