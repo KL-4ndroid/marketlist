@@ -114,3 +114,7 @@ Node 22、雙瀏覽器及獨立 PostgreSQL 回歸進展見 [DEV 集中驗收](do
 - 隔離 ZIP 修正版：Node v22.16.0，npm test 351/351，失敗、取消、跳過皆 0；node --check public/app.js 通過；npm run build 33 路由，node scripts/build.mjs --fixture 41 路由。SITE_URL 未設定，canonical/sitemap 未啟用。
 - R01/R02 靜態與資料邏輯檢查完成，實際 DOM 事件與畫面仍待 Muse；R03/R04 瀏覽器互動、七種寬度、鍵盤、焦點、部分選取與輔助技術待 Muse 以交接 HEAD 驗收。完整 DEV VERIFY 未完成，不標記完成。
 - 不驗證 Vercel 部署；不修改資料庫、API、安全設定；PROD 合併與發布須另行核准。IDEF Lite Rev.013 專案內嵌，外部補充模組未核實。
+
+
+## MD-UX-02 P0 — 2026-12-20 DEV interim
+Owner approved P0 only. Base 9f47becb248eaa334b3273b4d7f33292940e01eb. Decision reasons, pending entry, offline diagnostic and initial static-route/loading shell committed through a9ed4ab8591193b67e6c122f0c62171c83a2f1a7. Seven-day policy unchanged. Production snapshot and publication history unavailable; diagnostics BLOCKED_DATA. Runtime tests/build/browser review NOT RUN; no acceptance claimed. Verify status equivalence, diagnostic counts, static routes with API unavailable, loading/error states, filter/favorites regression, responsive and accessibility. P1–P3 deferred; no main merge, PROD deployment or security/data changes.
