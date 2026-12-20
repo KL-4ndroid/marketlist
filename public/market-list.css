@@ -24,3 +24,17 @@
 .market-sort{gap:9px}
 .market-sort>span{min-inline-size:2em;flex:0 0 auto;white-space:nowrap}
 .market-sort select:focus-visible{outline-offset:-3px}
+
+/* MD-FILTER-01: shared geographic controls for directory and calendar. */
+.geo-filter{display:grid;gap:10px;min-width:0}
+.geo-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--green)}
+.geo-summary .btn{min-height:44px;font-size:12px}
+.geo-group{min-width:0;margin:0;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
+.geo-group legend{padding:0 5px;font-weight:700;color:var(--green)}
+.geo-all,.geo-city{display:flex;align-items:center;gap:5px;min-height:44px;cursor:pointer;font-size:13px}
+.geo-cities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.geo-city{padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:#f8f4e8;overflow-wrap:anywhere}
+.geo-city:has(input:checked){background:#e1e8cc;border-color:#b8c8a5}
+.geo-filter input[type=checkbox]{flex:none;width:16px;height:16px;accent-color:var(--green)}
+.geo-filter label:focus-within{outline:2px solid var(--green);outline-offset:2px}
+@media(min-width:390px){.geo-cities{grid-template-columns:repeat(3,minmax(0,1fr))}}
