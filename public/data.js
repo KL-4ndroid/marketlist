@@ -113,7 +113,6 @@ export function filterEvents(d,p,now=new Date()){
  if(q&&!q.split(/\s+/).every(term=>normalize(hay).includes(term)))return false;
  if(!matchesGeography(e.location,p))return false;
  for(let [key,val] of [['category',e.categories],['eligible',e.application.eligibleCategories||[]]])if(p.getAll(key).length&&!p.getAll(key).some(v=>val.includes(v)))return false;
- let state=p.get('status')||'all';if(state!=='all'&&!(state==='soon'?soon(e,now):eventState(e,now)===state))return false;
  if(!e.sessions.some(s=>matchesSession(e,s,p,now)))return false;
  let days=p.get('days'),dayCount=new Set(e.sessions.map(s=>s.date)).size;if(days&&(days==='4+'?dayCount<4:dayCount!==Number(days)))return false;
  let f=p.get('fee');let n=dailyMin(e);if(f==='unknown'&&e.fees.visibility!=='unpublished'||f==='login'&&e.fees.visibility!=='login_required')return false;
