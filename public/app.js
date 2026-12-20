@@ -284,8 +284,11 @@ addEventListener('pageshow',ev=>{if(!ev.persisted)return;try{const ids=JSON.pars
 let loadingComposing=false,loadingTransition=false;
 main.addEventListener('compositionstart',ev=>{if(ev.target.matches('#loading-search input[name="q"]'))loadingComposing=true});
 main.addEventListener('compositionend',ev=>{if(ev.target.matches('#loading-search input[name="q"]'))loadingComposing=false});
+main.addEventListener('blur',ev=>{if(ev.target.matches('#loading-search input[name="q"]'))loadingComposing=false},true);
 async function waitLoadingComposition(){
- while(loadingComposing)await new Promise(resolve=>setTimeout(resolve,50));
+ const deadline=Date.now()+5000;
+ while(loadingComposing&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+ loadingComposing=false;
 }
 function preserveLoadingSearch(draw){
  const form=main.querySelector('#loading-search');
