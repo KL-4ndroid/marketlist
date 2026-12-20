@@ -211,13 +211,15 @@ async function loadAboutStats(){
  const target=document.getElementById('about-snapshot');
  if(!target)return;
  try{
+  loadingTransition=true;
   const record=await initialRecord();
   const {snapshot}=record;
   cacheRecord=record;rawSnapshot=snapshot;updateCacheStatus();
+  loadingTransition=false;
   if(apiPath&&!Cache.isFresh(record))void refreshLive();
   const current=M.publicDisplaySnapshot(snapshot);
   target.textContent='資料快照：'+current.asOfDate+'；公開收錄 '+current.events.length+' 個市集、'+M.marketCounts(current.events.map(event=>({event,sessions:event.sessions}))).operatingDays+' 個營業日。'+(current.coverage?.notes||'');
- }catch{target.textContent='目前無法取得最新收錄統計，不影響本頁說明。'}
+ }catch{loadingTransition=false;target.textContent='目前無法取得最新收錄統計，不影響本頁說明。';updateCacheStatus('暫時無法取得資料，請重試')}
 }
 function about(){main.innerHTML=heading('ABOUT MARKET DAYS','關於市集日和','為攤商整理公開市集招募資訊，減少搜尋、比較及規劃的時間。')+`<section class="section panel"><h2>資料範圍與可信度</h2><p>市集資料依公開來源整理，最新收錄資訊請至市集列表查看。</p><div id="about-snapshot" role="status">正在取得最新收錄統計…</div><p>本站不是主辦方，不接受站內報名或付款。已結束或取消的場次立即移出；尚未結束的市集即使報名已過期仍可瀏覽，並可自行隱藏。超過七天未查核不代表過期，仍標為待確認；未知期限不推定截止日。</p><p>未知費用、時間及資格不會推定。NEW 代表首次公開收錄後 72 小時內的市集或場次；歷史時間未知時不顯示，不代表剛開放報名。</p><a href="/feedback" class="btn">資訊錯誤回報</a></section>`}
 function feedback(){main.innerHTML=heading('REPORT AN ISSUE','資訊錯誤回報','請補充可查核的官方資訊。')+`<form class="form section panel" id="report"><p class="notice">目前尚無回報後端。可下載回報內容自行保留，不會傳送至平台。</p><label class="field">活動 ID<input name="marketId" value="${esc(p.get('id')||'')}"></label><label class="field">問題類型<select name="type">${['報名連結失效','市集已截止','攤費錯誤','日期錯誤','地點錯誤','活動取消','重複活動','其他問題'].map(x=>`<option>${x}</option>`).join('')}</select></label><label class="field">問題說明<textarea required name="description" rows="4"></textarea></label><label class="field">正確資訊<textarea name="correction" rows="3"></textarea></label><label class="field">官方來源網址<input type="url" name="source"></label><button class="btn primary">下載回報草稿</button><p id="report-status" role="status"></p></form>`}
@@ -272,7 +274,7 @@ function updateCacheStatus(message=''){
  if(!apiPath||path==='/feedback')return;
  let bar=document.querySelector('[data-cache-status]');
  if(!bar){
-  bar=document.createElement('div');bar.dataset.cacheStatus='';bar.className='notice';
+  bar=document.createElement('div');bar.dataset.cacheStatus='';bar.className='notice snapshot-cache-status';
   const label=document.createElement('span');label.setAttribute('role','status');bar.append(label);
   const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='更新資料';button.addEventListener('click',()=>void refreshLive({force:true}));bar.append(button);
   document.querySelector('.header')?.after(bar);
@@ -282,7 +284,7 @@ function updateCacheStatus(message=''){
  bar.querySelector('button').disabled=refreshing;
 }
 function applyPending(){
- if(!pendingRecord||!canRefresh())return;
+ if(!pendingRecord||loadingTransition||!canRefresh())return;
  const record=pendingRecord;pendingRecord=null;cacheRecord=record;rawSnapshot=record.snapshot;
  if(path==='/about'){
   const target=document.getElementById('about-snapshot'),current=M.publicDisplaySnapshot(rawSnapshot);
@@ -362,6 +364,7 @@ async function init(){
  let returning=null;
  try{const r=JSON.parse(sessionStorage.getItem('market:detailReturn')||'null');if(r?.returning&&r.path===path&&r.query===location.search){returning=r;sessionStorage.setItem('market:detailReturn',JSON.stringify({...r,returning:false}));if(path==='/'&&H.PERIODS.some(([k])=>k===r.homePeriod))homePeriod=r.homePeriod;if(path==='/favorites'&&r.savedView){const v=r.savedView;savedFilter=['all','urgent','missing',...F.STAGES.map(([k])=>k)].includes(v.filter)?v.filter:'all';savedGroup=['ungrouped',...F.GROUPS.map(([k])=>k)].includes(v.group)?v.group:'';savedSort=['deadline','date','name'].includes(v.sort)?v.sort:'deadline';savedQuery=typeof v.query==='string'?v.query:'';sessionStorage.setItem('market:detailReturn',JSON.stringify({...r,returning:false,savedView:null}))}}}catch{}
  await waitLoadingComposition();if(generation!==initGeneration)return;
+ updateCacheStatus();
  const loadingInput=document.querySelector('#loading-search input[name="q"]');
  const loadingDraft=loadingInput?{value:loadingInput.value,focused:document.activeElement===loadingInput,start:loadingInput.selectionStart,end:loadingInput.selectionEnd}:null;
  render();
@@ -370,9 +373,9 @@ async function init(){
   if(target){target.value=loadingDraft.value;if(loadingDraft.focused){target.focus({preventScroll:true});if(loadingDraft.start!==null&&loadingDraft.end!==null)target.setSelectionRange(loadingDraft.start,loadingDraft.end)}}
  }
  loadingTransition=false;
- updateCacheStatus();if(apiPath&&!Cache.isFresh(cacheRecord))void refreshLive();
  if(returning&&!loadingDraft?.focused){requestAnimationFrame(()=>{const url='/markets/'+encodeURIComponent(returning.id);const links=[...main.querySelectorAll('a[href]')].filter(x=>x.getAttribute('href')===url);const target=links[returning.linkIndex]||links[0];if(target){scrollTo(0,Number(returning.scroll)||0);target.focus({preventScroll:true});const rect=target.getBoundingClientRect();if(rect.top<0||rect.bottom>innerHeight-75)target.scrollIntoView({block:'center'})}else{(document.getElementById('market-result-count')||document.getElementById('saved-result-count')||document.getElementById('cal-agenda')||main).focus()}})}
  else if(path==='/markets')try{if(location.search===sessionStorage.getItem('market:lastQuery'))requestAnimationFrame(()=>scrollTo(0,Number(sessionStorage.getItem('market:scroll')||0)))}catch{}
+ if(apiPath&&!Cache.isFresh(cacheRecord))void refreshLive();
 }
 init()
 })(M);
