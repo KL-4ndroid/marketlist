@@ -68,7 +68,10 @@ test('expired and unknown deadline are independent and filter matches surviving 
  assert.equal(marketRegistrationExpired(a,now),true);assert.equal(registrationDeadlineUnknown(a,s),false);
  assert.equal(marketRegistrationExpired(b,now),false);assert.equal(registrationDeadlineUnknown(b,b.sessions[0]),true);
  assert.equal(marketRegistrationExpired(c,now),false);
- assert.equal(filterEvents(snap,new URLSearchParams(),now).length,3);
+ assert.deepEqual(filterEvents(snap,new URLSearchParams(),now).map(x=>x.id).sort(),['mixed','unknown']);
+ assert.equal(filterEvents(snap,new URLSearchParams('hideExpired=0'),now).length,3);
+ assert.equal(filterEvents(snap,new URLSearchParams('status=all'),now).length,3);
+ assert.equal(filterEvents(snap,new URLSearchParams('status=closed'),now).length,2);
  assert.deepEqual(filterEvents(snap,q,now).map(x=>x.id).sort(),['mixed','unknown']);
  assert.equal(matchesSession(c,c.sessions[0],q,now),false);assert.equal(matchesSession(c,c.sessions[1],q,now),true);
  assert.equal(filterEvents(snap,new URLSearchParams('hideExpired=1&from=2027-01-31&to=2027-01-31'),now).some(x=>x.id==='mixed'),false);

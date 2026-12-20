@@ -1,4 +1,4 @@
-import {todayTW,addDays,filterEvents,matchesSession,sessionState,deadline,publicSessionDay} from './data.js';
+import {todayTW,addDays,filterEvents,matchesSession,sessionState,deadline,publicSessionDay,hideExpiredByDefault} from './data.js';
 export function validDay(value){
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
  const t=new Date(value+'T12:00:00+08:00');return Number.isFinite(+t)&&todayTW(t)===value;
@@ -26,7 +26,7 @@ export function showAnnouncements(params){
 }
 export function calendarModel(snapshot,params,{type='event',favorites=new Set(),savedOnly=false,now=new Date()}={}){
  // The existing list applies event-level status. Calendar applies status at the session level.
- const eventParams=new URLSearchParams(params);eventParams.set('status','all');
+ const eventParams=new URLSearchParams(params);eventParams.set('status','all');eventParams.set('hideExpired',hideExpiredByDefault(params)?'1':'0');
  const events=filterEvents(snapshot,eventParams,now).filter(e=>!savedOnly||favorites.has(e.id));
  const index=new Map(),undated=new Set();let matchedEvents=0;
  const announcementParams=new URLSearchParams(params);announcementParams.set('status','announced');
@@ -58,5 +58,5 @@ export function calendarModel(snapshot,params,{type='event',favorites=new Set(),
 export const announcementCount=rows=>rows.filter(r=>r.event.application.status==='announced').length;
 export function periodStats(model,range,favorites){
  const rows=range.dates.flatMap(date=>model.index.get(date)||[]);
- return {days:range.dates.filter(date=>model.index.has(date)).length,events:new Set(rows.map(r=>r.event.id)).size,saved:new Set(rows.filter(r=>favorites.has(r.event.id)).map(r=>r.event.id)).size};
+ return {marketDates:rows.length,days:range.dates.filter(date=>model.index.has(date)).length,events:new Set(rows.map(r=>r.event.id)).size,saved:new Set(rows.filter(r=>favorites.has(r.event.id)).map(r=>r.event.id)).size};
 }

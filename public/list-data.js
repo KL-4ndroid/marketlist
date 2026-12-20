@@ -15,7 +15,7 @@ export function filterRows(params,labels,statusLabels){
  if(key==='region')label=labels.regions[value]||value;
  if(key==='category'||key==='eligible')label=labels.categories[value]||value;
  if(key==='status')label=value==='all'?'全部狀態':value==='soon'?'即將截止':statusLabels[value]||value;
- if(key==='hideExpired')label='隱藏報名已過期';
+ if(key==='hideExpired')label=value==='1'?'隱藏報名已過期':'包含報名已過期';
  if(key==='fee')label=new Map(FEE_OPTIONS).get(value)||value;
  if(key==='days')label=value==='4+'?'四日以上':value+' 日';
  if(key==='max')label='NT$'+value;
@@ -25,6 +25,7 @@ export function filterRows(params,labels,statusLabels){
 export function draftParams(entries,current){
  const next=new URLSearchParams();
  for(const [k,v] of entries)if(String(v).trim()&&!(k==='status'&&v==='all'))next.append(k,String(v).trim());
+ if(!next.has('hideExpired'))next.set('hideExpired','0');
  if(next.get('fee')!=='budget')next.delete('max');
  for(const k of ['sort','view'])if(current.get(k))next.set(k,current.get(k));
  return next;
