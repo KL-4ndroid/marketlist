@@ -105,3 +105,12 @@ Node 22、雙瀏覽器及獨立 PostgreSQL 回歸進展見 [DEV 集中驗收](do
 ## STATE 04B — local draft, 2026-12-20
 - Archive baseline 6e19b86; local advertising API exact bound-3 review gate; 320 Node tests passed (mocked remote operations).
 - Sharp registry DNS unavailable; dependency and lockfile unresolved. No remote changes, deployment or browser acceptance. Existing privacy regression remains unresolved.
+
+
+## MD-FILTER-01 — 2026-12-20 DEV 驗收交接
+
+- 基底 main `beb62f8fd572d891806fb0de1f9b142d71c6cc3c`；原始開發版本 `bc40f60565f3d53cf7ddd79b5a5ebf043f67d7b7`。修正與測試提交 `9d5d1f33d2be172e680ce58cba34cc3edbf68751`；交接以分支最新 HEAD 為準。
+- 固定 22 縣市、跨區複選、共用列表與行事曆；R01 排除地理 checkbox 重複 refresh；R02 保留舊網址交集並提示勾選僅供參考，修改後使用新縣市條件。新增兩項草稿相容性測試。
+- 隔離 ZIP 修正版：Node v22.16.0，npm test 351/351，失敗、取消、跳過皆 0；node --check public/app.js 通過；npm run build 33 路由，node scripts/build.mjs --fixture 41 路由。SITE_URL 未設定，canonical/sitemap 未啟用。
+- R01/R02 靜態與資料邏輯檢查完成，實際 DOM 事件與畫面仍待 Muse；R03/R04 瀏覽器互動、七種寬度、鍵盤、焦點、部分選取與輔助技術待 Muse 以交接 HEAD 驗收。完整 DEV VERIFY 未完成，不標記完成。
+- 不驗證 Vercel 部署；不修改資料庫、API、安全設定；PROD 合併與發布須另行核准。IDEF Lite Rev.013 專案內嵌，外部補充模組未核實。

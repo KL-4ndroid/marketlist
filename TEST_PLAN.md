@@ -46,3 +46,12 @@ v0.9 基線 CI：Frontend checks 31/31 (47981858681)、Browser acceptance 32/32 
 
 ## 2026-12-20 核准修訂（STATE 04B，未部署）
 使用者接受自由文字備註功能退化；本條優先於前文歷史備註功能規格／測試。C09/C10 保留舊資料與使用者控制：停止新增、編輯、顯示、搜尋，舊備註本機唯讀保存及 JSON 下載，獨立確認才永久移除。取消收藏若有分類、進度或僅舊備註均須確認；取消收藏不刪舊備註。保留結構化進度、分類、ID、儲存鍵；不得上傳。驗收須覆蓋取消／確認、下載、獨立移除及無編輯入口；瀏覽器證據待 Muse。其他安全條款不變。
+
+
+## MD-FILTER-01 — 2026-12-20 DEV 驗收交接
+
+- 基底 main `beb62f8fd572d891806fb0de1f9b142d71c6cc3c`；原始開發版本 `bc40f60565f3d53cf7ddd79b5a5ebf043f67d7b7`。修正與測試提交 `9d5d1f33d2be172e680ce58cba34cc3edbf68751`；交接以分支最新 HEAD 為準。
+- 固定 22 縣市、跨區複選、共用列表與行事曆；R01 排除地理 checkbox 重複 refresh；R02 保留舊網址交集並提示勾選僅供參考，修改後使用新縣市條件。新增兩項草稿相容性測試。
+- 隔離 ZIP 修正版：Node v22.16.0，npm test 351/351，失敗、取消、跳過皆 0；node --check public/app.js 通過；npm run build 33 路由，node scripts/build.mjs --fixture 41 路由。SITE_URL 未設定，canonical/sitemap 未啟用。
+- R01/R02 靜態與資料邏輯檢查完成，實際 DOM 事件與畫面仍待 Muse；R03/R04 瀏覽器互動、七種寬度、鍵盤、焦點、部分選取與輔助技術待 Muse 以交接 HEAD 驗收。完整 DEV VERIFY 未完成，不標記完成。
+- 不驗證 Vercel 部署；不修改資料庫、API、安全設定；PROD 合併與發布須另行核准。IDEF Lite Rev.013 專案內嵌，外部補充模組未核實。
