@@ -1,3 +1,4 @@
+import {matchesGeography} from './geo-filter.js';
 import {ANNOUNCEMENT_CONTRACT,validateAnnouncement} from './announcement-contract.js';
 // Public snapshot validation shared by network, cache and static build.
 const isRecord=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -89,7 +90,7 @@ export const sourceCheckedOn=e=>e.application.status==='announced'?e.announcemen
 export function filterEvents(d,p,now=new Date()){
  let all=d.events.filter(e=>{let normalize=v=>String(v).normalize('NFKC').toLowerCase().replaceAll('臺','台');let q=normalize(p.get('q')||'').trim();let hay=[e.name,e.organizer,e.location.city,e.location.venue,e.location.address,...e.categories.map(k=>d.labels.categories[k]),...(e.application.eligibleCategories||[]).map(k=>d.labels.categories[k]),e.application.eligibilityNote].join(' ').toLowerCase();
  if(q&&!q.split(/\s+/).every(term=>normalize(hay).includes(term)))return false;
- for(let [key,val] of [['region',e.location.region],['city',e.location.city]])if(p.getAll(key).length&&!p.getAll(key).includes(val))return false;
+ if(!matchesGeography(e.location,p))return false;
  for(let [key,val] of [['category',e.categories],['eligible',e.application.eligibleCategories||[]]])if(p.getAll(key).length&&!p.getAll(key).some(v=>val.includes(v)))return false;
  let state=p.get('status')||'all';if(state!=='all'&&!(state==='soon'?soon(e,now):eventState(e,now)===state))return false;
  let from=p.get('from'),to=p.get('to');if((from||to||p.get('hideExpired')==='1')&&!e.sessions.some(s=>matchesSession(e,s,p,now)))return false;
