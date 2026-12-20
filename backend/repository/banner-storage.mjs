@@ -1,3 +1,4 @@
+import {checkDatabaseBinding} from './database-binding.mjs';
 import {createHash} from 'node:crypto';
 export const MAX_ASSET=2*1024*1024;
 export const BUCKET='market-banner-assets';
@@ -5,7 +6,8 @@ export const validAsset=id=>typeof id==='string'&&/^[a-f0-9]{64}\.webp$/.test(id
 export const assetId=bytes=>createHash('sha256').update(bytes).digest('hex')+'.webp';
 // The storage adapter accepts only canonical, previously decoded/re-encoded WebP.
 // It never accepts a caller-supplied host, bucket, path or credential.
-export function createBannerStorage({url,secretKey,fetcher=fetch}){
+export function createBannerStorage({environment,url,secretKey,fetcher=fetch}){
+ if(!checkDatabaseBinding({VERCEL_ENV:environment,SUPABASE_URL:url,SUPABASE_SECRET_KEY:secretKey}).ok)throw Error('database binding invalid');
  const u=new URL(url);
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!/^sb_secret_/.test(secretKey||''))throw Error('storage configuration invalid');
  const headers={apikey:secretKey};

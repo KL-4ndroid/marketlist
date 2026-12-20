@@ -1,3 +1,4 @@
+import {checkDatabaseBinding} from './database-binding.mjs';
 import {timingSafeEqual} from 'node:crypto';
 import {autonomousContract,readAutonomousBase,runAutonomousIntake,INDEXED_AUTONOMOUS_CONTRACT} from './autonomous-intake.mjs';
 import {isAnnouncementDelivery,previewAnnouncementDelivery} from './announcement-delivery.mjs';
@@ -21,7 +22,8 @@ async function body(req){
  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>MAX)fail(413,'JSON 超過 4 MiB');chunks.push(chunk)}
  try{return JSON.parse(Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/,''))}catch{fail(400,'JSON 格式錯誤')}
 }
-export function createRemoteRpc({url,secretKey,fetcher=fetch}){
+export function createRemoteRpc({environment,url,secretKey,fetcher=fetch}){
+ if(!checkDatabaseBinding({VERCEL_ENV:environment,SUPABASE_URL:url,SUPABASE_SECRET_KEY:secretKey}).ok)throw Error('database binding invalid');
  let u;try{u=new URL(url)}catch{throw Error('database configuration invalid')}
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||typeof secretKey!=='string'||!secretKey.startsWith('sb_secret_'))throw Error('database configuration invalid');
  return async(name,args={})=>{
@@ -48,6 +50,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    const commissionRead=env.MARKET_AUTONOMOUS_V10==='commission'&&env.INTAKE_AUTO_PUBLISH==='false'&&
     path==='/api/v1/imports/base'&&req.method==='GET'&&typeof req.headers['x-intake-contract']==='string'&&req.headers['x-intake-contract']===autonomousContract(env)&&previewHeader===undefined;
    if(env.MARKET_DATA_BACKEND!=='supabase'||(env.MARKET_REMOTE_INTAKE!=='true'&&!commissionRead))return send(res,503,{error:'remote_intake_disabled'});
+   if(!checkDatabaseBinding(env).ok)return send(res,503,{error:'remote_intake_configuration_invalid'});
    const receiver=env.INTAKE_TOKEN,adminKey=env.INTAKE_ADMIN_TOKEN;
    if(typeof adminKey!=='string'||adminKey.length<32||receiver===adminKey||(!directReview&&(typeof receiver!=='string'||receiver.length<32)))return send(res,503,{error:'remote_intake_configuration_invalid'});
    const admin=equalToken(req,adminKey),received=equalToken(req,receiver);
@@ -55,7 +58,7 @@ export function createRemoteIntakeHandler({env=process.env,fetcher=fetch,rpc:inj
    if(directReview&&!admin)return send(res,403,{error:'admin_required'});
 
    if(previewHeader!==undefined&&(path!=='/api/v1/imports'||req.method!=='POST'))return send(res,405,{error:'announcement_preview_requires_import_post'});
-   const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+   const rpc=injected||createRemoteRpc({environment:env.VERCEL_ENV,url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
    const autonomousHeader=req.headers['x-intake-contract'];
    if(directReview&&(autonomousHeader!==undefined||path==='/api/v1/imports/base'||previewHeader!==undefined))
     return send(res,422,{error:'direct_review_requires_plain_candidate'});

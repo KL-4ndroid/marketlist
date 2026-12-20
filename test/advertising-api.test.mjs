@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAdsHandler} from '../api/market-ads.js';
 const host='example.invalid',token='a'.repeat(40),receiver='b'.repeat(40);
-const env={MARKET_AUTONOMOUS_V10:'review',INTAKE_AUTO_PUBLISH:'false',INTAKE_AUTO_POLICY:'risk-v1',MARKET_AUTONOMOUS_CONTRACT:'risk-v1-bound-3',MARKET_AUTONOMOUS_PROD_BOUND3:'1',MARKET_AUTONOMOUS_TARGET:'production',SUPABASE_URL:'https://fvdufmvoaiypgaxnuixz.supabase.co',MARKET_DATA_BACKEND:'supabase',VERCEL_ENV:'production',SITE_URL:'https://'+host,MARKET_SEO_INDEX:'1',INTAKE_ADMIN_TOKEN:token,INTAKE_TOKEN:receiver};
+const env={SUPABASE_SECRET_KEY:'sb_secret_fixture_only',MARKET_AUTONOMOUS_V10:'review',INTAKE_AUTO_PUBLISH:'false',INTAKE_AUTO_POLICY:'risk-v1',MARKET_AUTONOMOUS_CONTRACT:'risk-v1-bound-3',MARKET_AUTONOMOUS_PROD_BOUND3:'1',MARKET_AUTONOMOUS_TARGET:'production',SUPABASE_URL:'https://fvdufmvoaiypgaxnuixz.supabase.co',MARKET_DATA_BACKEND:'supabase',VERCEL_ENV:'production',SITE_URL:'https://'+host,MARKET_SEO_INDEX:'1',INTAKE_ADMIN_TOKEN:token,INTAKE_TOKEN:receiver};
 const settings={enabled:true,googleEnabled:true,googleClient:'ca-pub-0000000000000001',homeSlot:'0000000001',googleReady:true,cmpReady:true,privacyReady:true,operator:'<test>',contact:'test@example.invalid',partners:[{provider:'sponsor',title:'Fixture only',url:'https://example.invalid/',placement:'home',until:'2099-01-01'}]};
 const record={revision:'1',settings,updatedAt:null};
 async function request({route='public',method='GET',headers={},body,patch={},rpc=async()=>record,storage,fetcher,asset,url}={}){

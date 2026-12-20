@@ -1,3 +1,4 @@
+import {DEV_ORIGIN,PROD_ORIGIN} from './database-binding.mjs';
 // Bound v1.0 autonomous recruitment intake. Opt-in, separate from v1.1 review.
 // Reuses existing receipt and publication RPCs; no new grants or database tables.
 import {digest,validateCandidate,validateRetainedLegacyBaseline,validateBoundRetainedProposal,validateIndexedCandidate,validateIndexedProposal} from '../intake/engine.mjs';
@@ -6,7 +7,7 @@ import {todayTW} from '../../public/data.js';
 export const AUTONOMOUS_CONTRACT='risk-v1-bound-1';
 export const RETAINED_AUTONOMOUS_CONTRACT='risk-v1-bound-2';
 export const INDEXED_AUTONOMOUS_CONTRACT='risk-v1-bound-3';
-const targets={'dev-preview':['preview','https://cfmheaxlhyelkedafmul.supabase.co'],'production':['production','https://fvdufmvoaiypgaxnuixz.supabase.co']};
+const targets={'dev-preview':['preview',DEV_ORIGIN],'production':['production',PROD_ORIGIN]};
 export function autonomousContract(env){
  if(env.MARKET_AUTONOMOUS_CONTRACT===undefined||env.MARKET_AUTONOMOUS_CONTRACT===AUTONOMOUS_CONTRACT)return AUTONOMOUS_CONTRACT;
  if([RETAINED_AUTONOMOUS_CONTRACT,INDEXED_AUTONOMOUS_CONTRACT].includes(env.MARKET_AUTONOMOUS_CONTRACT)&&env.MARKET_AUTONOMOUS_TARGET==='dev-preview'&&env.VERCEL_ENV==='preview'&&env.SUPABASE_URL===targets['dev-preview'][1])return env.MARKET_AUTONOMOUS_CONTRACT;

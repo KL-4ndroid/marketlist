@@ -8,7 +8,7 @@ import {digest,validateCandidate,validateBoundRetainedProposal} from '../backend
 import {prepareBoundRetainedRiskImport,riskGate} from '../backend/intake/risk-policy.mjs';
 const base=JSON.parse(await readFile(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const receiver='test-receive-token-12345678901234567890',admin='test-administrator-token-12345678901234567890';
-const env={MARKET_DATA_BACKEND:'supabase',MARKET_REMOTE_INTAKE:'true',INTAKE_TOKEN:receiver,INTAKE_ADMIN_TOKEN:admin};
+const env={VERCEL_ENV:'preview',SUPABASE_URL:'https://cfmheaxlhyelkedafmul.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_fixture_only',MARKET_DATA_BACKEND:'supabase',MARKET_REMOTE_INTAKE:'true',INTAKE_TOKEN:receiver,INTAKE_ADMIN_TOKEN:admin};
 const now=()=>new Date('2026-12-08T10:00:00+08:00');
 const candidate=()=>{const d=structuredClone(base);d.asOfDate='2026-12-08';for(const e of d.events)e.application.checkedOn=d.asOfDate;return d};
 async function withServer(extra,fn){

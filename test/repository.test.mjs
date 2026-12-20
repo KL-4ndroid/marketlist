@@ -9,15 +9,15 @@ import {stageCandidate} from '../backend/repository/stage.mjs';
 import {retentionPreview} from '../backend/repository/retention.mjs';
 const base=JSON.parse(await readFile(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const bundle={current:base,previous:null,versionId:'1',epoch:'1',publishedAt:'2026-12-07T12:00:00+08:00',action:'publish',seenIds:[]};
-const secretKey='sb_secret_test_only_not_real',url='https://project.example.invalid',env={MARKET_DATA_BACKEND:'supabase',SUPABASE_URL:url,SUPABASE_SECRET_KEY:secretKey};
+const secretKey='sb_secret_test_only_not_real',url='https://cfmheaxlhyelkedafmul.supabase.co',env={VERCEL_ENV:'preview',MARKET_DATA_BACKEND:'supabase',SUPABASE_URL:url,SUPABASE_SECRET_KEY:secretKey};
 const now=()=>new Date('2026-12-08T10:00:00+08:00');
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 test('server repository sends secret only to the configured RPC and validates published bundle',async()=>{
- let calls=0;const store=createSupabaseRepository({url,secretKey,fetcher:async(u,opts)=>{calls++;assert.equal(u,url+'/rest/v1/rpc/market_read_bundle');assert.equal(opts.headers.apikey,secretKey);assert.equal(opts.headers.Authorization,undefined);assert.equal(opts.redirect,'error');return reply(bundle)}});
+ let calls=0;const store=createSupabaseRepository({environment:'preview',url,secretKey,fetcher:async(u,opts)=>{calls++;assert.equal(u,url+'/rest/v1/rpc/market_read_bundle');assert.equal(opts.headers.apikey,secretKey);assert.equal(opts.headers.Authorization,undefined);assert.equal(opts.redirect,'error');return reply(bundle)}});
  const d=await store.read();assert.equal(d.current.events.length,35);assert.equal(d.databaseEpoch,'1');assert.equal(calls,1);
- assert.throws(()=>createSupabaseRepository({url:'http://example.invalid',secretKey}));
- assert.throws(()=>createSupabaseRepository({url,secretKey:'sb_publishable_test'}));
- await assert.rejects(createSupabaseRepository({url,secretKey,fetcher:async()=>reply(null)}).read());
+ assert.throws(()=>createSupabaseRepository({environment:'preview',url:'http://example.invalid',secretKey}));
+ assert.throws(()=>createSupabaseRepository({environment:'preview',url,secretKey:'sb_publishable_test'}));
+ await assert.rejects(createSupabaseRepository({environment:'preview',url,secretKey,fetcher:async()=>reply(null)}).read());
 });
 test('same-origin route uses rolling repository and does not expose secrets or failures',async()=>{
  let clock=now(),enabled=false,calls=0;

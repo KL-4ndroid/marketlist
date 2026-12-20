@@ -1,3 +1,4 @@
+import {checkDatabaseBinding} from '../backend/repository/database-binding.mjs';
 import {readFile} from 'node:fs/promises';
 import {createRemoteRpc} from '../backend/repository/remote-intake.mjs';
 import {normalizeAdsSettings,adsAdminView,adsProjection} from '../backend/repository/advertising.mjs';
@@ -19,7 +20,7 @@ const originOK=(req,env)=>{
  try{const u=new URL(env.SITE_URL);return u.protocol==='https:'&&u.origin===env.SITE_URL&&req.headers?.host===u.host}catch{return false}
 };
 // Reuse the existing exact environment/project binding; never trust request headers.
-const boundEnvironment=env=>env.MARKET_DATA_BACKEND==='supabase'&&env.MARKET_AUTONOMOUS_V10==='review'&&env.INTAKE_AUTO_PUBLISH==='false'&&env.INTAKE_AUTO_POLICY==='risk-v1'&&autonomousContract(env)===INDEXED_AUTONOMOUS_CONTRACT;
+const boundEnvironment=env=>checkDatabaseBinding(env).ok&&env.MARKET_DATA_BACKEND==='supabase'&&env.MARKET_AUTONOMOUS_V10==='review'&&env.INTAKE_AUTO_PUBLISH==='false'&&env.INTAKE_AUTO_POLICY==='risk-v1'&&autonomousContract(env)===INDEXED_AUTONOMOUS_CONTRACT;
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 async function input(req,max=32768){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers?.['content-type']||''))fail(415,'需要 application/json');
@@ -66,7 +67,7 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
    if(!admin&&(env.VERCEL_ENV!=='production'||!originOK(req,env)))return route==='privacy'?await privacy(null):route==='txt'?send(404,'Not configured','text/plain; charset=utf-8'):send(200,disabled());
    if(route==='asset'){
     if(env.MARKET_BANNER_ASSETS_READY!=='1')return send(503,{error:'素材服務尚未開放'});
-    const storage=injectedStorage||createBannerStorage({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+    const storage=injectedStorage||createBannerStorage({environment:env.VERCEL_ENV,url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
     if(req.method==='GET'){
      if(!validAsset(imageId))return send(404,{error:'not_found'});
      const bytes=await storage.read(imageId);return bytes?send(200,{id:imageId,base64:bytes.toString('base64')}):send(404,{error:'not_found'});
@@ -80,7 +81,7 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
     const canonical=await convert(bytes);const id=await storage.putCanonical(canonical);
     return send(201,{id,base64:canonical.toString('base64')});
    }
-   const rpc=injected||createRemoteRpc({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+   const rpc=injected||createRemoteRpc({environment:env.VERCEL_ENV,url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
    if(admin&&req.method==='POST'){
     const d=await input(req);
     if(!d||Object.keys(d).some(k=>!['expectedRevision','settings'].includes(k))||typeof d.expectedRevision!=='string'||!/^(0|[1-9]\d{0,18})$/.test(d.expectedRevision)||BigInt(d.expectedRevision)>9223372036854775807n)fail(422,'設定版本不符');
@@ -98,7 +99,7 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
      const check=new Set([...refs.filter(id=>!known.has(id)),...newlyEnabled.flatMap(b=>[b.desktop,b.mobile]).filter(Boolean)]);
      if(check.size){
       if(env.MARKET_BANNER_ASSETS_READY!=='1')fail(422,'素材服務尚未開放，無法新增素材或啟用自營廣告');
-      const storage=injectedStorage||createBannerStorage({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+      const storage=injectedStorage||createBannerStorage({environment:env.VERCEL_ENV,url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
       // Bound concurrency to avoid allocating all images simultaneously.
       const ids=[...check];
       for(let i=0;i<ids.length;i+=2){
@@ -116,7 +117,7 @@ export function createAdsHandler({env=process.env,fetcher=fetch,rpc:injected,sto
    const cfg=adsProjection(env,record);
    if(route==='image'){
     if(!cfg.enabled||!cfg.banners?.some(b=>b.desktop===imageId||b.mobile===imageId))return send(404,'Not found','text/plain; charset=utf-8');
-    const storage=injectedStorage||createBannerStorage({url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
+    const storage=injectedStorage||createBannerStorage({environment:env.VERCEL_ENV,url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,fetcher});
     const bytes=await storage.read(imageId);
     return bytes?send(200,bytes,'image/webp',{'Cross-Origin-Resource-Policy':'same-origin','Content-Length':String(bytes.length)}):send(404,'Not found','text/plain; charset=utf-8');
    }

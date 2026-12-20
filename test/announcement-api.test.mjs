@@ -12,8 +12,8 @@ function fixture(status='announced'){
  return {schemaVersion:status==='announced'?'1.1.0':'1.0.0',locale:'zh-TW',timezone:'Asia/Taipei',asOfDate:day,coverage:{},labels:{regions:{south:'南部'},categories:{craft:'手作'},statuses:status==='announced'?{open:'招募中',announced:'活動預告'}:{open:'招募中'},verification:{},deadlineTypes:{unpublished:'未公布'},feeVisibility:{unpublished:'未公布'}},events:[e]};
 }
 async function run(t,{current=fixture(),previous=null,enabled=false,action='publish'}={}){
- const env={MARKET_DATA_BACKEND:'supabase',SUPABASE_URL:'https://example.com',SUPABASE_SECRET_KEY:'sb_secret_test_only',MARKET_ANNOUNCEMENT_READ:enabled?'1':'0'};
- const fetcher=async(url,options)=>{assert.equal(url,'https://example.com/rest/v1/rpc/market_read_bundle');assert.equal(options.body,'{}');return {ok:true,json:async()=>({current,previous,action,versionId:'2',epoch:'2',publishedAt:day+'T12:00:00+08:00',seenIds:[],draft:{privateNote:'PRIVATE'}})}};
+ const env={MARKET_DATA_BACKEND:'supabase',VERCEL_ENV:'preview',SUPABASE_URL:'https://cfmheaxlhyelkedafmul.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_test_only',MARKET_ANNOUNCEMENT_READ:enabled?'1':'0'};
+ const fetcher=async(url,options)=>{assert.equal(url,'https://cfmheaxlhyelkedafmul.supabase.co/rest/v1/rpc/market_read_bundle');assert.equal(options.body,'{}');return {ok:true,json:async()=>({current,previous,action,versionId:'2',epoch:'2',publishedAt:day+'T12:00:00+08:00',seenIds:[],draft:{privateNote:'PRIVATE'}})}};
  const server=createServer(createPublicHandler({env,fetcher,now}));server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>{server.closeAllConnections();return new Promise(resolve=>server.close(resolve))});
  // Each fixture has a short-lived loopback listener. Avoid reusing a pooled socket after teardown.
  return (path,options={})=>fetch('http://127.0.0.1:'+server.address().port+path,{

@@ -8,7 +8,7 @@ const template=readFileSync(new URL('../public/index.html',import.meta.url),'utf
 const fixture=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8'));
 const time=new Date('2026-12-18T10:00:00+08:00');
 const snapshot=publicDisplaySnapshot(fixture,time),origin='https://market.example.invalid',host='market.example.invalid';
-const env={SITE_URL:origin,MARKET_SEO_INDEX:'1',VERCEL_ENV:'production',MARKET_SNAPSHOT_API:'/api/v1/snapshot',MARKET_DATA_BACKEND:'supabase'};
+const env={SUPABASE_URL:'https://fvdufmvoaiypgaxnuixz.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_fixture_only',SITE_URL:origin,MARKET_SEO_INDEX:'1',VERCEL_ENV:'production',MARKET_SNAPSHOT_API:'/api/v1/snapshot',MARKET_DATA_BACKEND:'supabase'};
 async function call(handler,url,{method='GET',hostValue=host}={}){
  let result={};
  await handler({url,method,headers:{host:hostValue}},{writeHead(status,headers){result={status,headers}},end(body){result.body=body}});
@@ -44,7 +44,7 @@ test('live HTML provides truthfully derived status, canonical and breadcrumb wit
  assert.ok(marketMeta(e,time).desc.includes(e.location.city));
 });
 test('prelaunch, preview and alternate hostname are noindex; sitemap disabled',async()=>{
- for(const [overrides,h] of [[{MARKET_SEO_INDEX:''},host],[{VERCEL_ENV:'preview'},host],[{},'preview.example.invalid'],[{SITE_URL:''},host]]){
+ for(const [overrides,h] of [[{MARKET_SEO_INDEX:''},host],[{VERCEL_ENV:'preview',SUPABASE_URL:'https://cfmheaxlhyelkedafmul.supabase.co'},host],[{},'preview.example.invalid'],[{SITE_URL:''},host]]){
   const f=handler(overrides);
   const r=await call(f,'/api/market-seo?_seoRoute=detail&_seoId=g9-chiayi-2027-good-life',{hostValue:h});
   assert.equal(r.status,200);

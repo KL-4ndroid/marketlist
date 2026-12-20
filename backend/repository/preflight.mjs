@@ -1,3 +1,4 @@
+import {checkDatabaseBinding} from './database-binding.mjs';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {runPsql} from './stage.mjs';
@@ -12,6 +13,7 @@ export function checkConfig(env=process.env){
  if(env.INTAKE_BOOTSTRAP_ENABLED==='true'&&!remote)issues.push('bootstrap requires remote intake');
  if(auto&&!remote)issues.push('automatic publication requires remote intake');
  if(enabled&&(!httpsOrigin(env.SUPABASE_URL)||!env.SUPABASE_SECRET_KEY?.startsWith('sb_secret_')))issues.push('server-side Supabase URL or secret key missing/invalid');
+ if(enabled&&(env.VERCEL==='1'||env.VERCEL_ENV!==undefined)&&!checkDatabaseBinding(env).ok)issues.push('database environment binding invalid');
  if(remote&&(!env.INTAKE_TOKEN||env.INTAKE_TOKEN.length<32||!env.INTAKE_ADMIN_TOKEN||env.INTAKE_ADMIN_TOKEN.length<32||env.INTAKE_TOKEN===env.INTAKE_ADMIN_TOKEN))issues.push('distinct receiver and administrator tokens required');
  if(env.SITE_URL&&!httpsOrigin(env.SITE_URL))issues.push('SITE_URL must be HTTPS origin');
  for(const k of Object.keys(env))if(/^(NEXT_PUBLIC_|VITE_|PUBLIC_)/.test(k)&&/(SECRET|INTAKE_TOKEN|ADMIN_TOKEN|SERVICE_ROLE|PGPASSWORD)/i.test(k)&&env[k])issues.push('public-prefixed secret variable detected');
