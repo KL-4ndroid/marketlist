@@ -70,19 +70,19 @@ test('market directory filter draft, cancel, result count and compact list',asyn
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
  const before=page.url();await page.getByRole('button',{name:/篩選條件/}).click();
  const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();
- await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
- await expect(dialog.getByRole('button',{name:/套用篩選.*場/})).toBeVisible();
+ await dialog.locator('[data-geo-region="south"]').check();
+ await expect(dialog.getByRole('button',{name:/套用篩選.*個市集/})).toBeVisible();
  await dialog.getByRole('button',{name:'關閉篩選'}).click();
  await expect(dialog).not.toBeVisible();expect(page.url()).toBe(before);
  await page.getByRole('button',{name:/篩選條件/}).click();
- await expect(dialog.getByRole('checkbox',{name:'南部',exact:true})).not.toBeChecked();
- await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ await expect(dialog.locator('[data-geo-region="south"]')).not.toBeChecked();
+ await dialog.locator('[data-geo-region="south"]').check();
  await dialog.getByRole('button',{name:'下週末',exact:true}).click();
  await dialog.getByRole('button',{name:/套用篩選/}).click();
- await expect(dialog).not.toBeVisible();expect(page.url()).toContain('region=south');expect(page.url()).toContain('from=2026-12-19');
+ await expect(dialog).not.toBeVisible();expect(new URL(page.url()).searchParams.getAll('city')).toEqual(['嘉義市','嘉義縣','台南市','高雄市','屏東縣']);expect(page.url()).toContain('from=2026-12-19');
  await expect(page.getByLabel('已套用篩選')).toBeVisible();
  await page.getByRole('link',{name:'列表',exact:true}).click();
- expect(page.url()).toContain('view=list');expect(page.url()).toContain('region=south');
+ expect(page.url()).toContain('view=list');expect(new URL(page.url()).searchParams.getAll('city')).toEqual(['嘉義市','嘉義縣','台南市','高雄市','屏東縣']);
  await expect(page.locator('.market-view-switch [aria-current]')).toHaveText('列表');
 });
 test('market directory budget input is required only in custom mode',async({page})=>{
@@ -152,10 +152,10 @@ test('v0.7 calendar navigation, exact sessions, saved-only and restored URL',asy
 test('v0.7 calendar filter uses draft and keeps mode',async({page})=>{
  await page.goto('/calendar?calDate=2026-12-08&calMode=week&calType=deadline');
  await page.getByRole('button',{name:/篩選條件/}).click();
- const dialog=page.getByRole('dialog');await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ const dialog=page.getByRole('dialog');await dialog.locator('[data-geo-region="south"]').check();
  await dialog.getByRole('button',{name:/套用篩選/}).click();
  await expect(dialog).not.toBeVisible();
- expect(page.url()).toContain('region=south');expect(page.url()).toContain('calMode=week');expect(page.url()).toContain('calType=deadline');
+ expect(new URL(page.url()).searchParams.getAll('city')).toEqual(['嘉義市','嘉義縣','台南市','高雄市','屏東縣']);expect(page.url()).toContain('calMode=week');expect(page.url()).toContain('calType=deadline');
  await expect(page.locator('[data-caltype="deadline"]')).toHaveAttribute('aria-pressed','true');
 });
 
@@ -565,11 +565,11 @@ test('Batch 02 perf candidate keeps initial loading footer outside viewport and 
  await expect(page.locator('#market-result-count')).toBeVisible();
  await page.locator('.market-filter-open').click();
  const dialog=page.locator('#market-filter-dialog');
- await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ await dialog.locator('[data-geo-region="south"]').check();
  const count=await dialog.locator('#draft-result-count').innerText();
- expect(count).toMatch(/（\d+ 場）/);
+ expect(count).toMatch(/（\d+ 個市集）/);
  await dialog.getByRole('button',{name:/套用篩選/}).click();
- await expect(page.locator('#market-result-count')).toHaveText(count.match(/\d+/)[0]+' 筆結果');
+ await expect(page.locator('#market-result-count')).toHaveText(new RegExp('^'+count.match(/\d+/)[0]+' 個市集・共 \\d+ 個營業日$'));
  await expect(page.locator('.market-filter-open')).toBeFocused();
 });
 
