@@ -28,3 +28,18 @@ test('live API refresh removes withdrawn content, retains favorites, and recover
  fail=false;doc=structuredClone(base);await page.getByRole('button',{name:'更新資料',exact:true}).click();
  await expect(page.locator('main')).toContainText(base.events[0].name);
 });
+
+test('snapshot cache refreshes in background at twelve-hour boundary',async({page})=>{
+ const start=new Date('2026-12-08T10:00:00+08:00');
+ await page.clock.install({time:start});
+ let requests=0,release;const gate=new Promise(resolve=>{release=resolve});
+ await page.route('**/markets',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text()).replace('</head>','<meta name="market-snapshot-api" content="/api/v1/snapshot"></head>')})});
+ await page.route('**/api/v1/snapshot',async route=>{requests++;if(requests>1)await gate;await route.fulfill({json:requests===1?base:{...base,events:[]}})});
+ await page.goto('/markets');await expect(page.locator('main')).toContainText(base.events[0].name);
+ try{
+  await page.clock.fastForward(12*60*60*1000-60000);expect(requests).toBe(1);
+  await page.clock.fastForward(120000);await expect.poll(()=>requests).toBe(2);
+  await expect(page.locator('main')).toContainText(base.events[0].name);
+ }finally{release()}
+ await expect(page.locator('main')).not.toContainText(base.events[0].name);
+});
