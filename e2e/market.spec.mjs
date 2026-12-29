@@ -92,7 +92,7 @@ test('market directory budget input is required only in custom mode',async({page
  await dialog.getByLabel('每日最低已公開攤費').selectOption('budget');
  await expect(budget).toBeEnabled();await expect(budget).toHaveAttribute('required','');
  await budget.fill('0');await dialog.getByRole('button',{name:/套用篩選/}).click();
- expect(page.url()).toContain('fee=budget');expect(page.url()).toContain('max=0');
+ await expect(page).toHaveURL(/fee=budget/);await expect(page).toHaveURL(/max=0/);
 });
 
 test('v0.6 detail decision order and persistent official action',async({page})=>{
@@ -205,12 +205,12 @@ test('v0.9 malformed cached snapshot produces recoverable error',async({page})=>
 
 test('v1.3 stale recruitment remains visible, default all and hide-expired is applied',async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-17T10:00:00+08:00'));
- await page.goto('/');
+ await page.goto('/?hideExpired=0');
  await expect(page.locator('#home-recent .home-recent-row').first()).toBeVisible();
  const toggle=page.getByRole('button',{name:'隱藏報名已過期'});
  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');await expect(page).toHaveURL(/hideExpired=1/);
- await page.goto('/markets');
- await expect(page.locator('.market-status-links [aria-current]')).toHaveText('全部狀態');
+ await page.goto('/markets?status=all');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('.market').first()).toBeVisible();
  await page.getByRole('button',{name:/篩選條件/}).click();
  await page.getByRole('checkbox',{name:'隱藏報名已過期'}).check();
@@ -227,34 +227,34 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
   snapshot.events=[clone('test-expired','測試已過期',['2026-12-19'],['2026-12-01T12:00:00+08:00']),clone('test-unknown','測試未知期限',['2026-12-19'],[null]),clone('test-mixed','測試混合期限',['2026-12-19','2026-12-20'],['2026-12-01T12:00:00+08:00',null])];
   await route.fulfill({json:snapshot});
  });
- await page.goto('/markets');
+ await page.goto('/markets?status=all');
  const expired=page.locator('.market').filter({hasText:'測試已過期'}),unknown=page.locator('.market').filter({hasText:'測試未知期限'}),mixed=page.locator('.market').filter({hasText:'測試混合期限'});
  await expect(expired.locator('.status')).toHaveText('報名已過期');await expect(unknown.locator('.status')).toContainText(['待確認','未確認報名截止日期']);
  await expect(expired.getByRole('link',{name:/官方報名/})).toHaveCount(0);
  await expect(mixed.locator('.listing-facts small')).toContainText(['攤位費用','活動最近可報名場次截止']);
  await page.goto('/markets?hideExpired=1');await expect(expired).toHaveCount(0);await expect(unknown).toHaveCount(1);await expect(mixed).toHaveCount(1);await expect(mixed.locator('.listing-session')).toContainText('12/20');await expect(mixed.locator('.listing-session')).not.toContainText('12/19');
  await page.setViewportSize({width:390,height:850});
- await page.goto('/');await expect(page.locator('#home-recent')).toContainText('報名已過期');await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
+ await page.goto('/?hideExpired=0');await expect(page.locator('#home-recent')).toContainText('報名已過期');await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
  const snapshotCount=page.locator('#home-snapshot .stat').nth(1);
  const regionTotal=page.locator('#home-regions .region').last().locator('strong');
  const recentRange=page.locator('#home-recent .home-range');
  await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
- await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
+ await expect(regionTotal).toContainText('3 個市集');await expect(recentRange).toContainText('3 個市集');
  await info.attach('batch01_p2_01_fixture_off',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
  const toggle=page.getByRole('button',{name:'隱藏報名已過期'});
  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');
  await expect(snapshotCount.locator('small')).toHaveText('篩選後收錄');await expect(snapshotCount.locator('strong')).toHaveText('2');
- await expect(regionTotal).toContainText('2 場');await expect(recentRange).toContainText('2 場市集');
+ await expect(regionTotal).toContainText('2 個市集');await expect(recentRange).toContainText('2 個市集');
  await expect(page.locator('#home-recent')).not.toContainText('測試已過期');
  await expect(page.locator('#home-recent')).toContainText('測試未知期限');await expect(page.locator('#home-recent')).toContainText('測試混合期限');
  await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
  await info.attach('batch01_p2_01_fixture_on',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','false');
  await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
- await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
+ await expect(regionTotal).toContainText('3 個市集');await expect(recentRange).toContainText('3 個市集');
  await page.goto('/calendar?calDate=2026-12-19&hideExpired=1');await expect(page.locator('#cal-agenda')).toContainText('測試未知期限');await expect(page.locator('#cal-agenda')).not.toContainText('測試已過期');await expect(page.locator('#cal-agenda')).not.toContainText('測試混合期限');
- await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=event');await expect(page.locator('.cal-stats strong').first()).toHaveText('3');
- await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=deadline');await expect(page.locator('.cal-undated')).toContainText('另有 2 場');
+ await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=event&hideExpired=0');await expect(page.locator('.cal-stats strong').first()).toHaveText('3');
+ await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=deadline&hideExpired=0');await expect(page.locator('.cal-undated')).toContainText('另有 2 個市集');
  // Local fixture server has no generated pages for intercepted IDs. Mirror the existing Vercel detail rewrite only in this test.
  await page.route(/\/markets\/test-(expired|mixed)$/,async route=>{const response=await route.fetch({url:new URL('/market-detail.html',route.request().url()).href});expect(response.status()).toBe(200);await route.fulfill({response})});
  await page.goto('/markets/test-expired');await expect(page.locator('.detail-cover-top .status').first()).toHaveText('報名已過期');
