@@ -12,7 +12,7 @@ test('search, filter, detail and persistent favorite',async({page})=>{
 });
 test('actual session date, active filters and calendar',async({page})=>{
  await page.goto('/markets?status=all&from=2027-01-05&to=2027-01-05&q='+encodeURIComponent('西市趴兔'));
- await expect(page.getByText('0 筆結果')).toBeVisible();await expect(page.getByLabel('已套用篩選')).toBeVisible();
+ await expect(page.getByText('0 個市集・共 0 個營業日')).toBeVisible();await expect(page.getByLabel('已套用篩選')).toBeVisible();
  await page.goto('/calendar?region=south');await expect(page.getByRole('heading',{level:1})).toContainText('行事曆');
  await page.getByRole('button',{name:'報名截止',exact:true}).click();await expect(page.getByRole('button',{name:'報名截止',exact:true})).toHaveClass(/primary/);
  await page.getByRole('button',{name:'週曆',exact:true}).click();await expect(page.locator('.calendar button.day')).toHaveCount(7);
@@ -122,7 +122,7 @@ test('ended event is removed from public results and has no application action',
  await expect(page.getByRole('heading',{name:'目前無法取得此市集資訊'})).toBeVisible();
  await expect(page.locator('main .empty')).not.toContainText('報名期限過期');
  await page.goto('/markets?status=all&from=2026-12-11&to=2026-12-11');
- await expect(page.getByText('0 筆結果')).toBeVisible();
+ await expect(page.getByText('0 個市集・共 0 個營業日')).toBeVisible();
 });
 
 test('v0.7 calendar navigation, exact sessions, saved-only and restored URL',async({page})=>{
@@ -301,7 +301,7 @@ test('phase 3 directory retains keyboard focus and clear keeps sort and view',as
  await expect(page.locator('.market-filter-open')).toBeFocused();await expect(page).not.toHaveURL(/region=/);await expect(page).toHaveURL(/sort=checked/);await expect(page).toHaveURL(/view=list/);
  const search=page.getByRole('searchbox',{name:'搜尋市集'});
  await search.fill('不存在的測試關鍵字 123456789');await search.press('Enter');
- await expect(page.locator('#market-result-count')).toBeFocused();await expect(page.locator('#market-result-count')).toHaveText('0 筆結果');
+ await expect(page.locator('#market-result-count')).toBeFocused();await expect(page.locator('#market-result-count')).toHaveText('0 個市集・共 0 個營業日');
  await expect(page.getByRole('button',{name:'調整篩選'})).toBeVisible();
  await page.getByRole('link',{name:'清除條件',exact:true}).click();
  await expect(page).toHaveURL(/sort=checked/);await expect(page).toHaveURL(/view=list/);await expect(page.locator('.listing-card').first()).toBeVisible();
@@ -444,7 +444,7 @@ test('batch02 supplemental calendar typography, accessible dates and reduced mot
  await expect(row.locator('.cal-entry-fee')).toHaveCSS('font-size','13px');
  await expect(row.locator('.cal-row-time span').first()).toHaveCSS('font-size','12px');
  expect(await page.locator('.cal-mode-note').first().evaluate(el=>parseFloat(getComputedStyle(el).lineHeight)/parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(1.6,4);
- const date=page.locator('[data-date="2026-12-31"]');await expect(date).toHaveAccessibleName(/2026-12-31，\d+ 場/);await expect(date).toHaveAttribute('aria-pressed','true');
+ const date=page.locator('[data-date="2026-12-31"]');await expect(date).toHaveAccessibleName(/2026-12-31，\d+ 個市集/);await expect(date).toHaveAttribute('aria-pressed','true');
  const list=page.locator('[data-calmode="list"]');await list.focus();await expect(list).toHaveCSS('transition-duration','0s');
  await page.keyboard.press('Tab');await expect(page.locator('#cal-date-picker')).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(list).toBeFocused();
  await info.attach('batch02_calendar_typography_reduced_motion',{body:await page.screenshot(),contentType:'image/png'});
@@ -514,8 +514,8 @@ test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities sta
  await expect(page.locator('.detail-cover-top .status').first()).toHaveText('候補');
  const cutoff=page.locator('.detail-decision>div').filter({hasText:'一般報名截止'});
  await expect(cutoff).toContainText('2026/12/13（時刻未公布）');
- await expect(page.locator('.detail-decision')).toContainText('一般招募 0 筆・候補 2 筆（推算）');
- await expect(page.locator('.detail-session-summary')).toContainText('一般招募 0 筆・候補 2 筆（推算）');
+ await expect(page.locator('.detail-decision')).toContainText('一般招募 0 個場次・候補 2 個場次（推算）');
+ await expect(page.locator('.detail-session-summary')).toContainText('一般招募 0 個場次・候補 2 個場次（推算）');
  await expect(page.locator('.detail-session .detail-state')).toHaveText(['候補','候補']);
  for(const entry of await page.locator('.detail-session-info p').all())await expect(entry).toContainText('一般報名期限：2026/12/13');
  await expect(page.locator('#detail-eligibility')).toContainText('2026-12-14');
