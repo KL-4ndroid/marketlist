@@ -138,3 +138,10 @@ Owner reports Muse f82d168 recheck: 357/357, build 33/fixture 41, diagnostics un
 
 ## MD-UX-03-A — Muse independent review follow-up (2026-12-20)
 DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. Owner reports Muse review of 72ddb87: npm test 360/361, rolling-data.test.mjs obsolete default expectation 3 vs 2; DEV NO-GO. Functional PASS: distinct counts, filtered population, default 137 / hideExpired=0 138 / closed 1, closed entry, conservative waitlist handling. Build 32 (date-dependent), fixture 41. A-05 remains blocked for explicit waitlist deadline evidence; no inferred expiry or schema change. Follow-up b303919 updates the existing assertion and covers explicit all/0/closed; d8054d2 clarifies homepage recruitment-only vs list including announcements and market count units. New HEAD tests/build/browser NOT RUN by author; expected 361 tests, require clean npm ci, npm test 361/361, production and fixture builds, desktop/mobile label and navigation recheck by Muse. Do not treat previous evidence as new HEAD verification. Seven-day policy, raw data, IDs, security and backend unchanged. Batch B–E and DATA-01 deferred. No main merge, no Vercel operations, PROD requires separate approval. Status: DEV NO-GO pending recheck.
+
+
+## 2026-12-30 — Browser CI contract repair
+
+- Branch `fix/browser-ci-contract-20261230`; test-only changes through `ef5648f` (count terminology, city draft, 12h cache, expired/NEW visibility, WebKit URL wait).
+- Baseline Browser acceptance #175: 71 passed / 27 failed; Frontend checks #216 succeeded. Branch push did not trigger workflows; Draft PR authorized solely for pull_request CI.
+- Acceptance pending: no new passing results verified. Remaining items CI-01C/D/E/F and governance evidence closure (5). No merge, deployment, workflow or production frontend changes authorized. Backlog remains paused.
