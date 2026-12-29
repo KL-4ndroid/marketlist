@@ -102,7 +102,7 @@ function syncGeo(form,edited=false){
   all.checked=count===items.length;all.indeterminate=count>0&&count<items.length;
  }
  const count=cities.filter(x=>x.checked).length,legacy=root.querySelector('[data-geo-legacy]').children.length;
- root.querySelector('[data-geo-count]').textContent=legacy?'保留原網址地理條件；勾選為參考，修改縣市後改用新選擇。':count?'已選擇 '+count+' / 22 個縣市':'不限縣市';
+ const geoCount=root.querySelector('[data-geo-count]'),geoText=legacy?'保留原網址地理條件；勾選為參考，修改縣市後改用新選擇。':count?'已選擇 '+count+' / 22 個縣市':'不限縣市';if(geoCount.textContent!==geoText)geoCount.textContent=geoText;
 }
 function marketFilters(){
  const statusOptions=[['all','全部狀態'],['open','有效招募'],['soon','即將截止'],...Object.entries(labels).filter(([v])=>!['open','ended','cancelled'].includes(v)&&(v!=='announced'||d.schemaVersion==='1.1.0'))];
@@ -128,9 +128,11 @@ function refreshMarketDraft(updateCount=true){
  const q=marketDraft();
  const invalidDate=q.get('from')&&q.get('to')&&q.get('from')>q.get('to'),invalidBudget=budget&&(!q.has('max')||!form.elements.max.validity.valid);
  form.elements.to.setCustomValidity(invalidDate?'結束日期不能早於開始日期':'');
- document.getElementById('draft-error').textContent=invalidDate?'結束日期不能早於開始日期':invalidBudget?'請輸入有效的每日預算':'';
+ const draftError=document.getElementById('draft-error'),errorText=invalidDate?'結束日期不能早於開始日期':invalidBudget?'請輸入有效的每日預算':'';
+ if(draftError.textContent!==errorText)draftError.textContent=errorText;
  const n=document.getElementById('draft-result-count');
- if(invalidDate||invalidBudget)n.textContent='';else if(updateCount)n.textContent='（'+(path==='/calendar'?C.calendarModel(d,q,{type:calType,favorites,savedOnly:calSaved}).matchedEvents:filterEvents(d,q).length)+' 個市集）';
+ const countText=invalidDate||invalidBudget?'':updateCount?'（'+(path==='/calendar'?C.calendarModel(d,q,{type:calType,favorites,savedOnly:calSaved}).matchedEvents:filterEvents(d,q).length)+' 個市集）':null;
+ if(countText!==null&&n.textContent!==countText)n.textContent=countText;
 }
 function marketSearchMarkup(){
  return `<form id="market-search" class="searchbar"><input type="search" name="q" aria-label="搜尋市集" placeholder="市集、地點、主辦方、品類" value="${esc(p.get('q')||'')}"><button class="btn primary" type="submit">搜尋</button></form>`;

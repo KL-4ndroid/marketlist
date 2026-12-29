@@ -93,12 +93,7 @@ test('market directory budget input is required only in custom mode',async({page
  await expect(budget).toBeEnabled();await expect(budget).toHaveAttribute('required','');
  await budget.fill('0');await expect(budget).toHaveValue('0');
  expect(await budget.evaluate(el=>el.form.checkValidity())).toBe(true);
- await page.evaluate(()=>{window.__budgetDiag=[];for(const type of ['mousedown','mouseup','click','blur','change','invalid','submit'])document.addEventListener(type,e=>{window.__budgetDiag.push({type,target:e.target?.id||e.target?.name||e.target?.tagName||'',text:(e.target?.textContent||'').trim().slice(0,40)})},true)});
- const budgetSnapshot=()=>page.evaluate(()=>{const form=document.getElementById('market-filters'),max=form.elements.max,v=max.validity;return{events:window.__budgetDiag,maxValue:max.value,valueAsNumber:max.valueAsNumber,validity:{valid:v.valid,valueMissing:v.valueMissing,badInput:v.badInput,rangeUnderflow:v.rangeUnderflow,stepMismatch:v.stepMismatch,customError:v.customError},validationMessage:max.validationMessage,disabled:max.disabled,required:max.required,fee:form.elements.fee.value,formCheckValidity:form.checkValidity(),activeElement:document.activeElement?.id||document.activeElement?.name||document.activeElement?.tagName,draftError:document.getElementById('draft-error')?.textContent,dialogOpen:document.getElementById('market-filter-dialog')?.open,url:location.href}});
- console.log('BUDGET_DIAG_BEFORE_CLICK '+JSON.stringify(await budgetSnapshot()));
  await dialog.getByRole('button',{name:/套用篩選/}).click();
- await page.waitForTimeout(1000);
- console.log('BUDGET_DIAG_AFTER_CLICK '+JSON.stringify(await budgetSnapshot()));
  await expect(dialog).not.toBeVisible();
  await expect(page).toHaveURL(/fee=budget/);await expect(page).toHaveURL(/max=0/);
 });
