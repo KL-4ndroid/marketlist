@@ -80,7 +80,8 @@ export function registrationDeadlineUnknown(e,s){return e.application.status!=='
 export function registrationLabel(e,s,now=new Date()){return registrationExpired(e,s,now)?'報名已過期':null}
 export function nextDeadline(e,now=new Date()){return [...new Set(e.sessions.filter(s=>sessionState(e,s,now)==='open').map(s=>deadline(e,s)).filter(Boolean))].sort()[0]||null}
 export const soon=(e,now=new Date())=>{const d=nextDeadline(e,now);return d&&d.slice(0,10)<=addDays(todayTW(now),3)};
-export function feeText(e){let f=e.fees;if(f.visibility!=='published')return f.visibility==='login_required'?'登入後查看':'攤費未公開';let o=f.options||[];if(!o.length)return '攤費未公開';let groups=o.reduce((acc,x)=>{(acc[x.unit]??=[]).push(x);return acc},Object.create(null));return Object.entries(groups).map(([u,x])=>{let a=x.map(v=>v.amountTwd).filter(Number.isFinite);if(!a.length)return '未公開';let min=Math.min(...a),max=Math.max(...a);return (min===max?money(min):money(min)+'–'+money(max))+unit(u)}).join('；')}
+function feeRange(o){let groups=o.reduce((acc,x)=>{(acc[x.unit]??=[]).push(x);return acc},Object.create(null));return Object.entries(groups).map(([u,x])=>{let a=x.map(v=>v.amountTwd).filter(Number.isFinite);if(!a.length)return '未公開';let min=Math.min(...a),max=Math.max(...a);return (min===max?money(min):money(min)+'–'+money(max))+unit(u)}).join('；')}
+export function feeText(e){let f=e.fees;let o=(f.options||[]).filter(x=>Number.isFinite(x.amountTwd));if(!o.length)return f.visibility==='login_required'?'登入後查看':'攤費未公開';return (f.visibility==='published'?'':'公開級距 ')+feeRange(o)}
 export const dailyMin=e=>{let n=(e.fees.options||[]).filter(x=>x.unit==='per_day'&&Number.isFinite(x.amountTwd)).map(x=>x.amountTwd);return e.fees.visibility==='published'&&n.length?Math.min(...n):null};
 
 /* Display counts: distinct markets, market/date pairs, and source sessions. */
