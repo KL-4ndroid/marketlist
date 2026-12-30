@@ -101,7 +101,7 @@ test('market directory budget input is required only in custom mode',async({page
 test('v0.6 detail decision order and persistent official action',async({page})=>{
  await page.setViewportSize({width:390,height:740});await page.goto('/markets/circle-feast-on-wheels-20261231');
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
- await expect(page.locator('.detail-decision > div')).toHaveCount(4);
+ await expect(page.locator('.detail-decision > div')).toHaveCount(5);
  const eligibilityLink=page.locator('.detail-decision a[href="#detail-eligibility"]');
  await expect(eligibilityLink).toBeVisible();
  const target=await eligibilityLink.boundingBox();expect(target?.height??0).toBeGreaterThanOrEqual(44);
