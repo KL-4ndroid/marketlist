@@ -103,7 +103,7 @@ export function hideExpiredByDefault(p){
 export function matchesSession(e,s,p,now=new Date()){
  const from=p.get('from'),to=p.get('to'),state=p.get('status')||'all',date=publicSessionDay(e,s,now);
  if((from&&date<from)||(to&&date>to))return false;
- if(hideExpiredByDefault(p)&&registrationExpired(e,s,now))return false;
+ if(hideExpiredByDefault(p)&&(registrationExpired(e,s,now)||sessionState(e,s,now)==='closed'))return false;
  if(state==='all')return true;
  if(state==='soon'){const at=deadline(e,s);return sessionState(e,s,now)==='open'&&!!at&&at.slice(0,10)<=addDays(todayTW(now),3)}
  return sessionState(e,s,now)===state;
