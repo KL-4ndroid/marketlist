@@ -321,7 +321,7 @@ test('phase 3 five status shortcuts and readable cards at narrow and wide widths
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:850});await page.goto('/markets');
   await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
-  const shortcuts=page.locator('.market-status-links a, .market-status-links .status-link-disabled');await expect(shortcuts).toHaveCount(5);
+  const shortcuts=page.locator('.market-status-links a, .market-status-links .status-link-disabled');await expect(shortcuts).toHaveCount(6);
   for(const a of await shortcuts.all()){const box=await a.boundingBox();expect(box?.height??0).toBeGreaterThanOrEqual(44);await expect(a).toHaveCSS('white-space','normal')}
   const card=page.locator('.listing-card').first();await expect(card.locator('.listing-session>span')).toHaveCSS('font-size','13px');
   await expect(card.locator('.listing-session small')).toHaveCSS('font-size','12px');
