@@ -69,3 +69,16 @@
  .home-recent-state .status{font-size:13px}
  .home-recent-state .status+.status{font-size:12px}
 }
+
+/* brand-owner UX 2026-12-30 */
+.home-primary-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.home-date-ticket strong{white-space:nowrap;overflow-wrap:normal}
+.region-empty{opacity:.55}
+.status-link-disabled{opacity:.5;padding:6px 10px}
+.detail-cover-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px}
+.detail-cover-actions .detail-apply{flex:1;min-width:200px;text-align:center}
+.detail-share{background:none;border:0;cursor:pointer;font-size:13px;opacity:.75}
+.app-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:#2f3a2e;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.app-toast.show{opacity:1;transform:translate(-50%,0)}
+main[aria-busy=true]{min-height:60vh}
+.market-status-links .status-link-disabled{display:inline-flex;align-items:center;min-height:44px;white-space:normal}

@@ -10,17 +10,22 @@ export function listingFee(event){
 }
 export function filterRows(params,labels,statusLabels){
  const keys={q:'關鍵字',region:'地區',city:'縣市',category:'活動類型',eligible:'可報名品類',status:'狀態',from:'起日',to:'迄日',fee:'攤費',max:'每日預算',days:'營業日數',hideExpired:'報名期限'};
- return [...params].filter(([k,v])=>keys[k]&&v&&!(k==='status'&&v==='all')&&!(k==='max'&&params.get('fee')!=='budget')).map(([key,value])=>{
- let label=value;
- if(key==='region')label=labels.regions[value]||value;
- if(key==='category'||key==='eligible')label=labels.categories[value]||value;
- if(key==='status')label=value==='all'?'全部狀態':value==='soon'?'即將截止':statusLabels[value]||value;
- if(key==='hideExpired')label=value==='1'?'隱藏報名已過期':'包含報名已過期';
- if(key==='fee')label=new Map(FEE_OPTIONS).get(value)||value;
- if(key==='days')label=value==='4+'?'四日以上':value+' 日';
- if(key==='max')label='NT$'+value;
- return {key,value,text:keys[key]+'：'+label};
- });
+ const rows=[],cities=params.getAll('city').filter(Boolean),from=params.get('from'),to=params.get('to');
+ for(const [key,value] of params){
+  if(!keys[key]||!value||(key==='status'&&value==='all')||(key==='max'&&params.get('fee')!=='budget'))continue;
+  if(key==='city'){if(rows.some(r=>r.key==='city'))continue;rows.push(cities.length>1?{key:'city',value:'__all__',text:'縣市：'+cities.join('、')+'（'+cities.length+' 個）'}:{key,value,text:'縣市：'+value});continue}
+  if(key==='from'||key==='to'){if(rows.some(r=>r.key==='daterange'))continue;rows.push({key:'daterange',value:'__all__',text:'營業日期：'+(from||'不限')+' – '+(to||'不限')});continue}
+  let label=value;
+  if(key==='region')label=labels.regions[value]||value;
+  if(key==='category'||key==='eligible')label=labels.categories[value]||value;
+  if(key==='status')label=value==='all'?'全部狀態':value==='soon'?'即將截止':statusLabels[value]||value;
+  if(key==='hideExpired')label=value==='1'?'隱藏報名已過期':'包含報名已過期';
+  if(key==='fee')label=new Map(FEE_OPTIONS).get(value)||value;
+  if(key==='days')label=value==='4+'?'四日以上':value+' 日';
+  if(key==='max')label='NT$'+value;
+  rows.push({key,value,text:keys[key]+'：'+label});
+ }
+ return rows;
 }
 export function draftParams(entries,current){
  const next=new URLSearchParams();
