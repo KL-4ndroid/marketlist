@@ -527,7 +527,7 @@ test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities sta
  for(const entry of await page.locator('.detail-session-info p').all())await expect(entry).toContainText('一般報名期限：2026/12/13');
  await expect(page.locator('#detail-eligibility')).toContainText('2026-12-14');
  await expect(page.locator('.detail-action-note')).toContainText('是否仍受理請向主辦確認');
- await expect(page.locator('.detail-action-panel').getByRole('link',{name:'查看候補資訊 ↗',exact:true})).toHaveAttribute('href','https://forms.gle/GX8gqhtdvcXphgw37');
+ await expect(page.locator('.detail-cover-actions').getByRole('link',{name:'查看候補資訊 ↗',exact:true})).toHaveAttribute('href','https://forms.gle/GX8gqhtdvcXphgw37');
  await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveCount(0);
  await info.attach('batch02_final_waitlist_detail',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
  await page.clock.setFixedTime(new Date('2026-12-08T10:00:00+08:00'));
@@ -535,7 +535,7 @@ test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities sta
  await expect(page.locator('.detail-cover-top .status').first()).toHaveText('招募中（依查核）');
  await expect(page.locator('.detail-decision')).toContainText('2 個場次依查核仍招募');
  await expect(page.locator('.detail-decision')).not.toContainText('一般報名截止');
- await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toBeVisible();
+ await expect(page.locator('.detail-cover-actions').getByRole('link',{name:'官方報名 ↗',exact:true})).toBeVisible();
 });
 
 test('Batch 02 FINAL native confirm safely cancels automatically and respects explicit decisions across home and detail',async({page})=>{
@@ -544,7 +544,7 @@ test('Batch 02 FINAL native confirm safely cancels automatically and respects ex
  await expect(original).toBeVisible();const id=await original.getAttribute('data-fav');
  const seed=async()=>page.evaluate(id=>{localStorage.setItem('market-days:favorites',JSON.stringify([id]));localStorage.setItem('market-days:planning:v1',JSON.stringify([[id,{stage:'applied',group:'priority',note:'測試限定備註'}]]))},id);
  const retained=async()=>expect(await page.evaluate(id=>({saved:JSON.parse(localStorage.getItem('market-days:favorites')).includes(id),plan:JSON.parse(localStorage.getItem('market-days:planning:v1'))}),id)).toEqual({saved:true,plan:[[id,{stage:'applied',group:'priority',note:'測試限定備註'}]]});
- for(const [url,selector] of [['/','#home-recent [data-fav="'+id+'"]'],['/markets/'+encodeURIComponent(id),'.detail-action-buttons [data-fav="'+id+'"]']]){
+ for(const [url,selector] of [['/','#home-recent [data-fav="'+id+'"]'],['/markets/'+encodeURIComponent(id),'.detail-cover-actions [data-fav="'+id+'"]']]){
   await seed();await page.goto(url);const button=page.locator(selector).first();
   await expect(button).toHaveAttribute('aria-pressed','true');
   // Playwright automatically dismisses an unhandled native dialog. It must not delete private data.
