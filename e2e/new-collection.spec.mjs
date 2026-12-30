@@ -72,7 +72,7 @@ test('priority card refinement: long NEW title, desktop groups and one keyboard 
  await page.clock.setFixedTime(new Date('2026-12-11T10:00:00+08:00'));
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const width of [320,375,390,430,768,1024,1440]){
-  await page.setViewportSize({width,height:850});await page.goto('/');
+  await page.setViewportSize({width,height:850});await page.goto('/?hideExpired=0');
   await page.locator('[data-home-period="30days"]').click();
   const row=page.locator('#home-recent .home-recent-row').filter({hasText:first.name}),link=row.locator('.home-recent-link'),fav=row.locator('[data-fav]');
   await expect(row).toBeVisible();await expect(row.locator('h3')).toContainText(first.name);

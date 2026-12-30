@@ -59,7 +59,7 @@ test('announcement task spans home, filtered directory, detail, calendar and sav
   await toggle.press('Enter');
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-date="2026-12-31"]')).toHaveAccessibleName(/預告 1 場/);
+  await expect(page.locator('[data-date="2026-12-31"]')).toHaveAccessibleName(/預告 1 個市集/);
   await page.getByRole('button', { name: '報名截止', exact: true }).click();
   await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
 

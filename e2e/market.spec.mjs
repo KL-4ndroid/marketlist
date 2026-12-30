@@ -12,7 +12,7 @@ test('search, filter, detail and persistent favorite',async({page})=>{
 });
 test('actual session date, active filters and calendar',async({page})=>{
  await page.goto('/markets?status=all&from=2027-01-05&to=2027-01-05&q='+encodeURIComponent('西市趴兔'));
- await expect(page.getByText('0 筆結果')).toBeVisible();await expect(page.getByLabel('已套用篩選')).toBeVisible();
+ await expect(page.getByText('0 個市集・共 0 個營業日')).toBeVisible();await expect(page.getByLabel('已套用篩選')).toBeVisible();
  await page.goto('/calendar?region=south');await expect(page.getByRole('heading',{level:1})).toContainText('行事曆');
  await page.getByRole('button',{name:'報名截止',exact:true}).click();await expect(page.getByRole('button',{name:'報名截止',exact:true})).toHaveClass(/primary/);
  await page.getByRole('button',{name:'週曆',exact:true}).click();await expect(page.locator('.calendar button.day')).toHaveCount(7);
@@ -70,19 +70,19 @@ test('market directory filter draft, cancel, result count and compact list',asyn
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
  const before=page.url();await page.getByRole('button',{name:/篩選條件/}).click();
  const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();
- await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
- await expect(dialog.getByRole('button',{name:/套用篩選.*場/})).toBeVisible();
+ await dialog.locator('[data-geo-region="south"]').check();
+ await expect(dialog.getByRole('button',{name:/套用篩選.*個市集/})).toBeVisible();
  await dialog.getByRole('button',{name:'關閉篩選'}).click();
  await expect(dialog).not.toBeVisible();expect(page.url()).toBe(before);
  await page.getByRole('button',{name:/篩選條件/}).click();
- await expect(dialog.getByRole('checkbox',{name:'南部',exact:true})).not.toBeChecked();
- await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ await expect(dialog.locator('[data-geo-region="south"]')).not.toBeChecked();
+ await dialog.locator('[data-geo-region="south"]').check();
  await dialog.getByRole('button',{name:'下週末',exact:true}).click();
  await dialog.getByRole('button',{name:/套用篩選/}).click();
- await expect(dialog).not.toBeVisible();expect(page.url()).toContain('region=south');expect(page.url()).toContain('from=2026-12-19');
+ await expect(dialog).not.toBeVisible();expect(new URL(page.url()).searchParams.getAll('city')).toEqual(['嘉義市','嘉義縣','台南市','高雄市','屏東縣']);expect(page.url()).toContain('from=2026-12-19');
  await expect(page.getByLabel('已套用篩選')).toBeVisible();
  await page.getByRole('link',{name:'列表',exact:true}).click();
- expect(page.url()).toContain('view=list');expect(page.url()).toContain('region=south');
+ expect(page.url()).toContain('view=list');expect(new URL(page.url()).searchParams.getAll('city')).toEqual(['嘉義市','嘉義縣','台南市','高雄市','屏東縣']);
  await expect(page.locator('.market-view-switch [aria-current]')).toHaveText('列表');
 });
 test('market directory budget input is required only in custom mode',async({page})=>{
@@ -91,8 +91,11 @@ test('market directory budget input is required only in custom mode',async({page
  await expect(budget).toBeDisabled();
  await dialog.getByLabel('每日最低已公開攤費').selectOption('budget');
  await expect(budget).toBeEnabled();await expect(budget).toHaveAttribute('required','');
- await budget.fill('0');await dialog.getByRole('button',{name:/套用篩選/}).click();
- expect(page.url()).toContain('fee=budget');expect(page.url()).toContain('max=0');
+ await budget.fill('0');await expect(budget).toHaveValue('0');
+ expect(await budget.evaluate(el=>el.form.checkValidity())).toBe(true);
+ await dialog.getByRole('button',{name:/套用篩選/}).click();
+ await expect(dialog).not.toBeVisible();
+ await expect(page).toHaveURL(/fee=budget/);await expect(page).toHaveURL(/max=0/);
 });
 
 test('v0.6 detail decision order and persistent official action',async({page})=>{
@@ -122,7 +125,7 @@ test('ended event is removed from public results and has no application action',
  await expect(page.getByRole('heading',{name:'目前無法取得此市集資訊'})).toBeVisible();
  await expect(page.locator('main .empty')).not.toContainText('報名期限過期');
  await page.goto('/markets?status=all&from=2026-12-11&to=2026-12-11');
- await expect(page.getByText('0 筆結果')).toBeVisible();
+ await expect(page.getByText('0 個市集・共 0 個營業日')).toBeVisible();
 });
 
 test('v0.7 calendar navigation, exact sessions, saved-only and restored URL',async({page})=>{
@@ -152,10 +155,10 @@ test('v0.7 calendar navigation, exact sessions, saved-only and restored URL',asy
 test('v0.7 calendar filter uses draft and keeps mode',async({page})=>{
  await page.goto('/calendar?calDate=2026-12-08&calMode=week&calType=deadline');
  await page.getByRole('button',{name:/篩選條件/}).click();
- const dialog=page.getByRole('dialog');await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ const dialog=page.getByRole('dialog');await dialog.locator('[data-geo-region="south"]').check();
  await dialog.getByRole('button',{name:/套用篩選/}).click();
  await expect(dialog).not.toBeVisible();
- expect(page.url()).toContain('region=south');expect(page.url()).toContain('calMode=week');expect(page.url()).toContain('calType=deadline');
+ expect(new URL(page.url()).searchParams.getAll('city')).toEqual(['嘉義市','嘉義縣','台南市','高雄市','屏東縣']);expect(page.url()).toContain('calMode=week');expect(page.url()).toContain('calType=deadline');
  await expect(page.locator('[data-caltype="deadline"]')).toHaveAttribute('aria-pressed','true');
 });
 
@@ -205,12 +208,12 @@ test('v0.9 malformed cached snapshot produces recoverable error',async({page})=>
 
 test('v1.3 stale recruitment remains visible, default all and hide-expired is applied',async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-17T10:00:00+08:00'));
- await page.goto('/');
+ await page.goto('/?hideExpired=0');
  await expect(page.locator('#home-recent .home-recent-row').first()).toBeVisible();
  const toggle=page.getByRole('button',{name:'隱藏報名已過期'});
  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');await expect(page).toHaveURL(/hideExpired=1/);
- await page.goto('/markets');
- await expect(page.locator('.market-status-links [aria-current]')).toHaveText('全部狀態');
+ await page.goto('/markets?status=all');
+ await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('.market').first()).toBeVisible();
  await page.getByRole('button',{name:/篩選條件/}).click();
  await page.getByRole('checkbox',{name:'隱藏報名已過期'}).check();
@@ -227,34 +230,38 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
   snapshot.events=[clone('test-expired','測試已過期',['2026-12-19'],['2026-12-01T12:00:00+08:00']),clone('test-unknown','測試未知期限',['2026-12-19'],[null]),clone('test-mixed','測試混合期限',['2026-12-19','2026-12-20'],['2026-12-01T12:00:00+08:00',null])];
   await route.fulfill({json:snapshot});
  });
- await page.goto('/markets');
+ await page.goto('/markets?status=all');
  const expired=page.locator('.market').filter({hasText:'測試已過期'}),unknown=page.locator('.market').filter({hasText:'測試未知期限'}),mixed=page.locator('.market').filter({hasText:'測試混合期限'});
  await expect(expired.locator('.status')).toHaveText('報名已過期');await expect(unknown.locator('.status')).toContainText(['待確認','未確認報名截止日期']);
  await expect(expired.getByRole('link',{name:/官方報名/})).toHaveCount(0);
  await expect(mixed.locator('.listing-facts small')).toContainText(['攤位費用','活動最近可報名場次截止']);
  await page.goto('/markets?hideExpired=1');await expect(expired).toHaveCount(0);await expect(unknown).toHaveCount(1);await expect(mixed).toHaveCount(1);await expect(mixed.locator('.listing-session')).toContainText('12/20');await expect(mixed.locator('.listing-session')).not.toContainText('12/19');
  await page.setViewportSize({width:390,height:850});
- await page.goto('/');await expect(page.locator('#home-recent')).toContainText('報名已過期');await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
+ await page.goto('/?hideExpired=0');await expect(page.locator('#home-recent')).toContainText('報名已過期');await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
  const snapshotCount=page.locator('#home-snapshot .stat').nth(1);
+ const filteredCount=page.locator('#home-snapshot .stat').nth(2);
  const regionTotal=page.locator('#home-regions .region').last().locator('strong');
  const recentRange=page.locator('#home-recent .home-range');
- await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
- await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
+ await expect(snapshotCount.locator('small')).toHaveText('收錄招募市集（不含預告）');await expect(snapshotCount.locator('strong')).toHaveText('3');
+ await expect(filteredCount.locator('small')).toHaveText('符合條件招募市集');await expect(filteredCount.locator('strong')).toHaveText('3');
+ await expect(regionTotal).toContainText('3 個市集');await expect(recentRange).toContainText('3 個市集');
  await info.attach('batch01_p2_01_fixture_off',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
  const toggle=page.getByRole('button',{name:'隱藏報名已過期'});
  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');
- await expect(snapshotCount.locator('small')).toHaveText('篩選後收錄');await expect(snapshotCount.locator('strong')).toHaveText('2');
- await expect(regionTotal).toContainText('2 場');await expect(recentRange).toContainText('2 場市集');
+ await expect(snapshotCount.locator('small')).toHaveText('收錄招募市集（不含預告）');await expect(snapshotCount.locator('strong')).toHaveText('3');
+ await expect(filteredCount.locator('small')).toHaveText('符合條件招募市集');await expect(filteredCount.locator('strong')).toHaveText('2');
+ await expect(regionTotal).toContainText('2 個市集');await expect(recentRange).toContainText('2 個市集');
  await expect(page.locator('#home-recent')).not.toContainText('測試已過期');
  await expect(page.locator('#home-recent')).toContainText('測試未知期限');await expect(page.locator('#home-recent')).toContainText('測試混合期限');
  await expect(page.locator('#home-recent')).toContainText('未確認報名截止日期');
  await info.attach('batch01_p2_01_fixture_on',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','false');
- await expect(snapshotCount.locator('small')).toHaveText('收錄市集');await expect(snapshotCount.locator('strong')).toHaveText('3');
- await expect(regionTotal).toContainText('3 場');await expect(recentRange).toContainText('3 場市集');
+ await expect(snapshotCount.locator('small')).toHaveText('收錄招募市集（不含預告）');await expect(snapshotCount.locator('strong')).toHaveText('3');
+ await expect(filteredCount.locator('small')).toHaveText('符合條件招募市集');await expect(filteredCount.locator('strong')).toHaveText('3');
+ await expect(regionTotal).toContainText('3 個市集');await expect(recentRange).toContainText('3 個市集');
  await page.goto('/calendar?calDate=2026-12-19&hideExpired=1');await expect(page.locator('#cal-agenda')).toContainText('測試未知期限');await expect(page.locator('#cal-agenda')).not.toContainText('測試已過期');await expect(page.locator('#cal-agenda')).not.toContainText('測試混合期限');
- await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=event');await expect(page.locator('.cal-stats strong').first()).toHaveText('3');
- await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=deadline');await expect(page.locator('.cal-undated')).toContainText('另有 2 場');
+ await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=event&hideExpired=0');await expect(page.locator('.cal-stats strong').first()).toHaveText('3');
+ await page.goto('/calendar?calDate=2026-12-19&calMode=month&calType=deadline&hideExpired=0');await expect(page.locator('.cal-undated')).toContainText('另有 2 個市集');
  // Local fixture server has no generated pages for intercepted IDs. Mirror the existing Vercel detail rewrite only in this test.
  await page.route(/\/markets\/test-(expired|mixed)$/,async route=>{const response=await route.fetch({url:new URL('/market-detail.html',route.request().url()).href});expect(response.status()).toBe(200);await route.fulfill({response})});
  await page.goto('/markets/test-expired');await expect(page.locator('.detail-cover-top .status').first()).toHaveText('報名已過期');
@@ -301,7 +308,7 @@ test('phase 3 directory retains keyboard focus and clear keeps sort and view',as
  await expect(page.locator('.market-filter-open')).toBeFocused();await expect(page).not.toHaveURL(/region=/);await expect(page).toHaveURL(/sort=checked/);await expect(page).toHaveURL(/view=list/);
  const search=page.getByRole('searchbox',{name:'搜尋市集'});
  await search.fill('不存在的測試關鍵字 123456789');await search.press('Enter');
- await expect(page.locator('#market-result-count')).toBeFocused();await expect(page.locator('#market-result-count')).toHaveText('0 筆結果');
+ await expect(page.locator('#market-result-count')).toBeFocused();await expect(page.locator('#market-result-count')).toHaveText('0 個市集・共 0 個營業日');
  await expect(page.getByRole('button',{name:'調整篩選'})).toBeVisible();
  await page.getByRole('link',{name:'清除條件',exact:true}).click();
  await expect(page).toHaveURL(/sort=checked/);await expect(page).toHaveURL(/view=list/);await expect(page.locator('.listing-card').first()).toBeVisible();
@@ -444,7 +451,7 @@ test('batch02 supplemental calendar typography, accessible dates and reduced mot
  await expect(row.locator('.cal-entry-fee')).toHaveCSS('font-size','13px');
  await expect(row.locator('.cal-row-time span').first()).toHaveCSS('font-size','12px');
  expect(await page.locator('.cal-mode-note').first().evaluate(el=>parseFloat(getComputedStyle(el).lineHeight)/parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(1.6,4);
- const date=page.locator('[data-date="2026-12-31"]');await expect(date).toHaveAccessibleName(/2026-12-31，\d+ 場/);await expect(date).toHaveAttribute('aria-pressed','true');
+ const date=page.locator('[data-date="2026-12-31"]');await expect(date).toHaveAccessibleName(/2026-12-31，\d+ 個市集/);await expect(date).toHaveAttribute('aria-pressed','true');
  const list=page.locator('[data-calmode="list"]');await list.focus();await expect(list).toHaveCSS('transition-duration','0s');
  await page.keyboard.press('Tab');await expect(page.locator('#cal-date-picker')).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(list).toBeFocused();
  await info.attach('batch02_calendar_typography_reduced_motion',{body:await page.screenshot(),contentType:'image/png'});
@@ -514,8 +521,8 @@ test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities sta
  await expect(page.locator('.detail-cover-top .status').first()).toHaveText('候補');
  const cutoff=page.locator('.detail-decision>div').filter({hasText:'一般報名截止'});
  await expect(cutoff).toContainText('2026/12/13（時刻未公布）');
- await expect(page.locator('.detail-decision')).toContainText('一般招募 0 筆・候補 2 筆（推算）');
- await expect(page.locator('.detail-session-summary')).toContainText('一般招募 0 筆・候補 2 筆（推算）');
+ await expect(page.locator('.detail-decision')).toContainText('一般招募 0 個場次・候補 2 個場次（推算）');
+ await expect(page.locator('.detail-session-summary')).toContainText('一般招募 0 個場次・候補 2 個場次（推算）');
  await expect(page.locator('.detail-session .detail-state')).toHaveText(['候補','候補']);
  for(const entry of await page.locator('.detail-session-info p').all())await expect(entry).toContainText('一般報名期限：2026/12/13');
  await expect(page.locator('#detail-eligibility')).toContainText('2026-12-14');
@@ -526,7 +533,7 @@ test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities sta
  await page.clock.setFixedTime(new Date('2026-12-08T10:00:00+08:00'));
  await page.reload();
  await expect(page.locator('.detail-cover-top .status').first()).toHaveText('招募中（依查核）');
- await expect(page.locator('.detail-decision')).toContainText('2 筆場次依查核仍招募');
+ await expect(page.locator('.detail-decision')).toContainText('2 個場次依查核仍招募');
  await expect(page.locator('.detail-decision')).not.toContainText('一般報名截止');
  await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toBeVisible();
 });
@@ -565,11 +572,11 @@ test('Batch 02 perf candidate keeps initial loading footer outside viewport and 
  await expect(page.locator('#market-result-count')).toBeVisible();
  await page.locator('.market-filter-open').click();
  const dialog=page.locator('#market-filter-dialog');
- await dialog.getByRole('checkbox',{name:'南部',exact:true}).check();
+ await dialog.locator('[data-geo-region="south"]').check();
  const count=await dialog.locator('#draft-result-count').innerText();
- expect(count).toMatch(/（\d+ 場）/);
+ expect(count).toMatch(/（\d+ 個市集）/);
  await dialog.getByRole('button',{name:/套用篩選/}).click();
- await expect(page.locator('#market-result-count')).toHaveText(count.match(/\d+/)[0]+' 筆結果');
+ await expect(page.locator('#market-result-count')).toHaveText(new RegExp('^'+count.match(/\d+/)[0]+' 個市集・共 \\d+ 個營業日$'));
  await expect(page.locator('.market-filter-open')).toBeFocused();
 });
 
