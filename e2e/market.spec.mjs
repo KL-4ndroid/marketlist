@@ -535,7 +535,7 @@ test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities sta
  await expect(page.locator('.detail-cover-top .status').first()).toHaveText('招募中（依查核）');
  await expect(page.locator('.detail-decision')).toContainText('2 個場次依查核仍招募');
  await expect(page.locator('.detail-decision')).not.toContainText('一般報名截止');
- await expect(page.locator('.detail-cover-actions').getByRole('link',{name:'前往報名 ↗',exact:true})).toBeVisible();
+ await expect(page.locator('.detail-cover-actions').getByRole('link',{name:'前往報名（Google 表單） ↗',exact:true})).toBeVisible();
 });
 
 test('Batch 02 FINAL native confirm safely cancels automatically and respects explicit decisions across home and detail',async({page})=>{
