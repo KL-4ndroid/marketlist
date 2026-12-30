@@ -7,7 +7,7 @@ test('search, filter, detail and persistent favorite',async({page})=>{
  await page.getByRole('button',{name:/加入收藏/}).click();await expect(page.getByRole('button',{name:/取消收藏/})).toHaveAttribute('aria-pressed','true');
  await page.getByRole('link',{name:'查看詳情'}).click();await expect(page.getByRole('heading',{level:1})).toContainText('西市趴兔');
  await expect(page.getByRole('heading',{name:'營業場次'})).toBeVisible();await expect(page.locator('.session')).toHaveCount(10);
- await expect(page.getByRole('link',{name:'官方報名 ↗'})).toHaveAttribute('href','https://forms.gle/eU9mVP9rWDjdoa1W6');
+ await expect(page.getByRole('link',{name:'前往報名（Google 表單） ↗'})).toHaveAttribute('href','https://forms.gle/eU9mVP9rWDjdoa1W6');
  await page.goto('/favorites');await expect(page.locator('.saved-card')).toHaveCount(1);await page.reload();await expect(page.locator('.saved-card')).toHaveCount(1);
 });
 test('actual session date, active filters and calendar',async({page})=>{
@@ -101,7 +101,7 @@ test('market directory budget input is required only in custom mode',async({page
 test('v0.6 detail decision order and persistent official action',async({page})=>{
  await page.setViewportSize({width:390,height:740});await page.goto('/markets/circle-feast-on-wheels-20261231');
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
- await expect(page.locator('.detail-decision > div')).toHaveCount(4);
+ await expect(page.locator('.detail-decision > div')).toHaveCount(5);
  const eligibilityLink=page.locator('.detail-decision a[href="#detail-eligibility"]');
  await expect(eligibilityLink).toBeVisible();
  const target=await eligibilityLink.boundingBox();expect(target?.height??0).toBeGreaterThanOrEqual(44);
@@ -113,7 +113,7 @@ test('v0.6 detail decision order and persistent official action',async({page})=>
  await expect(page.getByText('15:00–次日 01:00',{exact:true})).toBeVisible();
  await page.locator('.detail-jump').getByRole('link',{name:'資料來源',exact:true}).click();
  await expect(page.locator('.detail-action-panel')).toBeInViewport();
- await expect(page.getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveAttribute('href','https://circle-market.com/join');
+ await expect(page.getByRole('link',{name:'前往報名 ↗',exact:true})).toHaveAttribute('href','https://circle-market.com/join');
  await page.getByRole('button',{name:/加入收藏/}).click();
  await expect(page.getByRole('button',{name:/取消收藏/})).toHaveAttribute('aria-pressed','true');
 });
@@ -121,7 +121,7 @@ test('ended event is removed from public results and has no application action',
  await page.clock.setFixedTime(new Date('2027-03-01T10:00:00+08:00'));
  await page.goto('/markets/circle-market-20261211');
  await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
- await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'官方報名 ↗'})).toHaveCount(0);
+ await expect(page.locator('.detail-action-buttons').getByRole('link',{name:'前往報名 ↗'})).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'目前無法取得此市集資訊'})).toBeVisible();
  await expect(page.locator('main .empty')).not.toContainText('報名期限過期');
  await page.goto('/markets?status=all&from=2026-12-11&to=2026-12-11');
@@ -233,7 +233,7 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
  await page.goto('/markets?status=all');
  const expired=page.locator('.market').filter({hasText:'測試已過期'}),unknown=page.locator('.market').filter({hasText:'測試未知期限'}),mixed=page.locator('.market').filter({hasText:'測試混合期限'});
  await expect(expired.locator('.status')).toHaveText('報名已過期');await expect(unknown.locator('.status')).toContainText(['待確認','未確認報名截止日期']);
- await expect(expired.getByRole('link',{name:/官方報名/})).toHaveCount(0);
+ await expect(expired.getByRole('link',{name:/前往報名/})).toHaveCount(0);
  await expect(mixed.locator('.listing-facts small')).toContainText(['攤位費用','活動最近可報名場次截止']);
  await page.goto('/markets?hideExpired=1');await expect(expired).toHaveCount(0);await expect(unknown).toHaveCount(1);await expect(mixed).toHaveCount(1);await expect(mixed.locator('.listing-session')).toContainText('12/20');await expect(mixed.locator('.listing-session')).not.toContainText('12/19');
  await page.setViewportSize({width:390,height:850});
@@ -267,7 +267,7 @@ test('v1.3 explicit expired and unknown deadline labels are visible and mixed se
  await page.goto('/markets/test-expired');await expect(page.locator('.detail-cover-top .status').first()).toHaveText('報名已過期');
  await expect(page.locator('.detail-action-note')).toContainText('報名已過期');
  await expect(page.locator('#detail-sources .detail-facts>div').filter({hasText:'本站推算狀態'}).locator('dd')).toHaveText('報名已過期');
- await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveCount(0);
+ await expect(page.locator('.detail-action-panel').getByRole('link',{name:'前往報名 ↗',exact:true})).toHaveCount(0);
  await page.goto('/markets/test-mixed');await expect(page.locator('.detail-cover-top .status').first()).toHaveText('待確認');
  await expect(page.locator('.detail-session')).toHaveCount(2);
  await expect(page.locator('.detail-session .detail-state').first()).toHaveText('報名已過期');
@@ -321,7 +321,7 @@ test('phase 3 five status shortcuts and readable cards at narrow and wide widths
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:850});await page.goto('/markets');
   await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
-  const shortcuts=page.locator('.market-status-links a, .market-status-links .status-link-disabled');await expect(shortcuts).toHaveCount(5);
+  const shortcuts=page.locator('.market-status-links a, .market-status-links .status-link-disabled');await expect(shortcuts).toHaveCount(6);
   for(const a of await shortcuts.all()){const box=await a.boundingBox();expect(box?.height??0).toBeGreaterThanOrEqual(44);await expect(a).toHaveCSS('white-space','normal')}
   const card=page.locator('.listing-card').first();await expect(card.locator('.listing-session>span')).toHaveCSS('font-size','13px');
   await expect(card.locator('.listing-session small')).toHaveCSS('font-size','12px');
@@ -347,7 +347,7 @@ test('phase 4 detail facts and section focus fit narrow and wide layouts',async(
   await page.locator('.detail-jump a[href="#detail-sources"]').click();
   await expect(page.locator('#detail-sources')).toBeFocused();
   for(const a of await page.locator('#detail-sources .source-list a').all()){expect((await a.boundingBox()).height).toBeGreaterThanOrEqual(44)}
-  await expect(page.getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveAttribute('href','https://circle-market.com/join');
+  await expect(page.getByRole('link',{name:'前往報名 ↗',exact:true})).toHaveAttribute('href','https://circle-market.com/join');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await info.attach('batch02_phase4_fixture_'+width,{body:await page.screenshot(),contentType:'image/png'});
  }
@@ -528,14 +528,14 @@ test('Batch 02 FINAL candidate: ordinary deadline and waitlist opportunities sta
  await expect(page.locator('#detail-eligibility')).toContainText('2026-12-14');
  await expect(page.locator('.detail-action-note')).toContainText('是否仍受理請向主辦確認');
  await expect(page.locator('.detail-cover-actions').getByRole('link',{name:'查看候補資訊 ↗',exact:true})).toHaveAttribute('href','https://forms.gle/GX8gqhtdvcXphgw37');
- await expect(page.locator('.detail-action-panel').getByRole('link',{name:'官方報名 ↗',exact:true})).toHaveCount(0);
+ await expect(page.locator('.detail-action-panel').getByRole('link',{name:'前往報名 ↗',exact:true})).toHaveCount(0);
  await info.attach('batch02_final_waitlist_detail',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
  await page.clock.setFixedTime(new Date('2026-12-08T10:00:00+08:00'));
  await page.reload();
  await expect(page.locator('.detail-cover-top .status').first()).toHaveText('招募中（依查核）');
  await expect(page.locator('.detail-decision')).toContainText('2 個場次依查核仍招募');
  await expect(page.locator('.detail-decision')).not.toContainText('一般報名截止');
- await expect(page.locator('.detail-cover-actions').getByRole('link',{name:'官方報名 ↗',exact:true})).toBeVisible();
+ await expect(page.locator('.detail-cover-actions').getByRole('link',{name:'前往報名（Google 表單） ↗',exact:true})).toBeVisible();
 });
 
 test('Batch 02 FINAL native confirm safely cancels automatically and respects explicit decisions across home and detail',async({page})=>{

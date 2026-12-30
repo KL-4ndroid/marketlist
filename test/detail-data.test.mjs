@@ -32,7 +32,7 @@ test('unpublished and login-only costs are not zero or public prices',()=>{
 });
 test('CTA follows derived state and never sends closed event to application URL',()=>{
  const e=snapshot.events[0],open=detailModel(e,now);
- assert.equal(open.actionURL,e.application.url);assert.equal(open.actionLabel,'官方報名 ↗');
+ assert.equal(open.actionURL,e.application.url);assert.equal(open.actionLabel,'前往報名 ↗');
  const closed=detailModel({...e,application:{...e.application,status:'closed'}},now);
  assert.equal(closed.canApply,false);assert.notEqual(closed.actionURL,e.application.url);
  assert.equal(closed.actionLabel,'查看主辦公告 ↗');
