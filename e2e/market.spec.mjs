@@ -219,7 +219,7 @@ test('v1.3 stale recruitment remains visible, default all and hide-expired is ap
  await page.getByRole('checkbox',{name:'隱藏報名已過期'}).check();
  await page.getByRole('button',{name:/套用篩選/}).click();
  await expect(page).toHaveURL(/hideExpired=1/);
- await expect(page.getByLabel('已套用篩選')).toContainText('隱藏報名已過期');
+ await expect(page.getByLabel('已套用篩選')).toHaveCount(0); // hideExpired is a filter toggle, not a chip (UX round 2)
 });
 
 test('v1.3 explicit expired and unknown deadline labels are visible and mixed sessions survive filtering',async({page},info)=>{
