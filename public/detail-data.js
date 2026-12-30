@@ -9,7 +9,7 @@ export function detailModel(event,now=new Date()){
  for(const s of sessions){const key=s.groupId||'__unknown';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)}
  const grouped=[...groups.entries()].map(([id,rows],index)=>({id,label:id==='__unknown'?'未標示組合':'場次組合 '+(index+1),sessions:rows}));
  const next=nextDeadline(event,now),knownDeadline=a.deadlineType==='per_session'?next:(a.deadlineAt||a.deadlineDate||null);
- const actionLabel=({open:'官方報名 ↗',waitlist:'查看候補資訊 ↗',unverified:'查看原始招募資訊 ↗',upcoming:'查看開放公告 ↗'})[state]||'查看主辦公告 ↗';
+ const dest=a.url&&a.url.includes('facebook.com')?'（FB）':a.url&&a.url.includes('instagram.com')?'（IG）':a.url&&a.url.includes('forms.gle')?'（Google 表單）':'';const actionLabel=({open:'前往報名'+dest+' ↗',waitlist:'查看候補資訊 ↗',unverified:'查看原始招募資訊 ↗',upcoming:'查看開放公告 ↗'})[state]||'查看主辦公告 ↗';
  const canApply=['open','waitlist','unverified','upcoming'].includes(state);
  const sourceLinks=event.sources.filter(s=>safeURL(s.url));
  const officialApplication=safeURL(a.url);
