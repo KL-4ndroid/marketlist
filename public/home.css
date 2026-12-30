@@ -82,3 +82,8 @@
 .app-toast.show{opacity:1;transform:translate(-50%,0)}
 main[aria-busy=true]{min-height:60vh}
 .market-status-links .status-link-disabled{display:inline-flex;align-items:center;min-height:44px;white-space:normal}
+.home-recent-link{grid-template-columns:76px minmax(0,1fr) 9px}
+.home-date-ticket strong{font-size:15px}
+.detail-cover{padding-top:14px;padding-bottom:14px}
+.detail-cover h1{margin:4px 0}
+.detail-decision{margin:10px 0}
