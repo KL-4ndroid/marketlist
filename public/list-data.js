@@ -1,6 +1,6 @@
 import {dailyMin,feeText,matchesSession,money} from './data.js';
 export const FEE_OPTIONS=[['','不限'],['free','免費（每日）'],['0-500','NT$500 以下／日'],['500-1000','NT$500–1,000／日'],['1000-1500','NT$1,000–1,500／日'],['1500-2000','NT$1,500–2,000／日'],['2000-99999999','NT$2,000 以上／日'],['budget','自訂每日預算'],['unknown','攤費未公開'],['login','登入後查看']];
-export const SORT_OPTIONS=[['complete','資訊完整優先'],['date','活動日期近至遠'],['deadline','報名截止近至遠'],['feeAsc','每日攤費低至高'],['feeDesc','每日攤費高至低'],['checked','最近查核']];
+export const SORT_OPTIONS=[['complete','推薦排序'],['date','活動日期近至遠'],['deadline','報名截止近至遠'],['feeAsc','每日攤費低至高'],['feeDesc','每日攤費高至低'],['checked','最近查核']];
 export function matchingDates(event,params,now=new Date()){
  return [...new Set(event.sessions.filter(s=>matchesSession(event,s,params,now)).map(s=>s.date))].sort();
 }
