@@ -117,7 +117,7 @@ export function filterEvents(d,p,now=new Date()){
  if(!e.sessions.some(s=>matchesSession(e,s,p,now)))return false;
  let days=p.get('days'),dayCount=new Set(e.sessions.map(s=>s.date)).size;if(days&&(days==='4+'?dayCount<4:dayCount!==Number(days)))return false;
  let f=p.get('fee');let n=dailyMin(e);if(f==='unknown'&&e.fees.visibility!=='unpublished'||f==='login'&&e.fees.visibility!=='login_required')return false;
- if(f==='free'&&n!==0)return false;
+ if(f==='published'&&n===null)return false;if(f==='free'&&n!==0)return false;
  if(f==='budget'&&(n===null||!p.get('max')||n>Number(p.get('max'))))return false;
  if(f&&f.includes('-')){let [a,b]=f.split('-').map(Number);if(n===null||n<a||n>b)return false}
  return true});
