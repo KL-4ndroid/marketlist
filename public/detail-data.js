@@ -1,6 +1,6 @@
 import {eventState,sessionState,deadline,nextDeadline,feeText,money,unit,safeURL} from './data.js';
 export const METHODS={google_form:'Google 表單',organizer_portal:'主辦攤商入口',platform_listing:'招募平台',public_recruitment_listing:'公開招募資訊',organizer_platform_listing:'主辦刊登的招募資訊',organizer_announcement:'主辦公告',organizer_form:'主辦表單',application:'官方報名入口'};
-export const humanize=t=>String(t??'').replaceAll('public_recruitment_listing','公開招募資訊').replaceAll('organizer_platform_listing','主辦刊登的招募資訊').replaceAll('organizer_announcement','主辦公告').replaceAll('原研究招募','公開招募').replaceAll('原研究','公開來源').replaceAll('研究稿','公開來源').replace(/\b[a-z]+(?:_[a-z]+)+\b/g,'公開資訊');
+export const humanize=t=>String(t??'').replaceAll('public_recruitment_listing','公開招募資訊').replaceAll('organizer_platform_listing','主辦刊登的招募資訊').replaceAll('organizer_announcement','主辦公告').replaceAll('原研究招募','公開招募').replaceAll('原研究','公開來源').replaceAll('研究稿','公開來源').replaceAll('增量研究招募紀錄','公開招募資訊').replaceAll('增量研究','公開來源').replaceAll('候選檔','公開資料').replaceAll('same_day_change','').replaceAll('source_evidence_insufficient','').replace(/\b[a-z]+(?:_[a-z]+)+\b/g,'公開資訊');
 export const SOURCE_KINDS={organizer_announcement:'主辦公告',application:'官方報名入口',organizer_platform_listing:'主辦刊登的招募資訊',organizer_form:'主辦表單',public_recruitment_listing:'公開招募資訊'};
 export const AVAILABILITY={not_reported:'未公布',full:'額滿',closed:'截止',cancelled:'取消',open:'來源標示開放'};
 export function detailModel(event,now=new Date()){
