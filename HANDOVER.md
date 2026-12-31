@@ -146,4 +146,11 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 
 - 基底 main `04be179`。`public/data.js` 的 `fee=published` 改比對 `e.fees.visibility`，讓每日、整檔、每攤等已公開單位都符合「攤費已公開」；`dailyMin`、每日排序與自訂每日預算語意不變。
 - 新增 `test/list-data.test.mjs` 資料回歸與 `e2e/market.spec.mjs` 快速條件案例。當日 Node 26.13.0，`npm ci`、`npm test` 366/366、正式建置 25 路由、fixture 建置 41 路由通過；Chromium 與 WebKit 以 Playwright 1.51.1 直接操作 fixture，兩者皆看到 13 個市集並可載入更多找到整檔費活動。本機未以官方 runner 重跑全套；GitHub Actions 對程式提交 `e2ae1dc` 的 `check` 與 `browser` 工作均通過。真機、完整無障礙與視覺驗收仍屬另行驗收範圍。
-- 未修改資料快照、schema、API、後端或部署設定；未檢查或驗證 Vercel。交接時系統日期為 2027-01-01，repo 靜態快照 `asOfDate` 仍為 2026-12-07；這是待處理的資料新鮮度事項，與本次 UI 修正分開。
+- 未修改資料快照、schema、API、後端或部署設定；未檢查或驗證 Vercel。儲存庫的 `public/data/markets.json` 是靜態建置與回歸用途，其 `asOfDate` 不能用來判斷 Beta 即時資料是否新鮮。
+
+
+## 2027-01-01 — Beta 營運環境
+
+- 使用者確認目前網站運行於 https://marketlist-beta.vercel.app/ ，並由使用者每日進入後台更新資料。此為專案現行營運分工，不表示本機提交已自動上線。
+- 即時模式由建置設定 `MARKET_SNAPSHOT_API=/api/v1/snapshot`，前端讀取後台發布的同源公開 API；`requireLive` 模式不因 API 失敗而顯示舊版市集。儲存庫內的 `public/data/markets.json` 只供靜態建置、fallback 測試與固定 fixture 使用，不應為模擬每日更新而手工改動。
+- 後續以前台共用程式、後台更新流程與公開 API 的實際行為為準；本文件不作部署成功或正式資料新鮮度判定。
