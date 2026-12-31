@@ -79,3 +79,10 @@ Owner reports Muse f82d168 recheck: 357/357, build 33/fixture 41, diagnostics un
 
 ## MD-UX-03-A — Muse independent review follow-up (2026-12-20)
 DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. Owner reports Muse review of 72ddb87: npm test 360/361, rolling-data.test.mjs obsolete default expectation 3 vs 2; DEV NO-GO. Functional PASS: distinct counts, filtered population, default 137 / hideExpired=0 138 / closed 1, closed entry, conservative waitlist handling. Build 32 (date-dependent), fixture 41. A-05 remains blocked for explicit waitlist deadline evidence; no inferred expiry or schema change. Follow-up b303919 updates the existing assertion and covers explicit all/0/closed; d8054d2 clarifies homepage recruitment-only vs list including announcements and market count units. New HEAD tests/build/browser NOT RUN by author; expected 361 tests, require clean npm ci, npm test 361/361, production and fixture builds, desktop/mobile label and navigation recheck by Muse. Do not treat previous evidence as new HEAD verification. Seven-day policy, raw data, IDs, security and backend unchanged. Batch B–E and DATA-01 deferred. No main merge, no Vercel operations, PROD requires separate approval. Status: DEV NO-GO pending recheck.
+
+## 2027-01-01 — 攤費公開篩選回歸
+
+- 重現：fixture 中已公開但沒有 `per_day` 金額的活動被 `fee=published` 排除；新增斷言先失敗，再以 `fees.visibility === 'published'` 修正為通過。測試同時確認每日排序與每日預算只使用 `dailyMin`。
+- 環境 Node 26.13.0／npm 11.20.0；乾淨 `npm ci` 成功。`npm test` 366/366、失敗／取消／跳過 0；`npm run build` 25 路由、`node scripts/build.mjs --fixture` 41 路由；SITE_URL 未設定，canonical／sitemap 維持關閉。
+- Chromium、WebKit 以 fixture 與固定時鐘直接驗證：點擊「只看攤費已公開」後均顯示「13 個市集・共 38 個營業日」，包含只有每攤費的 `newactive-taipei-yang-2027`，按載入更多後包含只有整檔費的 `sukilane-taipei-spring-2027`。
+- 此為本次改動的單元與定點互動驗收。官方 Playwright runner 全套、完整無障礙、真機及視覺驗收未重跑；不宣稱全站瀏覽器驗收完成，不驗證部署。

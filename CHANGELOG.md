@@ -217,3 +217,8 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - Brand-owner UX round 2 (2026-12-30): date badge overlap fix, detail CTA fold, merged budget chips, short city chip, hideExpired chip removed, info-complete card badge. Re-acceptance score pending; data completeness remains main gap to 93.
 - Brand-owner UX round 3 (2026-12-30): detail first-fold slimming (cache banner + cover). Score 77; interface ceiling ~82-84 without data completeness.
 - Brand-owner UX round 4 (2026-12-30): status counts same口徑 as list; completeness sort option. Score 79; remaining gap mostly data.
+
+## 2027-01-01 — 攤費公開篩選修正
+
+- 「只看攤費已公開」與攤費選項改依來源公開狀態，不再限定必須有每日單價；整檔、每攤等已公開費用不再被排除。
+- 每日攤費排序與自訂每日預算仍只比較每日金額，不換算其他單位；新增資料層與 Chromium／WebKit 互動回歸。

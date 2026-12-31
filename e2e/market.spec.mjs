@@ -97,6 +97,15 @@ test('market directory budget input is required only in custom mode',async({page
  await expect(dialog).not.toBeVisible();
  await expect(page).toHaveURL(/fee=budget/);await expect(page).toHaveURL(/max=0/);
 });
+test('published fee shortcut keeps published fees in every unit',async({page})=>{
+ await page.goto('/markets');
+ await page.getByLabel('常用條件').getByRole('link',{name:'只看攤費已公開'}).click();
+ await expect(page).toHaveURL(/fee=published/);
+ await expect(page.locator('#market-result-count')).toContainText('13 個市集');
+ await expect(page.locator('[data-fav="newactive-taipei-yang-2027"]')).toBeVisible();
+ await page.locator('#more').click();
+ await expect(page.locator('[data-fav="sukilane-taipei-spring-2027"]')).toBeVisible();
+});
 
 test('v0.6 detail decision order and persistent official action',async({page})=>{
  await page.setViewportSize({width:390,height:740});await page.goto('/markets/circle-feast-on-wheels-20261231');

@@ -152,3 +152,9 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - Brand-owner UX round 2 (2026-12-30): date badge overlap fix, detail CTA fold, merged budget chips, short city chip, hideExpired chip removed, info-complete card badge. Re-acceptance score pending; data completeness remains main gap to 93.
 - Brand-owner UX round 3 (2026-12-30): detail first-fold slimming (cache banner + cover). Score 77; interface ceiling ~82-84 without data completeness.
 - Brand-owner UX round 4 (2026-12-30): status counts same口徑 as list; completeness sort option. Score 79; remaining gap mostly data.
+
+
+## 2027-01-01 — 「攤費已公開」語意修正
+
+- 以 main `04be179` 為基準；列表的「只看攤費已公開」與攤費選項改以來源 `fees.visibility === 'published'` 判斷，涵蓋每日、整檔、每攤等已公開單位。沒有每日金額的已公開方案仍不納入每日攤費排序或預算比較。
+- 新增資料層與瀏覽器回歸案例。當日 Node 26.13.0：`npm test` 366/366 通過；正式建置 25 條路由、fixture 建置 41 條路由。Chromium 與 WebKit 的定時 fixture 互動檢查均顯示 13 個市集，且載入更多後保留只有整檔費的活動。未全套重跑瀏覽器測試，未修改資料、schema、API、後端或部署設定。

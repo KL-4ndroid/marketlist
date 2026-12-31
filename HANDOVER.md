@@ -140,3 +140,10 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - Brand-owner UX round 2 (2026-12-30): date badge overlap fix, detail CTA fold, merged budget chips, short city chip, hideExpired chip removed, info-complete card badge. Re-acceptance score pending; data completeness remains main gap to 93.
 - Brand-owner UX round 3 (2026-12-30): detail first-fold slimming (cache banner + cover). Score 77; interface ceiling ~82-84 without data completeness.
 - Brand-owner UX round 4 (2026-12-30): status counts same口徑 as list; completeness sort option. Score 79; remaining gap mostly data.
+
+
+## 2027-01-01 — 攤費公開篩選
+
+- 基底 main `04be179`。`public/data.js` 的 `fee=published` 改比對 `e.fees.visibility`，讓每日、整檔、每攤等已公開單位都符合「攤費已公開」；`dailyMin`、每日排序與自訂每日預算語意不變。
+- 新增 `test/list-data.test.mjs` 資料回歸與 `e2e/market.spec.mjs` 快速條件案例。當日 Node 26.13.0，`npm ci`、`npm test` 366/366、正式建置 25 路由、fixture 建置 41 路由通過；Chromium 與 WebKit 以 Playwright 1.51.1 直接操作 fixture，兩者皆看到 13 個市集並可載入更多找到整檔費活動。官方 runner 全套 E2E 未重跑，不能把定點互動結果當成完整跨瀏覽器驗收。
+- 未修改資料快照、schema、API、後端或部署設定；未檢查或驗證 Vercel。交接時系統日期為 2027-01-01，repo 靜態快照 `asOfDate` 仍為 2026-12-07；這是待處理的資料新鮮度事項，與本次 UI 修正分開。
