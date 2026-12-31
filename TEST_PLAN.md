@@ -85,4 +85,4 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 重現：fixture 中已公開但沒有 `per_day` 金額的活動被 `fee=published` 排除；新增斷言先失敗，再以 `fees.visibility === 'published'` 修正為通過。測試同時確認每日排序與每日預算只使用 `dailyMin`。
 - 環境 Node 26.13.0／npm 11.20.0；乾淨 `npm ci` 成功。`npm test` 366/366、失敗／取消／跳過 0；`npm run build` 25 路由、`node scripts/build.mjs --fixture` 41 路由；SITE_URL 未設定，canonical／sitemap 維持關閉。
 - Chromium、WebKit 以 fixture 與固定時鐘直接驗證：點擊「只看攤費已公開」後均顯示「13 個市集・共 38 個營業日」，包含只有每攤費的 `newactive-taipei-yang-2027`，按載入更多後包含只有整檔費的 `sukilane-taipei-spring-2027`。
-- 此為本次改動的單元與定點互動驗收。官方 Playwright runner 全套、完整無障礙、真機及視覺驗收未重跑；不宣稱全站瀏覽器驗收完成，不驗證部署。
+- 本機完成單元與定點互動驗收；GitHub Actions 對程式提交 `e2ae1dc` 的 `check` 與 `browser` 工作均通過，補足官方 runner 的 Chromium／WebKit 全套回歸。真機、完整無障礙與視覺驗收仍待另行執行；不驗證部署。

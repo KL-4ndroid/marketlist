@@ -222,3 +222,4 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 
 - 「只看攤費已公開」與攤費選項改依來源公開狀態，不再限定必須有每日單價；整檔、每攤等已公開費用不再被排除。
 - 每日攤費排序與自訂每日預算仍只比較每日金額，不換算其他單位；新增資料層與 Chromium／WebKit 互動回歸。
+- Pull request #40 的程式提交 `e2ae1dc`：GitHub Actions `check` 與 `browser` 工作通過。
