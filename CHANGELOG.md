@@ -230,3 +230,4 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 找市集：單一招募狀態選單統一數字口徑；四個目前條件入口；核心篩選優先、更多條件收合、縣市可搜尋；精簡卡片與主要動作。
 - 詳情首屏收斂為四項決策值；首頁統計改三項；行事曆忙碌日漸進展開；Safari 日期選擇器同時處理 input 與 change。
 - 保留原始資料、完整場次、費用單位、來源與推算分離、收藏、URL 與既有頁面；新增跨瀏覽器回歸案例。
+- Pull request #41 程式提交 2bebceb：GitHub Actions check 與完整 browser 工作通過（Linux Chromium／WebKit 106 項）。

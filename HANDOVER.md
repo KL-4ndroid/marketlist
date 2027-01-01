@@ -163,3 +163,4 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - Node 22.23.1：node --test 367/367；正式建置 25 路由、fixture 建置 41 路由。Playwright 1.51.1 官方 runner：e2e/market.spec.mjs 在 Chromium 與 WebKit 共 74/74 通過，涵蓋 320/375/390/430/768/1024/1440 排版、焦點、對比抽樣、行事曆、收藏與日期輸入；SITE_URL 未設定。
 - 完整本地 106 項套件曾見兩個未涉及本分支的 WebKit 環境失敗：管理 API credentials:omit 回傳 200 而非 403，以及首頁既有 Shift+Tab 焦點斷言；隔離重跑仍重現，未在本次修改，不能宣稱全套 106/106。實際 CI 以推送後結果為準；真機、完整讀屏、200% 縮放與視覺人工驗收仍待進行。
 - 未修改公開資料、schema、API、後端、秘密或部署設定；未檢查或驗證 Vercel。Beta 仍由使用者每日後台發布，本機提交不等於已上線。
+- CI 結果：推送後 GitHub Actions 對程式提交 2bebceb 的 check 與完整 browser 工作均 success；Linux Chromium／WebKit 共 106 項通過，本機兩個 WebKit 環境差異未在 CI 重現。正式結果以 GitHub Actions 為準，仍不代表真機或人工視覺驗收已完成。
