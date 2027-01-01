@@ -32,3 +32,17 @@
 .detail-cover h1{font-size:26px;line-height:1.25}
 .detail-decision{margin:6px 0;font-size:14px}
 .detail-cover-actions{margin-top:8px}
+
+/* 2027-01-01: four decision facts and an earlier path into the actual content. */
+.detail-decision>div:last-child{border-right:0}
+@media(max-width:899px){
+ .detail-v06{gap:10px}
+ .detail-cover{padding:11px 14px;gap:7px}
+ .detail-cover h1{font-size:24px;line-height:1.28}
+ .detail-decision{margin:4px 0}
+ .detail-decision>div{padding:9px 9px}
+ .detail-decision strong{line-height:1.45}
+ .detail-cover-actions{margin:3px 0 0;padding:4px 6px}
+ .detail-trust{line-height:1.45}
+ .detail-jump{padding-bottom:3px}
+}

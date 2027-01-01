@@ -19,3 +19,9 @@
 
 /* Batch 02 B02-03: recover calendar width at the 376px breakpoint. */
 @media(min-width:376px) and (max-width:430px){.cal-sheet{padding-inline:8px}}
+
+/* 2027-01-01: progressive disclosure for busy calendar days. */
+.cal-more-list{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.cal-more-list>summary{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 12px;cursor:pointer;color:var(--green);font-size:13px;font-weight:650;text-align:center}
+.cal-more-content{padding:0 12px 8px;border-top:1px dashed var(--line)}
+.cal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}

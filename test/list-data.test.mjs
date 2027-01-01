@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {matchingDates,listingFee,filterRows,draftParams} from '../public/list-data.js';
+import {matchingDates,listingFee,filterRows,draftParams,marketStatusState,marketStatusParams,marketStatusOptions} from '../public/list-data.js';
 import {filterEvents,dailyMin} from '../public/data.js';
 const snapshot=JSON.parse(readFileSync(new URL('./fixtures/markets-2026-12-07.json',import.meta.url),'utf8')),now=new Date('2026-12-08T10:00:00+08:00');
 test('listing dates reflect selected actual sessions and never invent intermediate dates',()=>{
@@ -21,6 +21,15 @@ test('published fee filter includes every published unit without treating fees a
  assert.ok(ids.has('newactive-taipei-yang-2027'));
  assert.ok(ids.has('sukilane-taipei-spring-2027'));
  assert.ok(events.filter(e=>dailyMin(e)===null).every(e=>e.fees.visibility==='published'&&e.fees.options.some(o=>Number.isFinite(o.amountTwd))));
+});
+test('status selector counts and applied results use the same query',()=>{
+ const later=new Date('2027-01-01T10:00:00+08:00'),base=new URLSearchParams('region=south');
+ assert.equal(marketStatusState(base),'all');
+ assert.equal(marketStatusState(new URLSearchParams('status=all')),'allExpired');
+ assert.equal(marketStatusState(marketStatusParams('allExpired',base)),'allExpired');
+ const options=marketStatusOptions(snapshot,base,later);
+ for(const {key,count} of options)assert.equal(count,filterEvents(snapshot,marketStatusParams(key,base),later).length,key);
+ assert.ok(options.find(x=>x.key==='allExpired').count>options.find(x=>x.key==='all').count);
 });
 test('draft retains search, multiple regions, sort and view, drops unrelated budgets',()=>{
  const current=new URLSearchParams('sort=feeAsc&view=list');
