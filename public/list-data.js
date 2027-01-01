@@ -1,6 +1,16 @@
-import {dailyMin,feeText,matchesSession,money} from './data.js';
+import {dailyMin,feeText,filterEvents,hideExpiredByDefault,matchesSession,money} from './data.js';
 export const FEE_OPTIONS=[['','不限'],['free','免費（每日）'],['0-500','NT$500 以下／日'],['500-1000','NT$500–1,000／日'],['1000-1500','NT$1,000–1,500／日'],['1500-2000','NT$1,500–2,000／日'],['2000-99999999','NT$2,000 以上／日'],['budget','自訂每日預算'],['published','攤費已公開'],['unknown','攤費未公開'],['login','登入後查看']];
 export const SORT_OPTIONS=[['complete','推薦排序'],['date','活動日期近至遠'],['deadline','報名截止近至遠'],['feeAsc','每日攤費低至高'],['feeDesc','每日攤費高至低'],['checked','最近查核']];
+export const MARKET_STATUS_CHOICES=[['all','目前可看'],['open','依查核招募中'],['unverified','待確認'],['closed','已截止'],['soon','即將截止'],['waitlist','候補'],['allExpired','全部（含已過期）']];
+export function marketStatusState(params){
+ const status=params.get('status')||'all';return status==='all'?(hideExpiredByDefault(params)?'all':'allExpired'):status;
+}
+export function marketStatusParams(value,current=new URLSearchParams()){
+ const next=new URLSearchParams(current);next.delete('status');next.delete('hideExpired');next.set('status',value==='allExpired'?'all':value);next.set('hideExpired',['allExpired','closed'].includes(value)?'0':'1');return next;
+}
+export function marketStatusOptions(snapshot,current,now=new Date()){
+ return MARKET_STATUS_CHOICES.map(([key,label])=>({key,label,count:filterEvents(snapshot,marketStatusParams(key,current),now).length}));
+}
 export function matchingDates(event,params,now=new Date()){
  return [...new Set(event.sessions.filter(s=>matchesSession(event,s,params,now)).map(s=>s.date))].sort();
 }

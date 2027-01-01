@@ -154,3 +154,13 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 使用者確認目前網站運行於 https://marketlist-beta.vercel.app/ ，並由使用者每日進入後台更新資料。此為專案現行營運分工，不表示本機提交已自動上線。
 - 即時模式由建置設定 `MARKET_SNAPSHOT_API=/api/v1/snapshot`，前端讀取後台發布的同源公開 API；`requireLive` 模式不因 API 失敗而顯示舊版市集。儲存庫內的 `public/data/markets.json` 只供靜態建置、fallback 測試與固定 fixture 使用，不應為模擬每日更新而手工改動。
 - 後續以前台共用程式、後台更新流程與公開 API 的實際行為為準；本文件不作部署成功或正式資料新鮮度判定。
+
+
+## 2027-01-01 — UIUX 操作複雜度簡化
+
+- 分支 feat/uiux-simplify-20270101，接續 #40 的攤費修正。public/list-data.js 新增狀態查詢純函式，找市集預設「目前可看」、有效招募、待確認、已截止、即將截止、候補與全部含已過期都由同一套規則計算。舊網址只有 status=all 時會如實選取「全部（含已過期）」。
+- public/app.js 重整找市集、篩選、卡片、詳情摘要、首頁統計、行事曆日程與日期輸入事件；CSS 僅追加本次範圍覆蓋，沒有重建 v0.3 視覺或更改資料契約。縣市大區、縣市展開與搜尋、更多條件、卡片三項決策與行事曆展開後完整清單均有 Chromium／WebKit 行為測試。
+- Node 22.23.1：node --test 367/367；正式建置 25 路由、fixture 建置 41 路由。Playwright 1.51.1 官方 runner：e2e/market.spec.mjs 在 Chromium 與 WebKit 共 74/74 通過，涵蓋 320/375/390/430/768/1024/1440 排版、焦點、對比抽樣、行事曆、收藏與日期輸入；SITE_URL 未設定。
+- 完整本地 106 項套件曾見兩個未涉及本分支的 WebKit 環境失敗：管理 API credentials:omit 回傳 200 而非 403，以及首頁既有 Shift+Tab 焦點斷言；隔離重跑仍重現，未在本次修改，不能宣稱全套 106/106。實際 CI 以推送後結果為準；真機、完整讀屏、200% 縮放與視覺人工驗收仍待進行。
+- 未修改公開資料、schema、API、後端、秘密或部署設定；未檢查或驗證 Vercel。Beta 仍由使用者每日後台發布，本機提交不等於已上線。
+- CI 結果：推送後 GitHub Actions 對程式提交 2bebceb 的 check 與完整 browser 工作均 success；Linux Chromium／WebKit 共 106 項通過，本機兩個 WebKit 環境差異未在 CI 重現。正式結果以 GitHub Actions 為準，仍不代表真機或人工視覺驗收已完成。
