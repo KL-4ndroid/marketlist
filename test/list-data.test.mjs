@@ -14,6 +14,14 @@ test('published daily fees compare separately from other fee units and unknown f
  for(const event of snapshot.events){const fee=listingFee(event);assert.equal(fee.daily,dailyMin(event));assert.ok(fee.main);if(fee.daily===null)assert.match(fee.comparison,/不納入/);else assert.match(fee.comparison,/排序依據/)}
  const sorted=filterEvents(snapshot,new URLSearchParams('status=all&sort=feeAsc'),now).map(dailyMin);const published=sorted.filter(n=>n!==null);assert.deepEqual(published,[...published].sort((a,b)=>a-b));assert.deepEqual(sorted.slice(0,published.length),published);
 });
+test('published fee filter includes every published unit without treating fees as daily',()=>{
+ const events=filterEvents(snapshot,new URLSearchParams('status=all&fee=published'),now);
+ assert.deepEqual(events.map(e=>e.id).sort(),snapshot.events.filter(e=>e.fees.visibility==='published').map(e=>e.id).sort());
+ const ids=new Set(events.map(e=>e.id));
+ assert.ok(ids.has('newactive-taipei-yang-2027'));
+ assert.ok(ids.has('sukilane-taipei-spring-2027'));
+ assert.ok(events.filter(e=>dailyMin(e)===null).every(e=>e.fees.visibility==='published'&&e.fees.options.some(o=>Number.isFinite(o.amountTwd))));
+});
 test('draft retains search, multiple regions, sort and view, drops unrelated budgets',()=>{
  const current=new URLSearchParams('sort=feeAsc&view=list');
  const q=draftParams([['q',' 台南 '],['region','south'],['region','central'],['status','open'],['fee','free'],['max','1000']],current);
