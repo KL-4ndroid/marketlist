@@ -50,7 +50,7 @@
 .market-condition span{font-size:12px;line-height:1.4;color:var(--muted)}
 .market-condition strong{display:block;min-width:0;overflow:hidden;font-size:13px;line-height:1.4;font-weight:650;color:var(--green);text-overflow:ellipsis;white-space:nowrap}
 .market-condition:focus-visible{outline-offset:-3px}
-.listing-card{padding:13px;gap:6px}
+.listing-card{padding:11px 13px;gap:5px}
 .listing-card .status{font-size:12px;line-height:1.5}
 .listing-card .market-top{min-height:30px}
 .listing-session{gap:0;margin:0;padding:7px 10px;border-radius:8px;background:#edf0e1}

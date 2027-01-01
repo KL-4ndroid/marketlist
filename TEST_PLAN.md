@@ -92,5 +92,5 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 
 - 重現與修正：預設結果 281 與「全部狀態 301」不同口徑；以 marketStatusParams、marketStatusOptions、marketStatusState 共用查詢，單元測試驗證七個選項等於各自查詢結果，且舊 status=all 明確成為含已過期。已公開但無每日金額的整檔／每攤活動仍由費率回歸覆蓋。
 - Node 22.23.1：單元測試 367/367、失敗／取消／跳過 0；正式建置 25 路由、fixture 建置 41 路由，SITE_URL 未設定。Playwright 1.51.1 官方 runner 的 e2e/market.spec.mjs：Chromium＋WebKit 74/74 通過（3.0 分）。新增案例涵蓋狀態選單、四條件入口、篩選定位、縣市搜尋、卡片精簡、詳情四格、首屏內容位置、行事曆四筆預覽與完整展開、Safari 日期 input/change。
-- 以 Beta 即時快照注入本機預覽的 Chromium 量測：390×844 結果卡 top 872→595px、卡高 469→299px；即時資料預設與選單均 281，全部含已過期另列 301；篩選捲動內容 2000→840px。修改後 fixture 詳情主要內容 top 為 765px（小於 844px 首屏）；修改前 Beta 另一筆資料為 964px，僅作方向參考。以上為 UI 幾何量測，不是使用時間或 field INP。
+- 以 Beta 即時快照注入本機預覽的 Chromium 量測：390×844 結果卡 top 872→595px、卡高 469→290px；即時資料預設與選單均 281，全部含已過期另列 301；篩選捲動內容 2000→840px。修改後 fixture 詳情主要內容 top 為 765px（小於 844px 首屏）；修改前 Beta 另一筆資料為 964px，僅作方向參考。以上為 UI 幾何量測，不是使用時間或 field INP。
 - 完整本地 106 項跨 browser 套件另有兩個未修改範圍的 WebKit 失敗（管理 API cookie 隔離、首頁既有鍵盤焦點），隔離可重現，未標記通過。真機、完整讀屏、200% 縮放、人工視覺與部署未驗收。
