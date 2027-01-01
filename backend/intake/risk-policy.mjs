@@ -54,6 +54,8 @@ function eventRisk(e,old,asOf,indexed=false){
  }
  return reasons;
 }
+// Read-only diagnostic entry point; merge and gate decisions remain in prepareIndexedRiskImport/riskGate.
+export function indexedRiskReasons(e,old,asOf){return eventRisk(e,old,asOf,true)}
 export function prepareRiskImport(base,candidate){return prepareRiskImportInternal(base,candidate,false)}
 export function prepareBoundRetainedRiskImport(base,candidate){return prepareRiskImportInternal(base,candidate,true)}
 export function prepareIndexedRiskImport(base,candidate){return prepareRiskImportInternal(base,candidate,true,true)}

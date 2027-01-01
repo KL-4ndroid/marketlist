@@ -164,3 +164,11 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 完整本地 106 項套件曾見兩個未涉及本分支的 WebKit 環境失敗：管理 API credentials:omit 回傳 200 而非 403，以及首頁既有 Shift+Tab 焦點斷言；隔離重跑仍重現，未在本次修改，不能宣稱全套 106/106。實際 CI 以推送後結果為準；真機、完整讀屏、200% 縮放與視覺人工驗收仍待進行。
 - 未修改公開資料、schema、API、後端、秘密或部署設定；未檢查或驗證 Vercel。Beta 仍由使用者每日後台發布，本機提交不等於已上線。
 - CI 結果：推送後 GitHub Actions 對程式提交 2bebceb 的 check 與完整 browser 工作均 success；Linux Chromium／WebKit 共 106 項通過，本機兩個 WebKit 環境差異未在 CI 重現。正式結果以 GitHub Actions 為準，仍不代表真機或人工視覺驗收已完成。
+
+
+## 2027-01-01 — Indexed 候選預檢
+
+- 分支 fix/indexed-candidate-preflight。新增 scripts/preflight-candidate.mjs、backend/intake/indexed-preflight.mjs、test/indexed-preflight.test.mjs；package.json 新增 data:preflight。engine.mjs 匯出 changedPaths，validateIndexedProposal 僅改善錯誤為 indexed_existing_unknown_changed:<id>:<路徑>，政策不變；risk-policy.mjs 僅匯出唯讀 indexedRiskReasons。
+- 命令：npm run data:preflight -- candidate.json [--base exact-bundle.json]。未指定 base 時只讀公開 Beta snapshot，標示 public-projection；sources.recruitmentSummary 等私人欄位會被公開投影移除，結果不能用來宣稱上傳就緒。精確模式不改輸入檔。
+- 對 MARKET_DAYS_2026-12-25_to_2027-01-01_IMPORT_CANDIDATE.json 的公開重播：73 個不可變紀錄阻擋（70 verified/open或closed 被降為 unverified/null、3 個既有 unknown 有公開可見費用備註差異），20 個僅 recruitmentSummary 的投影敏感差異；還原不可變紀錄後新 18 筆中 10 安全、8 隔離（3 重複 identity/ID、3 venue null、1 公開貼文誤標 organizer_status 且已過期、1 舊查核日期），gate active_coverage_drop。未修改附件、資料庫、API 金鑰或部署。
+- 完整驗證：Node 22.23.1 node --test 371/371、正式建置 25 路由；定點後台 intake/remote/risk 與 preflight 測試 37/37。使用者原始附件未改；另在不覆寫下產生 MARKET_DAYS_2026-12-25_to_2027-01-01_IMPORT_CANDIDATE_PREFLIGHT_SAFE.json，只保留公開基準下可安全新增的 10 筆 indexed 待確認紀錄。公開診斷為 manual-review-only、gate active_coverage_drop（局部批次）；仍須授權操作者用完整正式 bundle 預檢並人工審核，未上傳或發布。

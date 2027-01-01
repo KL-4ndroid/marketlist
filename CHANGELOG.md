@@ -231,3 +231,9 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 詳情首屏收斂為四項決策值；首頁統計改三項；行事曆忙碌日漸進展開；Safari 日期選擇器同時處理 input 與 change。
 - 保留原始資料、完整場次、費用單位、來源與推算分離、收藏、URL 與既有頁面；新增跨瀏覽器回歸案例。
 - Pull request #41 程式提交 2bebceb：GitHub Actions check 與完整 browser 工作通過（Linux Chromium／WebKit 106 項）。
+
+
+## 2027-01-01 — Indexed 候選預檢
+
+- 新增 data:preflight 唯讀 CLI 與可測試模組，逐筆指出既有已查核降級、既有待確認改寫、投影敏感欄位、新索引證據不足、重複 ID、日期失效及 risk gate。
+- indexed_existing_unknown_changed 錯誤加入活動 ID 與差異路徑；未放寬後台驗證或自動發布政策。
