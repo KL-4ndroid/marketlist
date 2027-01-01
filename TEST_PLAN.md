@@ -95,3 +95,10 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 以 Beta 即時快照注入本機預覽的 Chromium 量測：390×844 結果卡 top 872→595px、卡高 469→290px；即時資料預設與選單均 281，全部含已過期另列 301；篩選捲動內容 2000→840px。修改後 fixture 詳情主要內容 top 為 765px（小於 844px 首屏）；修改前 Beta 另一筆資料為 964px，僅作方向參考。以上為 UI 幾何量測，不是使用時間或 field INP。
 - 完整本地 106 項跨 browser 套件另有兩個未修改範圍的 WebKit 失敗（管理 API cookie 隔離、首頁既有鍵盤焦點），隔離可重現，未標記通過。真機、完整讀屏、200% 縮放、人工視覺與部署未驗收。
 - 推送後正式 CI：GitHub Actions 對程式提交 2bebceb 的 check 與完整 browser 工作均 success，Linux Chromium／WebKit 共 106 項通過；本機先前兩個 WebKit 環境差異未在 CI 重現。CI 通過僅涵蓋自動化案例，真機、完整讀屏、200% 縮放、人工視覺與部署仍未驗收。
+
+
+## 2027-01-01 — Indexed 候選預檢
+
+- 新增 changedPaths 與 indexed preflight 單元測試：巢狀差異含 fees.notes、sources[i].recruitmentSummary；既有 unknown 修改列為阻擋；既有 verified open 降為 unverified/null 列 verified_downgraded_to_unknown；公開投影缺少隱藏 summary 時標 needs-exact-base，不誤稱精確；精確模式還原不可變紀錄後仍能診斷新 indexed lead 的 index_evidence_insufficient 與安全新增。
+- 定點執行 test/indexed-preflight.test.mjs、test/remote-intake.test.mjs、test/intake.test.mjs：37/37 通過。對使用者附件執行 CLI 為唯讀，回傳 blocked；沒有發出後台 POST、寫入 receipt、修改 JSON 或發布資料。
+- 完整 Node 22.23.1：371/371 通過、失敗／取消／跳過 0；正式建置 25 路由。CLI 對原始附件與衍生的 PREFLIGHT_SAFE 子檔均唯讀執行；後者 10 筆新 indexed 均風險分級安全、0 隔離，公開投影為 manual-review-only，自動 gate 因局部覆蓋為 active_coverage_drop，未操作正式後台。

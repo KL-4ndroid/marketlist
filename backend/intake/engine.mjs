@@ -3,6 +3,17 @@ import {validateSnapshot,safeURL,todayTW,isPublicSession} from '../../public/dat
 import {reviewSnapshot} from '../../scripts/review-data.mjs';
 const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 export const digest=v=>createHash('sha256').update(JSON.stringify(stable(v))).digest('hex');
+const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+export function changedPaths(before,after,prefix=''){
+ if(Object.is(before,after))return [];
+ if(Array.isArray(before)&&Array.isArray(after)){
+  const paths=[];for(let i=0;i<Math.max(before.length,after.length);i++){const path=prefix+'['+i+']';if(i>=before.length||i>=after.length)paths.push(path);else paths.push(...changedPaths(before[i],after[i],path))}return paths;
+ }
+ if(plain(before)&&plain(after)){
+  const paths=[];for(const key of [...new Set([...Object.keys(before),...Object.keys(after)])].sort()){const path=prefix?prefix+'.'+key:key;if(!Object.hasOwn(before,key)||!Object.hasOwn(after,key))paths.push(path);else paths.push(...changedPaths(before[key],after[key],path))}return paths;
+ }
+ return [prefix||'value'];
+}
 const required=(ok,msg)=>{if(!ok)throw Error(msg)};
 const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00+08:00'))&&todayTW(new Date(v+'T12:00:00+08:00'))===v;
 const instant=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&day(v.slice(0,10))&&Number.isFinite(Date.parse(v));
@@ -25,8 +36,10 @@ export function validateIndexedProposal(previous,proposal){
  validateIndexedCandidate(previous,{allowEmpty:true});validateIndexedCandidate(proposal);
  const old=new Map(previous.events.map(e=>[e.id,e]));
  for(const e of proposal.events){
-  if(old.has(e.id)&&e.application.checkedOn===null)
-   required(digest(old.get(e.id))===digest(e),'indexed_existing_unknown_changed');
+  if(old.has(e.id)&&e.application.checkedOn===null&&digest(old.get(e.id))!==digest(e)){
+   const paths=changedPaths(old.get(e.id),e),shown=paths.slice(0,12).join(',');
+   required(false,'indexed_existing_unknown_changed:'+e.id+':'+(shown||'event')+(paths.length>12?' (+'+(paths.length-12)+' more)':''));
+  }
  }
  for(const e of previous.events)required(proposal.events.some(x=>x.id===e.id),'indexed_event_removed');
  return proposal;

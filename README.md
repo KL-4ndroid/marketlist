@@ -36,3 +36,6 @@ SEO 技術規格與開放檢查見 [SEO_PLAN.md](SEO_PLAN.md)。靜態頁有永�
 - FRONTEND_SPEC.md：原始需求；目前 v1.0 定義為核心前端版本，不代表所有 P1/P2 或後端功能完成。
 
 v0.9 GitHub CI 已確認 31/31 單元測試、32/32 瀏覽器測試通過。v1.0 新增測試與建置以本次 GitHub Actions 結果為準；真機、完整無障礙與現場效能仍待驗收。
+
+
+後台上傳前可用 npm run data:preflight -- candidate.json 做唯讀診斷；公開快照模式只用於欄位與新增紀錄檢查，精確的不可變紀錄雜湊比對須由授權操作者以 --base 指定完整 bundle。詳見 backend/gas/INDEXED_RESEARCH_HANDOFF.md。

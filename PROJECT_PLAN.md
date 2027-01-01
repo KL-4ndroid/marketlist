@@ -167,3 +167,11 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 列表卡片由九種重複訊號收斂為名稱、地點、日期、費用、截止、資格，移除卡片內重複期限徽章、場次摺疊、排序註解與分享。詳情由五格改四格；首頁統計由六項改三項；行事曆單日先四筆再展開全部，日期列表仍完整。保留來源、推算、未知值、費用單位、完整清單與既有路徑。
 - Chromium 以 Beta 即時公開快照在本機注入：390×844 第一張結果由 872px 提前至 595px，首卡由 469px 降至 290px；預設與選單同為 281，另列全部含已過期 301。篩選可捲內容由 2000px 降至 840px，縣市與更多條件初始收合；定點量測不是部署驗證。正式站仍以使用者每日後台發布資料為準。
 - 推送後正式 GitHub Actions 對 2bebceb 的 check 與完整 browser 工作通過；Linux Chromium／WebKit 共 106 項。此結果取代先前本機 WebKit 環境差異作為 CI 依據，但不取代真機與人工驗收。
+
+
+## 2027-01-01 — Indexed 候選預檢與防降級診斷
+
+- 新增 backend/intake/indexed-preflight.mjs、scripts/preflight-candidate.mjs 與 npm run data:preflight。預檢唯讀輸出不可變紀錄阻擋、投影敏感欄位、每筆新紀錄的 indexed/risk 結果與 gate；精確模式接受授權操作者匯出的完整 bundle，公開模式只作診斷，不宣稱可上傳。
+- validateIndexedProposal 錯誤現在附活動 ID、巢狀差異路徑及截斷數量；risk-policy 僅新增唯讀 indexedRiskReasons，不放寬既有驗證、合併或發布閘門。研究交接文件加入完整基準起步、禁止 verified→unverified 降級、日期與新索引證據規則。
+- 對使用者提供的 196 筆候選以公開 Beta 快照重播：70 筆既有已查核紀錄被降為未查核、23 筆既有待確認被改寫（至少 3 筆費用備註為公開欄位可確認差異）；修正不可變紀錄後，18 筆新 ID 中 10 筆安全、8 筆隔離，partial coverage 仍使自動 gate 為 active_coverage_drop。未改動使用者檔案、正式資料庫或發布狀態。
+- 未覆寫原附件；衍生 PREFLIGHT_SAFE 子檔只保留 10 筆新增且安全索引，仍保留所有既有正式活動由後端原樣保留。此子檔走人工 indexed review，不是自動發布候選，也不是完整全量替換快照。
