@@ -1,0 +1,6 @@
+# MD-QA — foundation (not yet operational)
+IDEF Lite Rev.013, project-embedded. Base 9ae1bfcc53fb8cc57dfbb7a7d4eceb48ceb50ee8.
+Authority: AGENTS.md, FRONTEND_SPEC.md, DESIGN.md, project constitution and existing safety contracts. External recommendations are advisory; conflicts must be reported, not silently resolved. No runtime dependencies, hooks, paid services, production access, deployment, or database changes.
+TOOLS_LOCK.json pins research sources, not installed binaries. Before installation, inspect licenses, exact skill contents, transitive dependencies, install scripts, network and telemetry behavior; verify package artifacts match reviewed revisions. Do not run unpinned npx or remote scripts. Use isolated development environment without production secrets. Do not grant tools production credentials or permit external navigation/submission. Use synthetic fixtures; no private notes in evidence.
+Order: Guidelines source review → Impeccable critique/audit only → Agent Browser exploratory QA → existing Playwright regression → IDEF VERIFY. Changes require separate scoped implementation; no automatic fixes. No new CI gate until reproducibility and safety are demonstrated.
+Status: foundation documentation only; installation, tool execution, tests and independent acceptance NOT RUN. See ACCEPTANCE_MATRIX.md.
