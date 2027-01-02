@@ -172,3 +172,8 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 命令：npm run data:preflight -- candidate.json [--base exact-bundle.json]。未指定 base 時只讀公開 Beta snapshot，標示 public-projection；sources.recruitmentSummary 等私人欄位會被公開投影移除，結果不能用來宣稱上傳就緒。精確模式不改輸入檔。
 - 對 MARKET_DAYS_2026-12-25_to_2027-01-01_IMPORT_CANDIDATE.json 的公開重播：73 個不可變紀錄阻擋（70 verified/open或closed 被降為 unverified/null、3 個既有 unknown 有公開可見費用備註差異），20 個僅 recruitmentSummary 的投影敏感差異；還原不可變紀錄後新 18 筆中 10 安全、8 隔離（3 重複 identity/ID、3 venue null、1 公開貼文誤標 organizer_status 且已過期、1 舊查核日期），gate active_coverage_drop。未修改附件、資料庫、API 金鑰或部署。
 - 完整驗證：Node 22.23.1 node --test 371/371、正式建置 25 路由；定點後台 intake/remote/risk 與 preflight 測試 37/37。使用者原始附件未改；另在不覆寫下產生 MARKET_DAYS_2026-12-25_to_2027-01-01_IMPORT_CANDIDATE_PREFLIGHT_SAFE.json，只保留公開基準下可安全新增的 10 筆 indexed 待確認紀錄。公開診斷為 manual-review-only、gate active_coverage_drop（局部批次）；仍須授權操作者用完整正式 bundle 預檢並人工審核，未上傳或發布。
+
+
+## MD-QA foundation — 2027-01-02
+
+獨立分支 feat/md-qa-foundation；基準 9ae1bfcc。新增 docs/md-qa 來源鎖定、執行安全規範及驗收矩陣。僅文件基礎，外部工具尚未安裝、相依性安全審查未完成、實際驗收 NOT RUN。維持既有 CI、核心憲法、安全契約及正式部署限制；後續須在隔離 fixture 環境驗證，未核准不得合併或部署。
