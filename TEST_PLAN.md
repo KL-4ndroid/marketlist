@@ -102,3 +102,8 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - 新增 changedPaths 與 indexed preflight 單元測試：巢狀差異含 fees.notes、sources[i].recruitmentSummary；既有 unknown 修改列為阻擋；既有 verified open 降為 unverified/null 列 verified_downgraded_to_unknown；公開投影缺少隱藏 summary 時標 needs-exact-base，不誤稱精確；精確模式還原不可變紀錄後仍能診斷新 indexed lead 的 index_evidence_insufficient 與安全新增。
 - 定點執行 test/indexed-preflight.test.mjs、test/remote-intake.test.mjs、test/intake.test.mjs：37/37 通過。對使用者附件執行 CLI 為唯讀，回傳 blocked；沒有發出後台 POST、寫入 receipt、修改 JSON 或發布資料。
 - 完整 Node 22.23.1：371/371 通過、失敗／取消／跳過 0；正式建置 25 路由。CLI 對原始附件與衍生的 PREFLIGHT_SAFE 子檔均唯讀執行；後者 10 筆新 indexed 均風險分級安全、0 隔離，公開投影為 manual-review-only，自動 gate 因局部覆蓋為 active_coverage_drop，未操作正式後台。
+
+
+## MD-QA foundation — 2027-01-02
+
+獨立分支 feat/md-qa-foundation；基準 9ae1bfcc。新增 docs/md-qa 來源鎖定、執行安全規範及驗收矩陣。僅文件基礎，外部工具尚未安裝、相依性安全審查未完成、實際驗收 NOT RUN。維持既有 CI、核心憲法、安全契約及正式部署限制；後續須在隔離 fixture 環境驗證，未核准不得合併或部署。
