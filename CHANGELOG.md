@@ -237,3 +237,8 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 
 - 新增 data:preflight 唯讀 CLI 與可測試模組，逐筆指出既有已查核降級、既有待確認改寫、投影敏感欄位、新索引證據不足、重複 ID、日期失效及 risk gate。
 - indexed_existing_unknown_changed 錯誤加入活動 ID 與差異路徑；未放寬後台驗證或自動發布政策。
+
+
+## MD-QA foundation — 2027-01-02
+
+獨立分支 feat/md-qa-foundation；基準 9ae1bfcc。新增 docs/md-qa 來源鎖定、執行安全規範及驗收矩陣。僅文件基礎，外部工具尚未安裝、相依性安全審查未完成、實際驗收 NOT RUN。維持既有 CI、核心憲法、安全契約及正式部署限制；後續須在隔離 fixture 環境驗證，未核准不得合併或部署。
