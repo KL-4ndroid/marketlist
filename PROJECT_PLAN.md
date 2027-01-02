@@ -175,3 +175,8 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 - validateIndexedProposal 錯誤現在附活動 ID、巢狀差異路徑及截斷數量；risk-policy 僅新增唯讀 indexedRiskReasons，不放寬既有驗證、合併或發布閘門。研究交接文件加入完整基準起步、禁止 verified→unverified 降級、日期與新索引證據規則。
 - 對使用者提供的 196 筆候選以公開 Beta 快照重播：70 筆既有已查核紀錄被降為未查核、23 筆既有待確認被改寫（至少 3 筆費用備註為公開欄位可確認差異）；修正不可變紀錄後，18 筆新 ID 中 10 筆安全、8 筆隔離，partial coverage 仍使自動 gate 為 active_coverage_drop。未改動使用者檔案、正式資料庫或發布狀態。
 - 未覆寫原附件；衍生 PREFLIGHT_SAFE 子檔只保留 10 筆新增且安全索引，仍保留所有既有正式活動由後端原樣保留。此子檔走人工 indexed review，不是自動發布候選，也不是完整全量替換快照。
+
+
+## MD-QA foundation — 2027-01-02
+
+獨立分支 feat/md-qa-foundation；基準 9ae1bfcc。新增 docs/md-qa 來源鎖定、執行安全規範及驗收矩陣。僅文件基礎，外部工具尚未安裝、相依性安全審查未完成、實際驗收 NOT RUN。維持既有 CI、核心憲法、安全契約及正式部署限制；後續須在隔離 fixture 環境驗證，未核准不得合併或部署。
