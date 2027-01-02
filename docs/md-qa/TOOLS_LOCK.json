@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "status": "source-pinned-not-installed",
+  "tools": [
+    {
+      "name": "Impeccable",
+      "repository": "https://github.com/pbakaus/impeccable",
+      "commit": "a4c486206b5f17c7aab885bc314046352c62877a"
+    },
+    {
+      "name": "Agent Browser",
+      "repository": "https://github.com/vercel-labs/agent-browser",
+      "commit": "e8d8cd2531f4b945c2d442b23cdadad7f80d3b80"
+    },
+    {
+      "name": "Vercel Agent Skills",
+      "repository": "https://github.com/vercel-labs/agent-skills",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97"
+    },
+    {
+      "name": "Web Interface Guidelines",
+      "repository": "https://github.com/vercel-labs/web-interface-guidelines",
+      "commit": "434b7f91364665f2f733b310ec54809bf8f37937"
+    }
+  ],
+  "installationApproved": false
+}
