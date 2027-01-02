@@ -242,3 +242,8 @@ DEV branch fix/md-ux-03-a; base main c2acc61fe7610e21ad4fb6d56464e78ae61d3aaf. O
 ## MD-QA foundation — 2027-01-02
 
 獨立分支 feat/md-qa-foundation；基準 9ae1bfcc。新增 docs/md-qa 來源鎖定、執行安全規範及驗收矩陣。僅文件基礎，外部工具尚未安裝、相依性安全審查未完成、實際驗收 NOT RUN。維持既有 CI、核心憲法、安全契約及正式部署限制；後續須在隔離 fixture 環境驗證，未核准不得合併或部署。
+
+
+### MD-QA source review and guideline integration
+
+Vendored MIT Vercel guidelines at 434b7f9 with original license; source and bundled reference have identical Git blob SHA. Added REVIEW_PROTOCOL and updated source lock. Impeccable 4.13.24 and Agent Browser 0.45.1 manifests and Apache-2.0 licenses reviewed; native artifact and lifecycle audit incomplete. No CLI installation or browser acceptance; runtime tests NOT RUN. No production change.
